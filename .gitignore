@@ -17,6 +17,10 @@
 /.next/
 /out/
 
+# The "Build your own sofa" ad (motion-reel source: photos, audio, film.js).
+# A marketing asset, not the website; its renders land in /out/build-reel/.
+/build-reel/
+
 # production
 /build
 
