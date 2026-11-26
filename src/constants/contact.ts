@@ -8,22 +8,22 @@
 // These were previously written out by hand in a dozen components, which is
 // how the site ended up displaying "07476 616022" in the footer, header,
 // contact and FAQ pages, "0747 661 6022" on printed delivery notes, and
-// "tel:447462258934" (a number no phone can dial) on the product page.
+// "tel:447476616022" (a number no phone can dial) on the product page.
 
 /** E.164. The only format structured data and Google Business Profile want. */
-export const PHONE_E164 = '+447462258934'
+export const PHONE_E164 = '+447476616022'
 
 /** How the number is written for a human to read. UK national format. */
 export const PHONE_DISPLAY = '07476 616022'
 
 /**
  * href for a click-to-call link. Always E.164 with the leading "+": a bare
- * "tel:447462258934" is dialled as a domestic number and fails.
+ * "tel:447476616022" is dialled as a domestic number and fails.
  */
 export const PHONE_HREF = `tel:${PHONE_E164}`
 
 /** wa.me wants the international number with no "+" and no spaces. */
-const WHATSAPP_NUMBER = '447462258934'
+const WHATSAPP_NUMBER = '447476616022'
 
 /** A wa.me link, optionally pre-filled with a message. */
 export function whatsAppHref(message?: string): string {
