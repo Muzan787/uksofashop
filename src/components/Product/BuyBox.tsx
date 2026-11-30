@@ -7,7 +7,7 @@ import { PROMISES } from '@/constants/promises';
 import type { DeliveryWindow } from '@/utils/delivery';
 import { percentOff, pounds } from '@/utils/pricing';
 import AddToCart from './AddToCart';
-import HowItWorks from './HowItWorks';
+import HowItWorks, { DeliveryLine } from './HowItWorks';
 import PillGroup, { type Pill } from './PillGroup';
 import Stars from './Stars';
 import OfferStrip from '@/components/Offer/OfferStrip';
@@ -242,10 +242,7 @@ export default function BuyBox({
               </span>
             )}
           </span>
-          <span className="btn-ember shadow-ember inline-flex items-center gap-1.5 rounded-pill bg-ember-500 px-3.5 py-2 text-caption font-semibold text-ink-900">
-            <Wallet aria-hidden="true" className="h-3.5 w-3.5" />
-            {PROMISES.payment.label}
-          </span>
+
         </div>
 
         {!withOffer && onSale && saving > 0 && (
@@ -256,12 +253,20 @@ export default function BuyBox({
 
         {/* Only where the product's own origin is 'uk'. Anything else renders
             nothing rather than making a claim we cannot evidence. */}
-        {/* Run 11 (owner rule 27): one plain line, not a badge. */}
-        {product.origin === 'uk' && (
-          <p className="m-0 mt-3 text-body-sm text-ink-700">
-            {product.custom_made ? 'Made to order in the UK, in your choice of fabric.' : 'Made in the UK.'}
-          </p>
-        )}
+        {/* Run 11 (owner rules 17, 27): one short line under the price -
+            how you pay and where it is made - instead of a pill and a badge. */}
+        <p className="m-0 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-700">
+          <span className="inline-flex items-center gap-1.5">
+            <Wallet aria-hidden="true" className="h-4 w-4 text-[var(--pdp-accent-text)]" />
+            {PROMISES.payment.label}, no card needed
+          </span>
+          {product.origin === 'uk' && (
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-1 w-1 rounded-pill bg-ink-400" />
+              {product.custom_made ? 'Made to order in the UK' : 'Made in the UK'}
+            </span>
+          )}
+        </p>
 
         {/* The paid-traffic offer, as a line rather than a dialog. Only a
             visitor holding an entitlement sees it, and only for a product
@@ -269,8 +274,6 @@ export default function BuyBox({
         <OfferStrip tier={offerTier} price={price} className="mt-4" />
       </div>
 
-      {/* ── What happens next, and when it arrives ──────────────────────── */}
-      <HowItWorks estimate={estimate} madeToOrder={Boolean(product.custom_made)} />
 
       {/* ── Style, where the group uses one ─────────────────────────────── */}
       {stylePills.length > 1 && (
@@ -365,6 +368,11 @@ export default function BuyBox({
         />
         </div>
 
+        {/* Run 11: when it arrives, right under the button. */}
+        <div className="mt-4">
+          <DeliveryLine estimate={estimate} />
+        </div>
+
         <ul className="m-0 mt-5 grid list-none grid-cols-3 gap-x-3 p-0">
           {[
             { Icon: Truck, label: PROMISES.delivery.label },
@@ -400,6 +408,9 @@ export default function BuyBox({
           </span>
         </Link>
       </div>
+
+      {/* ── What happens next: closed until tapped (Run 11, owner) ──────── */}
+      <HowItWorks estimate={estimate} madeToOrder={Boolean(product.custom_made)} />
     </div>
   );
 }

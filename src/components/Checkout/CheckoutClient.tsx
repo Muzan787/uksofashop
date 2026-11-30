@@ -54,8 +54,6 @@ import OrderOnWhatsApp from './OrderOnWhatsApp'
 import DeliveryDateField from './DeliveryDateField'
 import CheckoutRecoveryOptIn from './CheckoutRecoveryOptIn'
 import { useOffer } from '@/components/Offer/OfferProvider'
-import { rememberedArrival } from '@/utils/tracking/arrivalMemory'
-import { ORDER_AD_CONSENT_DETAIL, ORDER_AD_CONSENT_LABEL } from '@/constants/orderAdConsent'
 import OfferEndsIn from '@/components/Offer/OfferEndsIn'
 import { formatOfferDeadline } from '@/utils/offers/deadline'
 import { emitGoogleOrder, emitGoogleEvent, googleBasket, GOOGLE_GTM_ENABLED, GOOGLE_GTM_QA_ENABLED } from '@/utils/googleMeasurement'
@@ -449,8 +447,6 @@ function DetailsStep({
   const offerWindow = useOffer()
 
   const [errors, setErrors] = useState<FieldError>({})
-  // Run 11: the optional, unticked "Let us tell Meta about this order" box.
-  const [adConsent, setAdConsent] = useState(false)
   // Whether "Choose a day" is open. Kept apart from the date itself so a
   // customer can open the calendar before they have picked anything.
   const [choosingDate, setChoosingDate] = useState(Boolean(form.preferredDeliveryDate))
@@ -715,12 +711,6 @@ function DetailsStep({
 
     const fd = new FormData()
     Object.entries(form).forEach(([k, v]) => fd.append(k, v))
-    // Sent only when ticked: the consent, and the visit's ad click held in memory.
-    if (adConsent) {
-      fd.append('adConsent', 'yes')
-      const click = rememberedArrival()
-      if (click) fd.append('adClick', JSON.stringify(click))
-    }
 
     const items = toOrderItems(cartItems)
     try {
@@ -816,12 +806,9 @@ function DetailsStep({
         pageContext="checkout_details_whatsapp_order"
       />
 
-      <div className="mb-1 font-data text-eyebrow font-bold uppercase tracking-[0.2em] text-ember-700">
-        Delivery Information
-      </div>
-      <p className="mb-4 text-caption text-ink-500">
-        Free delivery to most of the UK, to the ground floor. We&apos;ll call before arrival.
-      </p>
+      <h2 className="m-0 mb-3 text-body font-bold text-ink-900">
+        Your details <span className="font-normal text-caption text-ink-500">· free delivery to most of the UK</span>
+      </h2>
 
       {serverError && (
         <div className="mb-4 rounded-sm border border-rust-200 bg-rust-50 px-4 py-3 text-caption text-rust-700">
@@ -876,7 +863,7 @@ function DetailsStep({
             </button>
           </div>
           <p className="m-0 mt-1.5 text-[11px] leading-relaxed text-ink-500">
-            Enter your postcode and we&apos;ll check delivery to your area and look for your address automatically. You can always type the full address below.
+            We check delivery and find your address. Or type it below.
           </p>
           {errors.postcode && <p id="postcode-error" role="alert" className="mt-1 text-caption text-rust-700">{errors.postcode}</p>}
           {checkingDelivery && !errors.postcode && (
@@ -997,18 +984,12 @@ function DetailsStep({
       </div>
 
       {offer?.valid && offerDiscount > 0 ? (
-        <div className="mb-4 flex items-start justify-between gap-4 rounded-sm border border-sage-300 bg-sage-50 px-4 py-3">
-          <div>
-            <p className="m-0 text-body-sm font-bold text-sage-800">Online offer applied</p>
-            <p className="m-0 mt-1 text-caption leading-relaxed text-sage-700">
-              £{offerDiscount.toFixed(2)} has already been taken off this basket.
-              {/* The deadline is real: once it passes, the discount is not
-                  given at checkout and the order totals without it. */}
-              <OfferEndsIn prefix="Offer " className="mt-0.5 block font-semibold" />
-            </p>
-          </div>
-          <Check aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-sage-700" />
-        </div>
+        <p className="m-0 mb-4 flex items-center gap-2 rounded-sm border border-sage-300 bg-sage-50 px-3 py-2 text-caption text-sage-800">
+          <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span><strong className="font-semibold">£{offerDiscount.toFixed(0)} offer applied</strong>
+          {/* The deadline is real: once it passes, the discount is not given. */}
+          <OfferEndsIn className="font-normal" /></span>
+        </p>
       ) : (
         <OfferCode
           value={offerCodeInput}
@@ -1204,20 +1185,6 @@ function DetailsStep({
         </div>
       ) : (
         <>
-          <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-sm border border-calico-300 bg-calico-50 px-3.5 py-3">
-            <input
-              type="checkbox"
-              name="adConsentBox"
-              checked={adConsent}
-              onChange={e => setAdConsent(e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-ember-500"
-            />
-            <span className="min-w-0">
-              <span className="block text-body-sm font-semibold text-ink-900">{ORDER_AD_CONSENT_LABEL}</span>
-              <span className="mt-0.5 block text-caption leading-relaxed text-ink-500">{ORDER_AD_CONSENT_DETAIL}</span>
-            </span>
-          </label>
-
           {/* Laptops press this; phones press the same submit in the pinned bar
               (form={CHECKOUT_FORM_ID}). Not greyed out before the postcode is
               checked: pressing it checks the postcode, or shows what is missing. */}
@@ -1249,7 +1216,7 @@ function DetailsStep({
             We&apos;ll email a confirmation with a tracking link.
           </p>
 
-          <div className="mt-4">
+          <div className="mt-4 hidden lg:block">
             <OrderOnWhatsApp
               variant="link"
               items={cartItems}

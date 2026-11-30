@@ -2,7 +2,8 @@
 
 'use client';
 
-import { MessageCircle, ShoppingBag, Truck } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, MessageCircle, ShoppingBag, Truck } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { PROMISES } from '@/constants/promises';
 import { isRomaProduct, ROMA_DELIVERY_NOTICE } from '@/constants/romaAvailability';
@@ -39,15 +40,34 @@ export default function HowItWorks({ estimate, madeToOrder }: {
   const params = useParams<{ slug?: string }>();
   const isRoma = isRomaProduct((params.slug ?? '').replace(/-/g, ' '));
   const [from, to] = estimate.label.split(' – ');
+  // Run 11 (owner): closed until tapped, below the Add button, so the buying
+  // choices come first. Every word is still here.
+  const [open, setOpen] = useState(false);
 
   return (
     <section
       aria-labelledby="how-it-works-heading"
-      className="rounded-md border border-[var(--pdp-accent-line)] bg-[var(--pdp-accent-tint)] p-4 transition-colors duration-settle ease-out-expo"
+      className="rounded-md border border-[var(--pdp-accent-line)] bg-[var(--pdp-accent-tint)] transition-colors duration-settle ease-out-expo"
     >
-      <h2 id="how-it-works-heading" className="eyebrow m-0 text-ink-500">How ordering works</h2>
+      <h2 id="how-it-works-heading" className="m-0">
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+          aria-controls="how-it-works-steps"
+          className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        >
+          <span className="text-body-sm font-semibold text-ink-900">How ordering works</span>
+          <span className="flex items-center gap-2 text-caption text-ink-500">
+            3 steps, nothing to pay now
+            <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform duration-base ease-out-expo ${open ? 'rotate-180' : ''}`} />
+          </span>
+        </button>
+      </h2>
 
-      <ol className="m-0 mt-3 flex list-none flex-col gap-3.5 p-0">
+      <div id="how-it-works-steps" className={`grid transition-[grid-template-rows] duration-base ease-out-expo ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+      <div className={`overflow-hidden ${open ? 'visible' : 'invisible'}`}>
+      <ol className="m-0 flex list-none flex-col gap-3.5 px-4 pb-4 p-0">
         <Step n={1} Icon={ShoppingBag} title="Order online — nothing to pay now">
           Takes about two minutes.
         </Step>
@@ -80,7 +100,35 @@ export default function HowItWorks({ estimate, madeToOrder }: {
           </span>
         </Step>
       </ol>
+      </div>
+      </div>
     </section>
+  );
+}
+
+/**
+ * Run 11: the delivery promise in one line, right under the Add button, where
+ * the decision is made (Loaf / Castlery pattern). The dates are the same
+ * server-worked window as the steps above.
+ */
+export function DeliveryLine({ estimate }: { estimate: DeliveryWindow }) {
+  const params = useParams<{ slug?: string }>();
+  const isRoma = isRomaProduct((params.slug ?? '').replace(/-/g, ' '));
+  const [from, to] = estimate.label.split(' – ');
+  return (
+    <p className="m-0 flex items-start gap-2 text-body-sm leading-snug text-ink-700">
+      <Truck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pdp-accent-text)]" />
+      {isRoma ? (
+        <span>{ROMA_DELIVERY_NOTICE}</span>
+      ) : (
+        <span>
+          <strong className="font-semibold text-ink-900">
+            Arrives <time dateTime={estimate.fromISO} className="font-data tabular-nums">{from}</time> – <time dateTime={estimate.toISO} className="font-data tabular-nums">{to}</time>
+          </strong>{' '}
+          to most of the UK. Free delivery, pay when it arrives.
+        </span>
+      )}
+    </p>
   );
 }
 

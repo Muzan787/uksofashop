@@ -3,6 +3,7 @@
 import Hero from './Hero';
 import TrustMarquee from './TrustMarquee';
 import ProductRail from './ProductRail';
+import BestSellers from './BestSellers';
 import CategoryBento, { type CategoryTile } from './CategoryBento';
 import BuildYourOwn, { type BuildTeaser } from './BuildYourOwn';
 import StatsBand from './StatsBand';
@@ -175,14 +176,8 @@ export default function HomeClient({ categories, products, heroProduct, collecti
       {/* Seasonal band: renders only between 14 Nov and 25 Dec, and states no price. */}
       <SeasonalStrip />
 
-      <ProductRail
-        eyebrow="Our picks"
-        heading="Sofas worth making room for."
-        emphasise="latest"
-        items={products.map(toCard)}
-        viewAllHref="/shop/all"
-        viewAllLabel="View all sofas"
-      />
+      {/* Run 11: the real best sellers, ranked by orders (constants/homePicks.ts). */}
+      <BestSellers items={products.map(toCard)} />
 
       <BuildYourOwn teaser={buildTeaser} />
 
@@ -212,6 +207,12 @@ export default function HomeClient({ categories, products, heroProduct, collecti
         sofaCount={sofaCount}
         categoryCount={categories.length}
         collectionCount={collections.length}
+        images={[
+          products[0]?.product_variants?.[0]?.image_url,
+          categories.find(c => c.image_url)?.image_url,
+          collections[0]?.images?.[0],
+          products[1]?.product_variants?.[0]?.image_url,
+        ]}
       />
 
       <CollectionShowcase collections={collections} />

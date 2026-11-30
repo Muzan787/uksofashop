@@ -60,17 +60,17 @@ test('workstation sends nothing, shows no customer details, and is admin-only', 
   assert.match(read('src/utils/adminTasks.ts'), /\/admin\/workstation\?type=meta_send/)
 })
 
-test('homepage rail: Michigan first, then the five made-to-order picks; gaps filled, no repeats', () => {
-  assert.equal(picks.HOME_PICKS[0], 'michigan-electric-recliner-3and2-seater')
+test('homepage best sellers: Roma 3+2 first (owner, 30 Nov: rank by real orders); gaps filled, no repeats', () => {
+  assert.equal(picks.HOME_PICKS[0], 'roma-recliner-manual-3-and-2')
   assert.equal(picks.HOME_PICKS.length, 6)
   const all = picks.HOME_PICKS.map(slug => ({ slug }))
-  const fallback = [{ slug: 'hannah' }, { slug: 'michigan-electric-recliner-3and2-seater' }]
+  const fallback = [{ slug: 'hannah' }, { slug: 'roma-recliner-manual-3-and-2' }]
   const shuffled = [...all].reverse()
   assert.equal(JSON.stringify(picks.orderHomePicks(shuffled, fallback).map(p => p.slug)), JSON.stringify([...picks.HOME_PICKS]))
   const missing = picks.orderHomePicks(all.slice(0, 4), fallback)
   assert.equal(missing.length, 5)
   assert.equal(missing[4].slug, 'hannah')
-  assert.match(read('src/components/Home/HomeClient.tsx'), /heading="Sofas worth making room for\."/)
+  assert.match(read('src/components/Home/HomeClient.tsx'), /<BestSellers items=\{products\.map\(toCard\)\} \/>/)
 })
 
 test('Christmas showcase: three different ranges, one Ashton', () => {

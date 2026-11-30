@@ -115,12 +115,12 @@ export default function CheckoutRecoveryOptIn({
   }, [hydrated, email, phone, basket, emailOptIn, whatsappOptIn, emailValid, phoneValid])
 
   return (
-    <div className="rounded-sm border border-calico-300 bg-calico-100 px-4 py-3.5">
-      <p className="m-0 text-body-sm font-semibold text-ink-900">
-        Want us to remind you if you don&apos;t finish?
+    <div className="rounded-sm border border-calico-300 bg-calico-100 px-3 py-2.5">
+      <p className="m-0 text-caption font-semibold text-ink-900">
+        Remind me if I don&apos;t finish (optional)
       </p>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="mt-2 grid grid-cols-2 gap-2">
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm border border-calico-300 bg-calico-50 px-3 text-body-sm text-ink-900">
           <input
             type="checkbox"
@@ -144,12 +144,12 @@ export default function CheckoutRecoveryOptIn({
         </label>
       </div>
 
-      <div className="mt-2.5 flex min-h-5 items-start gap-1.5 text-caption leading-relaxed text-ink-500">
+      <div className="mt-1.5 flex min-h-5 items-start gap-1.5 text-caption leading-relaxed text-ink-500">
         {status === 'saving' && <Loader2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin" />}
         {status === 'saved' && <Check aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage-700" />}
         <span>
           {message || (
-            <>You can opt out at any time. See our <Link href="/privacy" className="hover-link text-ink-700">privacy policy</Link>.</>
+            <>Opt out any time · <Link href="/privacy" className="hover-link text-ink-700">privacy</Link></>
           )}
         </span>
       </div>

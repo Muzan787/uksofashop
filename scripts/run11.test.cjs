@@ -127,21 +127,12 @@ test('the ad click is held in memory only, from the landing URL, and only real c
   assert.equal(m.rememberedArrival().fbclid, 'IwAR0abcdefgh123', 'malformed ids ignored')
 })
 
-test('the checkout tick is optional, unticked, versioned, and makes a scoped grant eligible', () => {
+test('no Meta consent box in the checkout (owner, 30 Nov); the order-scoped path stays inert server-side', () => {
   const client = read('src/components/Checkout/CheckoutClient.tsx')
-  assert.match(client, /const \[adConsent, setAdConsent\] = useState\(false\)/)
-  assert.match(client, /if \(adConsent\) \{\s*fd\.append\('adConsent', 'yes'\)/)
-  const action = read('src/app/actions/checkout.ts')
-  assert.match(action, /if \(formData\.get\('adConsent'\) === 'yes'\)/)
-  assert.match(action, /wording_version: ORDER_AD_CONSENT_VERSION/)
-  const sql = read('supabase/migrations/20261201091000_run11_order_ad_consent.sql')
-  assert.match(sql, /create table if not exists public\.order_ad_consent/)
-  assert.match(sql, /enable row level security/)
-  assert.doesNotMatch(sql, /create policy/i, 'service role only')
-  const consent = read('src/utils/metaOrderConsent.ts')
-  assert.match(consent, /reason: 'order_scoped_grant'/)
-  assert.match(consent, /a cookie-banner refusal made AFTER the\s*\/\/ order still wins/)
-  assert.match(read('src/utils/orderConversions.ts'), /fbc: order\.meta_fbc \?\? advertising\.fbc \?\? null/)
+  assert.doesNotMatch(client, /adConsent|ORDER_AD_CONSENT_LABEL/)
+  // Without the box nothing posts adConsent, so the server records nothing and
+  // the cookie banner alone decides, exactly as before Run 11.
+  assert.match(read('src/app/actions/checkout.ts'), /if \(formData\.get\('adConsent'\) === 'yes'\)/)
   assert.match(read('src/utils/metaQueue.ts'), /consent === 'order_scoped_grant'/)
 })
 

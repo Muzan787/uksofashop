@@ -1,11 +1,17 @@
 'use client';
 // src/components/Home/StatsBand.tsx
+//
+// "Where the shop is today" (Run 11 redesign, owner 30 Nov: "the content is
+// okay, the presentation is not"). Same four facts and the delivery line, now
+// drawn the way the owner likes the complete-sets cards: each fact on a real
+// photograph from the shop, darkened at the foot, with the figure set large.
+// Two by two on a phone, four across on a laptop.
 
 import Image from 'next/image';
-import { CountUp, Reveal, Stagger } from '@/components/Motion';
-import { HOME_ART, hasArt } from '@/constants/homeArt';
+import { CountUp, Reveal } from '@/components/Motion';
 import { PROMISES } from '@/constants/promises';
-import { blurDataURL, darkened } from '@/utils/cloudinary';
+import { blurDataURL } from '@/utils/cloudinary';
+import { Truck } from 'lucide-react';
 
 interface Props {
   /** Active products. */
@@ -14,39 +20,11 @@ interface Props {
   categoryCount: number;
   /** Matching sets. */
   collectionCount: number;
+  /** Run 11: up to four of the shop's own photographs, one per fact. */
+  images?: (string | null | undefined)[];
 }
 
-/**
- * ─────────────────────────────────────────────────────────────────────────────
- *  THE FIGURES
- * ─────────────────────────────────────────────────────────────────────────────
- *
- * Every number here is counted, at request time, from the database.
- *
- * That constraint is the whole design. The band this occupies is exactly where
- * a furniture site puts "15,000 Happy Families / 28 Years of Heritage / 4.9
- * Stars", and this site had all three of those until they were removed for
- * being invented. So the rule is that a figure appears here only if something
- * in Postgres can be counted to produce it: how many sofas are live, how many
- * categories they fall into, how many matching sets there are, and the two
- * fixed terms of the offer — nothing paid up front, plus the qualified delivery window.
- *
- * Four columns, in Geist Mono, tabular. A price or a count that changes width
- * while it animates drags the layout along with it, which is the entire reason
- * that typeface is in the system.
- *
- * CountUp starts AT the final number and only counts once it is both mounted
- * and in view — so the server sends the right figure, a visitor with no
- * JavaScript reads the right figure, and a crawler indexes the right figure.
- */
-export default function StatsBand({ sofaCount, categoryCount, collectionCount }: Props) {
-  const texture = hasArt(HOME_ART.statsTexture) ? HOME_ART.statsTexture : null;
-
-  /**
-   * The last two are not counted because they are not counts — they are the
-   * two terms of the offer, and they are fixed. Rendering them in the same
-   * treatment is the point: the promise is presented as a specification.
-   */
+export default function StatsBand({ sofaCount, categoryCount, collectionCount, images = [] }: Props) {
   const figures: { value: number | null; display?: string; label: string; sub: string }[] = [
     { value: sofaCount, label: 'Sofas', sub: 'Live on the site right now' },
     { value: categoryCount, label: 'Styles', sub: 'Corner, fabric, recliner and more' },
@@ -55,83 +33,56 @@ export default function StatsBand({ sofaCount, categoryCount, collectionCount }:
   ];
 
   return (
-    <section
-      data-ground="dark"
-      aria-label="The shop, in figures"
-      className="grad-ink grain section-y relative isolate overflow-hidden bg-ink-900"
-    >
-      {/* The weave, if it has been generated. Low enough that it is texture
-          rather than a photograph — you should read it with your fingers, not
-          your eyes. */}
-      {texture && (
-        <Image
-          src={darkened(texture, -40, 10)}
-          alt=""
-          fill
-          sizes="100vw"
-          placeholder="blur"
-          blurDataURL={blurDataURL(texture)}
-          className="object-cover opacity-25"
-        />
-      )}
-
-      <div aria-hidden="true" className="aurora">
-        <span className="aurora__warm" />
-        <span className="aurora__deep" />
-      </div>
-
+    <section aria-labelledby="shop-today" className="grain-light section-y relative bg-calico-50">
       <div className="relative mx-auto max-w-shell px-4 sm:px-6">
-        <Reveal distance={14} amount={0.3}>
-          <p className="eyebrow m-0 flex items-center gap-3 text-ember-300">
-            <span aria-hidden="true" className="block h-px w-8 bg-ember-500" />
-            Where the shop is today
+        <p className="eyebrow m-0 flex items-center gap-2.5 text-ember-700">
+          <span aria-hidden="true" className="block h-px w-6 bg-ember-500" />
+          Where the shop is today
+        </p>
+        <h2 id="shop-today" className="m-0 mt-2 font-display text-h2 font-semibold leading-tight text-ink-900">
+          A real shop, with real <span className="text-ember-700">sofas.</span>
+        </h2>
+
+        <ul className="m-0 mt-6 grid list-none grid-cols-2 gap-3 p-0 sm:mt-8 sm:gap-4 lg:grid-cols-4 lg:gap-5">
+          {figures.map((f, i) => {
+            const img = images[i];
+            return (
+              <li key={f.label}>
+                <Reveal delay={i * 0.06} distance={16} amount={0.2} className="h-full">
+                  <div className="relative isolate flex aspect-[4/5] h-full flex-col justify-end overflow-hidden rounded-lg bg-ink-900 p-4 shadow-e2 sm:p-5">
+                    {img && (
+                      <Image
+                        src={img}
+                        alt=""
+                        fill
+                        sizes="(max-width: 1024px) 46vw, 24vw"
+                        placeholder="blur"
+                        blurDataURL={blurDataURL(img)}
+                        className="-z-10 object-cover"
+                      />
+                    )}
+                    <span aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-900 via-ink-900/70 to-ink-900/10" />
+                    <p className="m-0 font-display text-[44px] font-semibold leading-none tabular-nums text-calico-50 sm:text-[56px]">
+                      {f.value === null ? f.display : <CountUp value={f.value} />}
+                    </p>
+                    <p className="m-0 mt-1.5 font-display text-h4 font-semibold text-ember-300">{f.label}</p>
+                    <p className="m-0 mt-1 text-caption leading-snug text-calico-300">{f.sub}</p>
+                  </div>
+                </Reveal>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="mt-4 flex items-start gap-3 rounded-lg border border-calico-300 bg-white px-4 py-3 shadow-e1 sm:mt-5 sm:items-center">
+          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-pill bg-ember-500/10">
+            <Truck className="h-4 w-4 text-ember-700" />
+          </span>
+          <p className="m-0 text-body-sm leading-snug text-ink-700">
+            <strong className="font-semibold text-ink-900">{PROMISES.delivery.timingShort}.</strong>{' '}
+            {PROMISES.delivery.timingException}
           </p>
-        </Reveal>
-
-        {/* Two up on a phone, four across from md.
-
-            Each cell carries its own rule rather than the row carrying
-            dividers between cells. A vertical divider only works when every
-            cell is the same height, and these are not — the captions run to
-            one line or two depending on the copy. The rule leads with an ember
-            segment so the row reads as four measurements on a spec sheet. */}
-        <Stagger
-          distance={18}
-          amount={0.2}
-          className="mt-8 grid grid-cols-2 gap-x-5 gap-y-8 md:mt-10 md:grid-cols-4 md:gap-x-8 md:gap-y-10"
-        >
-          {figures.map((f) => (
-            <div key={f.label}>
-              <span aria-hidden="true" className="mb-4 flex w-full lg:mb-5">
-                <span className="block h-px w-8 bg-ember-500" />
-                <span className="block h-px flex-1 bg-calico-50/12" />
-              </span>
-
-              <p className="m-0 font-data text-h1 font-semibold leading-none tabular-nums text-calico-50">
-                {f.value === null ? f.display : <CountUp value={f.value} />}
-              </p>
-              <p className="m-0 mt-3 font-display text-h3 font-semibold text-ember-300">{f.label}</p>
-              <p className="m-0 mt-1.5 max-w-[22ch] text-body-sm leading-snug text-calico-300">
-                {f.sub}
-              </p>
-            </div>
-          ))}
-        </Stagger>
-
-        {/* The delivery term, on its own line under the figures rather than as a
-            fifth column — it is a duration, not a count, and putting it in the
-            row would have implied it was one. */}
-        <Reveal delay={0.3} distance={14} amount={0.2}>
-          <p className="ring-gradient glass-dark-panel m-0 mt-9 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-5 py-3 sm:rounded-pill lg:mt-12">
-            <span className="font-data text-data font-semibold tabular-nums text-ember-300">
-              {PROMISES.delivery.timingShort}
-            </span>
-            <span aria-hidden="true" className="h-3 w-px bg-calico-50/25" />
-            <span className="text-body-sm text-calico-300">
-              {PROMISES.delivery.timingException}
-            </span>
-          </p>
-        </Reveal>
+        </div>
       </div>
     </section>
   );

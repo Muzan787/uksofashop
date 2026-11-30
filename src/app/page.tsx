@@ -160,7 +160,7 @@ const getHomeData = unstable_cache(
 
     return { categories, categoryStats, featuredProducts: orderHomePicks(pickedProducts ?? [], featuredProducts ?? []), groupsData, sofaCount, reviewRows, heroProduct, buildTeaser, bedProducts };
   },
-  ['uksofashop-home-data-v3'],
+  ['uksofashop-home-data-v4'], // v4: Run 11 best sellers
   { revalidate: 300, tags: ['home'] },
 );
 
