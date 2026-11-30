@@ -20,15 +20,28 @@ test('the 2026 dates are the real ones and fall on the right weekdays', () => {
   assert.equal(new Date(s.SEASON_START + 'T12:00:00Z').getUTCDay(), 6, 'the early season starts on Saturday 14 Nov')
 })
 
+// Run 11 (owner decision, 30 Nov): Black Friday wording is retired. The
+// season reads Christmas to Christmas Day, then New Year to 31 Jan 2027.
 test('phases follow the UK calendar day', () => {
   assert.equal(s.seasonPhase(at('2026-11-13T12:00:00Z')), 'off')
-  assert.equal(s.seasonPhase(at('2026-11-14T00:30:00Z')), 'run_up')
-  assert.equal(s.seasonPhase(at('2026-11-26T23:30:00Z')), 'run_up')
-  assert.equal(s.seasonPhase(at('2026-11-27T00:00:00Z')), 'black_friday')
-  assert.equal(s.seasonPhase(at('2026-11-30T22:00:00Z')), 'black_friday')
+  assert.equal(s.seasonPhase(at('2026-11-14T00:30:00Z')), 'christmas')
+  assert.equal(s.seasonPhase(at('2026-11-30T22:00:00Z')), 'christmas')
   assert.equal(s.seasonPhase(at('2026-12-01T00:00:00Z')), 'christmas')
   assert.equal(s.seasonPhase(at('2026-12-25T18:00:00Z')), 'christmas')
-  assert.equal(s.seasonPhase(at('2026-12-26T00:00:00Z')), 'off')
+  assert.equal(s.seasonPhase(at('2026-12-26T00:00:00Z')), 'new_year')
+  assert.equal(s.seasonPhase(at('2027-01-31T23:30:00Z')), 'new_year')
+  assert.equal(s.seasonPhase(at('2027-02-01T00:00:00Z')), 'off')
+})
+
+test('the shown code is CHRISTMAS, then NEWYEAR; never BLACKFRIDAY in the live phases', () => {
+  assert.equal(s.seasonCode(s.seasonPhase(at('2026-12-01T12:00:00Z'))), 'CHRISTMAS')
+  assert.equal(s.seasonCode(s.seasonPhase(at('2027-01-10T12:00:00Z'))), 'NEWYEAR')
+  assert.equal(s.seasonCode('off'), null)
+  for (const phase of ['christmas', 'new_year']) {
+    for (const m of s.seasonMessages(phase, true).concat(s.seasonMessages(phase, false))) {
+      assert.doesNotMatch(m.lead + m.short, /black ?friday/i, phase)
+    }
+  }
 })
 
 test('UK clocks: 23:30 UTC in summer time is already the next UK day, in winter it is not', () => {

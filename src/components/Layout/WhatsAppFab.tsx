@@ -240,6 +240,7 @@ export default function WhatsAppFab() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
+      data-fab-whatsapp=""
       // 12px + 24px icon + 12px = a 48px circle when compact. The label's
       // grid track and the gap both animate to nothing rather than being
       // removed, so the pill contracts instead of snapping.

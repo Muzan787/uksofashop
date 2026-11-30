@@ -8,6 +8,7 @@ import type { OfferQuote, OfferQuoteResult, OfferTier, OfferSource } from '@/typ
 import { OFFER_ENTITLEMENT_COOKIE, isOfferCode } from '@/utils/offers/constants'
 import { windowLabel } from '@/utils/offers/deadline'
 import { getShopSettings } from '@/utils/shopSettingsServer'
+import { splitOfferAcrossLines, type SplitLine } from '@/utils/offers/lineSplit'
 
 const itemsSchema = z.array(z.object({
   variant_id: z.string().uuid(),
@@ -102,7 +103,22 @@ export async function quoteOffer(
       : `${normalizedCode ?? 'Offer'} is recognised. No extra cash discount applies to this basket.`
   }
 
+  // Run 11: where each pound of the discount came from, per basket line.
+  let lineDiscounts: number[] | null = null
+  if (entitlementValid && discountAmount > 0) {
+    try {
+      lineDiscounts = await splitForBasket(admin, validatedItems.data, {
+        madeToOrderDiscount: Number(raw.made_to_order_discount ?? 0),
+        otherDiscount: Number(raw.other_discount ?? 0),
+        totalDiscount: discountAmount,
+      })
+    } catch (err) {
+      console.error('Offer line split failed (basket shows the total saving only):', err)
+    }
+  }
+
   const quote: OfferQuote = {
+    lineDiscounts,
     valid,
     codeValid,
     normalizedCode,
@@ -114,4 +130,50 @@ export async function quoteOffer(
   }
 
   return { success: true, quote }
+}
+
+type AdminClient = ReturnType<typeof createAdminClient>
+
+/**
+ * Reads what the split needs (prices, collection, tier, exclusion) with the
+ * same client that priced the order, then shares the database's figures out.
+ * Addon prices are left out of the unit: they only raise a line, and the MTO
+ * share is £50 a unit on any sofa that costs more than £50.
+ */
+async function splitForBasket(
+  admin: AdminClient,
+  items: { variant_id: string; quantity: number }[],
+  figures: { madeToOrderDiscount: number; otherDiscount: number; totalDiscount: number },
+): Promise<number[] | null> {
+  const ids = [...new Set(items.map(i => i.variant_id))]
+  const { data: variants, error } = await admin
+    .from('product_variants')
+    .select('id, product_id, price_adjustment, products ( base_price, main_collection_id )')
+    .in('id', ids)
+  if (error || !variants) return null
+  const productIds = [...new Set(variants.map(v => v.product_id))]
+  const [{ data: mto }, { data: tiers }, { data: excluded }, settings] = await Promise.all([
+    admin.from('main_collections').select('id').eq('slug', 'made-to-order-sofas').maybeSingle(),
+    admin.from('offer_product_tiers').select('product_id, tier').in('product_id', productIds),
+    admin.from('offer_excluded_products').select('product_id').in('product_id', productIds),
+    getShopSettings(),
+  ])
+  const byId = new Map(variants.map(v => [v.id, v]))
+  const tierOf = new Map((tiers ?? []).map(t => [t.product_id, t.tier]))
+  const excludedSet = new Set((excluded ?? []).map(e => e.product_id))
+  const lines: SplitLine[] = []
+  for (const item of items) {
+    const v = byId.get(item.variant_id)
+    const product = v && (Array.isArray(v.products) ? v.products[0] : v.products)
+    if (!v || !product) return null
+    const tier = tierOf.get(v.product_id)
+    lines.push({
+      quantity: item.quantity,
+      unit: Number(product.base_price) + Number(v.price_adjustment ?? 0),
+      madeToOrder: Boolean(mto?.id) && product.main_collection_id === mto?.id,
+      tier: tier === 'ELECTRIC' || tier === 'ROMA' || tier === 'STANDARD' || tier === 'EXCLUDED' ? tier : null,
+      excluded: excludedSet.has(v.product_id),
+    })
+  }
+  return splitOfferAcrossLines({ lines, ...figures, minPrice: settings.offerMinPrice ?? 400 })
 }

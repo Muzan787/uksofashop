@@ -30,7 +30,7 @@ import { windowLabel } from '@/utils/offers/deadline'
 import { priceAnchors } from '@/utils/collections'
 import { mainCollectionSummaryLine, splitCollectionMembers, type MainCollectionMember } from '@/utils/mainCollections'
 import type { ShopSettings } from '@/utils/shopSettings'
-import { BLACK_FRIDAY, CHRISTMAS_DAY, CYBER_MONDAY, MADE_TO_ORDER_HREF } from '@/utils/seasonal'
+import { BLACK_FRIDAY, CHRISTMAS_DAY, CYBER_MONDAY, MADE_TO_ORDER_HREF, SEASON_END } from '@/utils/seasonal'
 
 const longDate = (key: string) =>
   new Date(`${key}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/London' })
@@ -50,8 +50,9 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 
 export default function SeasonalLanding({
   kind, settings, members,
-}: { kind: 'black_friday' | 'christmas'; settings: ShopSettings; members: MainCollectionMember[] }) {
+}: { kind: 'black_friday' | 'christmas' | 'new_year'; settings: ShopSettings; members: MainCollectionMember[] }) {
   const christmas = kind === 'christmas'
+  const newYear = kind === 'new_year'
   const { sets } = splitCollectionMembers(members)
   const active = members.filter(m => m.is_active !== false)
   const prices = active.filter(m => priceAnchors(m.title)).map(m => Number(m.base_price)).filter(n => Number.isFinite(n) && n > 0)
@@ -59,22 +60,25 @@ export default function SeasonalLanding({
   const summary = active.length
     ? mainCollectionSummaryLine({ status: 'live', productCount: active.length, setCount: sets.length, fromPrice: from })
     : undefined
-  const code = christmas ? 'CHRISTMAS' : 'BLACKFRIDAY'
+  const code = christmas ? 'CHRISTMAS' : newYear ? 'NEWYEAR' : 'BLACKFRIDAY'
+  const seasonName = christmas ? 'Christmas' : newYear ? 'New Year' : 'Black Friday'
 
   return (
     <div className="grad-calico grain-light relative min-h-screen bg-calico-50">
       <CollectionHero
-        eyebrow={christmas ? `Christmas · ${longDate(CHRISTMAS_DAY)}` : `Black Friday · ${longDate(BLACK_FRIDAY)}`}
-        title={christmas ? 'Made-to-order sofas for Christmas' : 'Black Friday: made-to-order sofas'}
+        eyebrow={christmas ? `Christmas · ${longDate(CHRISTMAS_DAY)}` : newYear ? `New Year · until ${longDate(SEASON_END)}` : `Black Friday · ${longDate(BLACK_FRIDAY)}`}
+        title={christmas ? 'Made-to-order sofas for Christmas' : newYear ? 'Made-to-order sofas for the new year' : 'Black Friday: made-to-order sofas'}
         standfirst={christmas
           ? 'Family sets, corners and U-shapes built to your size. Ask us for the delivery date for your postcode.'
-          : 'Every range, built to your size in the fabric you choose, delivered free to most of the UK.'}
+          : newYear
+            ? 'Start the year with a sofa built to your size, in the fabric you choose. Pay on delivery.'
+            : 'Every range, built to your size in the fabric you choose, delivered free to most of the UK.'}
         summary={summary}
         trail={[
           { href: '/', label: 'Home' },
           { href: '/collection', label: 'Collections' },
           { href: MADE_TO_ORDER_HREF, label: 'Made-To-Order Sofas' },
-          { label: christmas ? 'Christmas' : 'Black Friday' },
+          { label: seasonName },
         ]}
         decoration={<SeasonalSnow className="season-snow--quiet h-full" />}
       >
@@ -98,8 +102,8 @@ export default function SeasonalLanding({
           <Fold title={`How the £${MTO_OFFER_AMOUNT} made-to-order offer works`}>
             <ul className="m-0 list-disc space-y-1 pl-5">
               <li>Inside your {windowLabel(settings.offerWindowHours)} offer window, every made-to-order sofa, set, chair and footstool has £{MTO_OFFER_AMOUNT} taken off its current listed price: £{MTO_OFFER_AMOUNT} for each one in your basket.</li>
-              <li>Your 14-day window starts on your first visit from 15 November 2026 (earlier visitors included) and runs once: revisiting does not restart it. Each sofa&apos;s page shows the price you pay and when your window ends.</li>
-              <li>Use code {code}. BLACKFRIDAY, CHRISTMAS and SOFAEXTRA are the same offer: one offer, never added together.</li>
+              <li>Your 14-day window starts on your first visit. Coming back while it is open does not restart it. Once it has ended, your next visit opens a fresh 14-day window. New windows open until {longDate(SEASON_END)}. Each sofa&apos;s page shows the price you pay and when your window ends.</li>
+              <li>Use code {code}. CHRISTMAS, NEWYEAR and SOFAEXTRA are the same offer: one offer per order, never added together.</li>
               <li>The £{MTO_OFFER_AMOUNT} is a voucher on today&apos;s listed price. It is not a comparison with any earlier price.</li>
               <li>Sofas outside the made-to-order collection keep their own offer, shown on their page.</li>
             </ul>
@@ -119,9 +123,9 @@ export default function SeasonalLanding({
           </Fold>
           <p className="m-0 pt-3 text-body-sm text-ink-700">
             <Link href={MADE_TO_ORDER_HREF}>All made-to-order sofas</Link> · <Link href="/delivery-returns">Delivery and returns</Link> · {christmas
-              ? <Link href="/black-friday">Black Friday</Link>
+              ? <Link href="/new-year">New Year offer</Link>
               : <Link href="/christmas">Christmas delivery</Link>}
-            {!christmas && <> · Cyber Monday is {longDate(CYBER_MONDAY)}</>}
+            {kind === 'black_friday' && <> · Cyber Monday is {longDate(CYBER_MONDAY)}</>}
           </p>
         </section>
       </div>

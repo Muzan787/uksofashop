@@ -26,10 +26,14 @@ import { trackJourney } from '@/utils/journey';
 const COLLAPSE = 380;
 const UNDO_MS = 5000;
 
-export default function CartStep({ onNext, discount = 0 }: {
+export default function CartStep({ onNext, discount = 0, lineDiscounts = null, seasonLabel = 'Christmas offer' }: {
   onNext: () => void;
   /** Any online offer already taken off the basket, so the WhatsApp message quotes the price on screen. */
   discount?: number;
+  /** Run 11: the database's saving on each line, in cart order (null when it cannot be split exactly). */
+  lineDiscounts?: number[] | null;
+  /** What the saving is called on each line ("Christmas offer", "New Year offer"). */
+  seasonLabel?: string;
 }) {
   const { cartItems, totalAmount, addToCart, removeFromCart, updateQuantity } = useCart();
   const [collapsing, setCollapsing] = useState<string | null>(null);
@@ -93,7 +97,7 @@ export default function CartStep({ onNext, discount = 0 }: {
       )}
 
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {cartItems.map(item => (
+        {cartItems.map((item, index) => (
           <li
             key={lineKey(item)}
             // The collapse is a grid row going to zero, which is the only way
@@ -106,6 +110,8 @@ export default function CartStep({ onNext, discount = 0 }: {
             <div className="overflow-hidden">
               <Row
                 item={item}
+                saving={lineDiscounts?.[index] ?? 0}
+                savingLabel={seasonLabel}
                 onRemove={() => remove(item)}
                 onQuantity={q => updateQuantity(lineKey(item), q)}
               />
@@ -126,15 +132,17 @@ export default function CartStep({ onNext, discount = 0 }: {
         </p>
       )}
 
+      {/* On phones the pinned bar carries Checkout and WhatsApp (CheckoutBar);
+          laptops keep both here. */}
       <button
         type="button"
         onClick={() => {trackJourney('cart_continue',{surface:'checkout',step:'delivery'});onNext()}}
-        className="hover-btn btn-ember sheen shadow-ember mt-6 flex h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 font-data text-eyebrow font-bold uppercase tracking-[0.1em] text-ink-900 shadow-ember"
+        className="hover-btn btn-ember sheen shadow-ember mt-6 hidden h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 font-data text-eyebrow font-bold uppercase tracking-[0.1em] text-ink-900 shadow-ember lg:flex"
       >
         Continue to delivery
         <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </button>
-      <p className="m-0 mt-2 text-center text-caption leading-relaxed text-ink-600">
+      <p className="m-0 mt-4 text-center text-caption leading-relaxed text-ink-600 lg:mt-2">
         {hasDepositLine(cartItems)
           ? <>Next: just your delivery details. {DEPOSIT.checkout}</>
           : 'Next: just your delivery details. No deposit or payment today; pay on arrival.'}
@@ -145,21 +153,24 @@ export default function CartStep({ onNext, discount = 0 }: {
           it is the other way to do the same thing. */}
       <div
         aria-hidden="true"
-        className="my-4 flex items-center gap-3 font-data text-caption font-semibold uppercase tracking-[0.1em] text-ink-500"
+        className="my-4 hidden items-center gap-3 lg:flex font-data text-caption font-semibold uppercase tracking-[0.1em] text-ink-500"
       >
         <span className="h-px flex-1 bg-calico-300" />
         or
         <span className="h-px flex-1 bg-calico-300" />
       </div>
 
-      <OrderOnWhatsApp
-        variant="button"
-        items={cartItems}
-        total={Math.max(0, totalAmount - discount)}
-        discounted={discount > 0}
-        pageContext="checkout_cart_whatsapp_order"
-      />
+      <div className="hidden lg:block">
+        <OrderOnWhatsApp
+          variant="button"
+          items={cartItems}
+          total={Math.max(0, totalAmount - discount)}
+          discounted={discount > 0}
+          pageContext="checkout_cart_whatsapp_order"
+        />
+      </div>
       <p className="m-0 mt-3 text-center text-caption leading-relaxed text-ink-500">
+        <span className="lg:hidden">Rather talk it through? Tap the green WhatsApp button below. </span>
         Your basket goes in the first message. We confirm everything in the chat — {hasDepositLine(cartItems) ? 'a small deposit on the specially ordered fabric, and the rest when it arrives.' : 'nothing to pay until it arrives.'}
       </p>
 
@@ -180,8 +191,11 @@ export default function CartStep({ onNext, discount = 0 }: {
  * That preserves 44px touch targets without squeezing the chosen specification
  * into the narrow strip beside the image on a 320px phone.
  */
-function Row({ item, onRemove, onQuantity }: {
+function Row({ item, saving = 0, savingLabel, onRemove, onQuantity }: {
   item: DisplayCartItem;
+  /** This line's share of the database's offer, in pounds (0 = none). */
+  saving?: number;
+  savingLabel: string;
   onRemove: () => void;
   onQuantity: (q: number) => void;
 }) {
@@ -221,10 +235,33 @@ function Row({ item, onRemove, onQuantity }: {
       </div>
       <div className="col-span-2 flex min-w-0 items-center gap-1 pt-1">
         <Stepper quantity={item.quantity} title={item.title} onChange={onQuantity} />
-        <span className="ml-auto shrink-0 font-data text-body font-semibold tabular-nums text-ink-900">£{(item.price * item.quantity).toFixed(0)}</span>
+        <LinePrice list={item.price * item.quantity} saving={saving} label={savingLabel} />
         <button type="button" onClick={onRemove} aria-label={`Remove ${item.title} from your cart`} className="hover-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink-400 hover:text-rust-700"><Trash2 aria-hidden="true" className="h-4 w-4" /></button>
       </div>
     </article>
+  );
+}
+
+// ─── Line price ──────────────────────────────────────────────────────────────
+/**
+ * Run 11 (owner rule 28): every line shows the list price, what is paid and
+ * the saving, not only the summary. The list price here is the shop's real
+ * current price for the line; the saving is the database's own figure for it
+ * (lineDiscounts), so the strike-through is never a made-up reference price.
+ */
+function LinePrice({ list, saving, label }: { list: number; saving: number; label: string }) {
+  const paid = Math.max(0, list - saving);
+  if (saving < 1) {
+    return <span className="ml-auto shrink-0 font-data text-body font-semibold tabular-nums text-ink-900">£{list.toFixed(0)}</span>;
+  }
+  return (
+    <span className="ml-auto flex shrink-0 flex-col items-end leading-tight">
+      <span className="flex items-baseline gap-1.5">
+        <s className="font-data text-caption tabular-nums text-ink-500" aria-label={`list price £${list.toFixed(0)}`}>£{list.toFixed(0)}</s>
+        <span className="font-data text-body font-bold tabular-nums text-ink-900">£{paid.toFixed(0)}</span>
+      </span>
+      <span className="text-caption font-semibold text-sage-700">{label} −£{saving.toFixed(0)}</span>
+    </span>
   );
 }
 

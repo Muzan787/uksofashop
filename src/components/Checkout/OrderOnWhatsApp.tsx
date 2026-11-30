@@ -19,6 +19,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import WhatsAppIcon from '@/components/Product/WhatsAppIcon'
+import LogoHat from '@/components/Season/LogoHat'
 import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA'
 import type { DisplayCartItem } from '@/context/CartContext'
 import { deliveryBreakdown, NO_EXTRAS, type DeliveryOptions } from '@/constants/delivery'
@@ -143,8 +144,11 @@ interface Props extends OrderMessageContext {
    * `panel`  — a card with a heading, a line of reassurance and the button.
    * `button` — the button alone, full width, for standing beside another.
    * `link`   — one line of text, for the foot of the form.
+   * `disc`   — Run 11: the round WhatsApp button (shop green, seasonal cap)
+   *            that sits between the total and the main action in the pinned
+   *            basket and checkout bars. Same message, same tracking.
    */
-  variant: 'panel' | 'button' | 'link'
+  variant: 'panel' | 'button' | 'link' | 'disc'
   className?: string
 }
 
@@ -163,6 +167,25 @@ export default function OrderOnWhatsApp({
     variantId: only?.variant_id,
     productName: only?.title,
   })
+
+  if (variant === 'disc') {
+    return (
+      <a
+        href={cta.href}
+        onClick={cta.onClick}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Order on WhatsApp instead"
+        data-bar-whatsapp=""
+        className={`hover-btn btn-whatsapp shadow-whatsapp relative flex h-12 w-12 shrink-0 items-center justify-center rounded-pill bg-whatsapp text-ink-900 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 ${className}`}
+      >
+        <span className="relative inline-flex">
+          <LogoHat placement="-left-2 -top-3 h-[16px] w-[20px] -rotate-[18deg]" />
+          <WhatsAppIcon className="h-6 w-6" />
+        </span>
+      </a>
+    )
+  }
 
   if (variant === 'link') {
     // Two lines on purpose: the question and the link each fit a 375px

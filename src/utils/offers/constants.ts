@@ -19,7 +19,7 @@ export const OFFER_PUBLIC_CODE = 'SOFAEXTRA'
  * never from the typed code, so an alias is only a label: it adds no second
  * discount and no second window. The shop still displays SOFAEXTRA.
  */
-export const OFFER_ALIAS_CODES = ['BLACKFRIDAY', 'CHRISTMAS'] as const
+export const OFFER_ALIAS_CODES = ['BLACKFRIDAY', 'CHRISTMAS', 'NEWYEAR'] as const // NEWYEAR: Run 11 migration 20261201090000
 /** True for the displayed code and its seasonal spellings, whatever the case or spaces. */
 export function isOfferCode(value: string | null | undefined): boolean {
   const code = (value ?? '').trim().toUpperCase()

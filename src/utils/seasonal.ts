@@ -20,8 +20,19 @@ export const CYBER_MONDAY = '2026-11-30'
 export const CHRISTMAS_DAY = '2026-12-25'
 /** Early-season wording starts here (owner request, Saturday 14 November). */
 export const SEASON_START = '2026-11-14'
+/**
+ * Run 11 (owner decision, 30 Nov): Black Friday wording is retired. The season
+ * reads Christmas from now to Christmas Day, then New Year until the event
+ * ends on 31 January 2027 (the last day a renewed 14-day window can run to).
+ * The /black-friday page stays reachable for old links; nothing points to it.
+ */
+export const NEW_YEAR_START = '2026-12-26'
+export const SEASON_END = '2027-01-31'
+/** The last UK day Black Friday wording was shown (kept for the archive page and tests). */
+export const BLACK_FRIDAY_RETIRED = '2026-11-30'
 
-export type SeasonPhase = 'run_up' | 'black_friday' | 'christmas' | 'off'
+export type SeasonPhase = 'run_up' | 'black_friday' | 'christmas' | 'new_year' | 'off'
+export type SeasonCode = 'BLACKFRIDAY' | 'CHRISTMAS' | 'NEWYEAR'
 
 /** The UK calendar date, 'YYYY-MM-DD', whatever zone the server or browser is in. */
 export function ukDateKey(now: Date): string {
@@ -34,19 +45,30 @@ export function ukDateKey(now: Date): string {
  * spellings are one offer in the database; SOFAEXTRA stays accepted but is not
  * advertised in season.
  */
-export function seasonCode(phase: SeasonPhase): 'BLACKFRIDAY' | 'CHRISTMAS' | null {
+export function seasonCode(phase: SeasonPhase): SeasonCode | null {
   if (phase === 'run_up' || phase === 'black_friday') return 'BLACKFRIDAY'
   if (phase === 'christmas') return 'CHRISTMAS'
+  if (phase === 'new_year') return 'NEWYEAR'
   return null
 }
 
+/**
+ * Run 11: Christmas from the season start to Christmas Day (the Black Friday
+ * phases are no longer entered), New Year from 26 Dec to 31 Jan 2027, then off.
+ */
 export function seasonPhase(now: Date): SeasonPhase {
   const day = ukDateKey(now)
   if (day < SEASON_START) return 'off'
-  if (day < BLACK_FRIDAY) return 'run_up'
-  if (day <= CYBER_MONDAY) return 'black_friday'
   if (day <= CHRISTMAS_DAY) return 'christmas'
+  if (day <= SEASON_END) return 'new_year'
   return 'off'
+}
+
+/** The words for the season's offer ("Christmas offer"), or null out of season. */
+export function seasonOfferName(phase: SeasonPhase): string | null {
+  if (phase === 'christmas') return 'Christmas offer'
+  if (phase === 'new_year') return 'New Year offer'
+  return null
 }
 
 /** Whole UK calendar days from `now` to `dateKey` (negative once passed). */
@@ -99,19 +121,23 @@ export function seasonBar(phase: SeasonPhase, offerActive: boolean): SeasonBar |
         : { lead: 'Black Friday weekend', cta: 'Shop made-to-order sofas', href: MADE_TO_ORDER_HREF }
     case 'christmas':
       return { lead: 'Planning for Christmas?', cta: 'Check delivery for your sofa', href: '/christmas' }
+    case 'new_year':
+      return offerActive
+        ? { lead: 'Your New Year offer is on', cta: 'See made-to-order sofas', href: MADE_TO_ORDER_HREF }
+        : { lead: 'A new sofa for the new year', cta: 'Explore made-to-order sofas', href: '/new-year' }
     default:
       return null
   }
 }
 
 export interface SeasonMessage {
-  key: 'black_friday' | 'christmas' | 'made_to_order' | 'promise'
+  key: 'black_friday' | 'christmas' | 'new_year' | 'made_to_order' | 'promise'
   /** Full sentence, 640px and up. */
   lead: string
   /** One line at 320-393px. */
   short: string
   /** The code to show, only when the visitor holds a live window. */
-  code: 'BLACKFRIDAY' | 'CHRISTMAS' | null
+  code: SeasonCode | null
   href: string
   /** Show the visitor's live countdown beside it. */
   countdown?: boolean
@@ -138,7 +164,11 @@ export function seasonMessages(phase: SeasonPhase, offerActive: boolean): Season
     ? { key: 'made_to_order', lead: '£50 OFF MADE-TO-ORDER · £50 off the listed price', short: '£50 OFF MADE-TO-ORDER', code: null, href: MADE_TO_ORDER_HREF, countdown: true }
     : { key: 'made_to_order', lead: 'Made-to-order sofas, built to your size', short: 'Shop made-to-order sofas', code: null, href: MADE_TO_ORDER_HREF }
   const promise: SeasonMessage = { key: 'promise', lead: 'Free delivery to most of the UK · pay on delivery', short: 'Free UK delivery · pay on delivery', code: null, href: '/delivery-returns' }
+  const ny: SeasonMessage = offerActive
+    ? { key: 'new_year', lead: 'NEWYEAR · £50 OFF every made-to-order sofa', short: 'NEWYEAR · £50 OFF', code: null, href: '/new-year' }
+    : { key: 'new_year', lead: 'A new sofa for the new year, built to your size', short: 'New Year: made to order', code: null, href: '/new-year' }
   if (phase === 'christmas') return [xmas, mto, promise]
+  if (phase === 'new_year') return [ny, mto, promise]
   return [bf, xmas, mto]
 }
 
@@ -152,7 +182,7 @@ export function marqueeSeasonLines(phase: SeasonPhase, offerActive: boolean): st
   const code = seasonCode(phase)
   if (!code) return []
   if (offerActive) return [`£50 off made-to-order sofas with ${code}`, 'One offer per order · UK-made to your size']
-  return [phase === 'christmas' ? 'Christmas: check delivery for your sofa' : 'Black Friday · Friday 27 November', 'Made-to-order sofas, built to your size']
+  return [phase === 'christmas' ? 'Christmas: check delivery for your sofa' : phase === 'new_year' ? 'New Year: sofas made to your size' : 'Black Friday · Friday 27 November', 'Made-to-order sofas, built to your size']
 }
 
 /** Where the seasonal landing for this phase is (the homepage band links here). */
@@ -161,6 +191,7 @@ export function seasonHref(phase: SeasonPhase): string | null {
     case 'run_up':
     case 'black_friday': return '/black-friday'
     case 'christmas': return '/christmas'
+    case 'new_year': return '/new-year'
     default: return null
   }
 }
@@ -196,6 +227,13 @@ export function seasonStrip(phase: SeasonPhase): SeasonStrip | null {
         headline: 'Want it before Christmas? Check your date first.',
         body: 'Made-to-order sofas are built after you order, so timing depends on the style, the fabric and your postcode. Tell us what you want and we will say honestly whether it can arrive in time.',
         cta: 'Christmas delivery', href: '/christmas',
+      }
+    case 'new_year':
+      return {
+        eyebrow: 'New Year',
+        headline: 'Start the year on a sofa made for your room.',
+        body: 'Every made-to-order sofa is built after you order, in your size and fabric. Pay on delivery, free delivery to most of the UK.',
+        cta: 'See the New Year offer', href: '/new-year',
       }
     default:
       return null

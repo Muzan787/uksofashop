@@ -26,6 +26,7 @@ import { OfferProvider } from '@/components/Offer/OfferProvider';
 import OfferBoot from '@/components/Offer/OfferBoot';
 import VersionGuard from '@/components/Layout/VersionGuard';
 import OfferPrompt from '@/components/Offer/OfferPrompt';
+import LocalReviewGuard from '@/components/UI/LocalReviewGuard';
 
 
 const geistSans = Geist({
@@ -270,6 +271,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
           <AnalyticsRedaction />
           <TrackingScripts />
+          {process.env.NEXT_PUBLIC_LOCAL_REVIEW_MODE === '1' && <LocalReviewGuard />}
           <AttributionBoot />
           <JourneyAnalytics />
           <Suspense fallback={null}>

@@ -11,6 +11,16 @@
 
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { Database } from '@/types/supabase'
+import { createLocalAdminClient } from './localAdmin'
+
+/**
+ * Run 11 local review build: no service-role key exists on the machine, so the
+ * admin client is a read-only stand-in (snapshot labels, local quote database,
+ * writes refused). Never true in production, where LOCAL_REVIEW_MODE is unset.
+ */
+function localReview() {
+  return process.env.LOCAL_REVIEW_MODE === '1' && !process.env.SUPABASE_SERVICE_ROLE_KEY
+}
 
 function credentials() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -28,6 +38,7 @@ const OPTIONS = {
 } as const
 
 export function createAdminClient() {
+  if (localReview()) return createLocalAdminClient() as unknown as ReturnType<typeof createSupabaseClient<Database>>
   const { url, key } = credentials()
   return createSupabaseClient<Database>(url, key, OPTIONS)
 }
@@ -40,6 +51,7 @@ export function createAdminClient() {
  * types and move callers back to createAdminClient() when convenient.
  */
 export function createUntypedAdminClient() {
+  if (localReview()) return createLocalAdminClient()
   const { url, key } = credentials()
   return createSupabaseClient(url, key, OPTIONS)
 }

@@ -66,8 +66,9 @@ test('the one-off extension touches only open, unrevoked 72-hour windows', () =>
 
 test('the displayed code stays SOFAEXTRA and the seasonal spellings are recognised, whatever the case', () => {
   assert.equal(constants.OFFER_PUBLIC_CODE, 'SOFAEXTRA')
-  assert.equal(JSON.stringify(constants.OFFER_ALIAS_CODES), JSON.stringify(['BLACKFRIDAY', 'CHRISTMAS']))
-  for (const c of ['sofaextra', ' BlackFriday ', 'CHRISTMAS']) assert.equal(constants.isOfferCode(c), true, c)
+  // Run 11 adds NEWYEAR (migration 20261201090000): one offer, four spellings.
+  assert.equal(JSON.stringify(constants.OFFER_ALIAS_CODES), JSON.stringify(['BLACKFRIDAY', 'CHRISTMAS', 'NEWYEAR']))
+  for (const c of ['sofaextra', ' BlackFriday ', 'CHRISTMAS', 'newyear']) assert.equal(constants.isOfferCode(c), true, c)
   for (const c of ['', null, undefined, 'SOFAEXTRA2', 'WINTER20']) assert.equal(constants.isOfferCode(c), false, String(c))
 })
 
@@ -116,7 +117,8 @@ test('the tree is decorative, hidden on phones, drawn in season only, and sits b
   assert.match(tree, /aria-hidden="true"/)
   assert.match(tree, /pointer-events-none/)
   assert.match(tree, /hidden sm:block/)
-  assert.match(tree, /phase === 'off'\) return null/)
+  // Run 11: drawn at Christmas only (not in the New Year phase).
+  assert.match(tree, /phase === 'off' \|\| phase === 'new_year'\) return null/)
   const hero = read('src/components/Home/Hero.tsx')
   assert.ok(hero.indexOf('<ChristmasTree') < hero.indexOf('<Parallax speed={0.1}'), 'tree comes first, so the sofa paints over it')
   // the hero's own words and actions are untouched
@@ -130,7 +132,9 @@ test('the homepage band is in season only and the footer links appear in season 
   assert.match(read('src/components/Season/ChristmasShowcase.tsx'), /phase === 'off' \|\| items\.length === 0\) return null/)
   const footer = read('src/components/Layout/Footer.tsx')
   assert.match(footer, /season !== 'off' &&/)
-  assert.match(footer, /\/black-friday/); assert.match(footer, /\/christmas/)
+  // Run 11: the footer links Christmas and New Year; /black-friday stays live for old links (sitemap).
+  assert.match(footer, /\/new-year/); assert.match(footer, /\/christmas/)
+  assert.doesNotMatch(footer, /\/black-friday/)
   assert.match(read('src/app/sitemap.ts'), /'\/black-friday'/)
   assert.match(read('src/app/sitemap.ts'), /'\/christmas'/)
 })

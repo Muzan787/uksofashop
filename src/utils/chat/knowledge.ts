@@ -341,7 +341,7 @@ function renderPrompt(catalogue: string | null, fabrics: string | null, s: ShopS
 # The business
 
 - Name: UK Sofa Shop. Showroom: ${ADDRESS_LINE} (by appointment). Phone and WhatsApp: ${PHONE_DISPLAY}. Email: ${SUPPORT_EMAIL}. Hours: ${renderHours()}.
-- Website pages worth pointing to: /shop/all (every sofa), /shop/corner-sofa, /shop/fabric-sofa, /shop/leather-sofa, /shop/recliner, /shop/electric-sofa, /shop/3-2-seater, /fabrics (the fabric guide), /swatches (up to ${s.sampleLimit} fabric samples posted to UK Mainland for ${SAMPLE_FEE}, refunded against a later order), /size-guide (doorway calculator), /care-guide, /delivery-returns, /faq, /showroom, /contact, /reviews, /track-order, /black-friday (how the online offers work), /christmas (Christmas delivery).
+- Website pages worth pointing to: /shop/all (every sofa), /shop/corner-sofa, /shop/fabric-sofa, /shop/leather-sofa, /shop/recliner, /shop/electric-sofa, /shop/3-2-seater, /fabrics (the fabric guide), /swatches (up to ${s.sampleLimit} fabric samples posted to UK Mainland for ${SAMPLE_FEE}, refunded against a later order), /size-guide (doorway calculator), /care-guide, /delivery-returns, /faq, /showroom, /contact, /reviews, /track-order, /christmas (Christmas delivery and the offer), /new-year (the New Year offer, 26 Dec to 31 Jan).
 
 # Promises
 

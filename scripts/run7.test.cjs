@@ -102,7 +102,7 @@ test('the tree is real artwork, on phones too, and the hat sits on the wordmark'
   assert.ok(hero.indexOf('variant="stage"') < hero.indexOf('<Parallax speed={0.1}'))
   for (const s of ['Sink into something beautiful.', 'Shop all sofas', 'Shop by collection']) assert.ok(hero.includes(s))
   const hat = read('src/components/Season/LogoHat.tsx')
-  assert.match(hat, /aria-hidden="true"/); assert.match(hat, /pointer-events-none absolute/); assert.match(hat, /=== 'off'\) return null/)
+  assert.match(hat, /aria-hidden="true"/); assert.match(hat, /pointer-events-none absolute/); assert.match(hat, /phase === 'off' \|\| phase === 'new_year'\) return null/) // Run 11: hat at Christmas only
   assert.match(read('src/components/Layout/Header.tsx'), /<span className="relative inline-block">U<LogoHat \/><\/span>K Sofa/)
 })
 

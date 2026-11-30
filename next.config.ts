@@ -52,6 +52,9 @@ const googleTrackingProduction = trackingEnv === 'production'
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // Run 11: the dev-only build badge sat on the pinned basket bar or the
+  // header basket on phones. Dev mode only; production never shows it.
+  devIndicators: false,
   env: {
     NEXT_PUBLIC_BUILD_STAMP: BUILD_STAMP,
     ...(googleTrackingPreviewQA ? { NEXT_PUBLIC_GOOGLE_TRACKING_MODE: 'gtm-qa' }

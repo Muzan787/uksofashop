@@ -1,8 +1,9 @@
 'use client'
 // src/components/UI/CookieConsent.tsx
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import {
   getConsent, grantConsent, revokeConsent,
   CONSENT_CHANGED_EVENT, CONSENT_GRANTED_EVENT, CONSENT_REOPEN_EVENT,
@@ -51,6 +52,7 @@ export default function CookieConsent() {
   // assigned inside an effect, which is what made the first-time render
   // cascade.
   const stored = useSyncExternalStore(subscribeConsent, getConsent, unknownConsent)
+  const pathname = usePathname()
 
   const [reopened, setReopened] = useState(false)
   const [dismissed, setDismissed] = useState(false)
@@ -95,7 +97,67 @@ export default function CookieConsent() {
 
   if (!open) return null
 
-  return <ConsentDialog entered={entered} onAnswer={answer} />
+  // Run 11 (owner rule: the cookie banner must never cover Add to basket, Go to
+  // checkout or Place order). On the pages that carry a pinned buy bar the
+  // question is a sheet that does not lock the page, and the bar stands on top
+  // of it (--consent-h). Everywhere else it stays the modal described above.
+  return isBuyPage(pathname)
+    ? <ConsentSheet entered={entered} onAnswer={answer} />
+    : <ConsentDialog entered={entered} onAnswer={answer} />
+}
+
+/** Basket/checkout and product pages (/shop/<category>/<product>). */
+export function isBuyPage(pathname: string | null): boolean {
+  if (!pathname) return false
+  if (pathname === '/checkout' || pathname.startsWith('/checkout/')) return true
+  return /^\/shop\/[^/]+\/[^/]+\/?$/.test(pathname)
+}
+
+/** Publishes the open panel's height on <html> as --consent-h. */
+function usePublishHeight(panel: React.RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const root = document.documentElement
+    const set = () => root.style.setProperty('--consent-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => { ro.disconnect(); root.style.removeProperty('--consent-h') }
+  }, [panel])
+}
+
+/**
+ * The same question as a sheet: no dim, no focus trap, the page stays usable,
+ * and Escape still counts as "Essential only". Nothing non-essential runs
+ * until a choice is made, so ignoring it is a refusal (PECR).
+ */
+function ConsentSheet({
+  entered, onAnswer,
+}: {
+  entered: boolean
+  onAnswer: (status: 'granted' | 'denied') => void
+}) {
+  const panel = useRef<HTMLDivElement>(null)
+  usePublishHeight(panel)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onAnswer('denied') }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onAnswer])
+  return (
+    <div
+      ref={panel}
+      role="region"
+      aria-labelledby="consent-heading"
+      data-consent-sheet=""
+      className={`fixed inset-x-0 bottom-0 z-consent mx-auto max-w-[760px] rounded-t-lg border border-ink-700 bg-ink-900 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 shadow-e3 transition-[transform,opacity] duration-base ease-out-expo sm:bottom-5 sm:rounded-md sm:px-5 sm:py-4 ${
+        entered ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+      }`}
+    >
+      <ConsentBody onAnswer={onAnswer} />
+    </div>
+  )
 }
 
 /**
@@ -112,10 +174,7 @@ function ConsentDialog({
   // would just ask it again on the next page, and a keyboard user must be
   // able to get out with one key the way a thumb gets out with one tap.
   const panel = useDialog<HTMLDivElement>(() => onAnswer('denied'))
-
-  const button =
-    'hover-btn flex min-h-12 flex-1 items-center justify-center rounded-sm border px-4 ' +
-    'text-caption font-bold transition-colors duration-swift ease-out-expo sm:flex-none sm:min-w-[150px]'
+  usePublishHeight(panel)
 
   return (
     <div className="fixed inset-0 z-consent">
@@ -137,37 +196,49 @@ function ConsentDialog({
           entered ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
         }`}
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
-          <div className="min-w-0 flex-1">
-            <h2 id="consent-heading" className="m-0 text-body-sm font-semibold text-calico-50">
-              Cookies on UK Sofa Shop
-            </h2>
-            <p className="m-0 mt-1 text-caption leading-relaxed text-calico-300">
-              Essential cookies keep your basket and checkout working. With your permission,
-              analytics and advertising help us improve the shop and measure our ads.{' '}
-              <Link href="/cookies" className="hover-link font-semibold text-ember-300">
-                Learn more
-              </Link>
-            </p>
-          </div>
+        <ConsentBody onAnswer={onAnswer} />
+      </div>
+    </div>
+  )
+}
 
-          <div className="flex shrink-0 gap-2 sm:w-auto">
-            <button
-              type="button"
-              onClick={() => onAnswer('denied')}
-              className={`${button} border-calico-50/30 text-calico-50`}
-            >
-              Essential only
-            </button>
-            <button
-              type="button"
-              onClick={() => onAnswer('granted')}
-              className={`${button} border-ember-500 bg-ember-500 text-ink-900`}
-            >
-              Accept all
-            </button>
-          </div>
-        </div>
+const CONSENT_BUTTON =
+  'hover-btn flex min-h-12 flex-1 items-center justify-center rounded-sm border px-4 ' +
+  'text-caption font-bold transition-colors duration-swift ease-out-expo sm:flex-none sm:min-w-[150px]'
+
+/** The words and the two equal buttons, shared by the modal and the sheet. */
+function ConsentBody({ onAnswer }: { onAnswer: (status: 'granted' | 'denied') => void }) {
+  const button = CONSENT_BUTTON
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+      <div className="min-w-0 flex-1">
+        <h2 id="consent-heading" className="m-0 text-body-sm font-semibold text-calico-50">
+          Cookies on UK Sofa Shop
+        </h2>
+        <p className="m-0 mt-1 text-caption leading-relaxed text-calico-300">
+          Essential cookies keep your basket and checkout working. With your permission,
+          analytics and advertising help us improve the shop and measure our ads.{' '}
+          <Link href="/cookies" className="hover-link font-semibold text-ember-300">
+            Learn more
+          </Link>
+        </p>
+      </div>
+
+      <div className="flex shrink-0 gap-2 sm:w-auto">
+        <button
+          type="button"
+          onClick={() => onAnswer('denied')}
+          className={`${button} border-calico-50/30 text-calico-50`}
+        >
+          Essential only
+        </button>
+        <button
+          type="button"
+          onClick={() => onAnswer('granted')}
+          className={`${button} border-ember-500 bg-ember-500 text-ink-900`}
+        >
+          Accept all
+        </button>
       </div>
     </div>
   )

@@ -1648,3 +1648,21 @@ html.entrance .brand-entrance__rule {
   .tree-light { animation: tree-twinkle 3.4s ease-in-out infinite; }
 }
 @keyframes tree-twinkle { 0%, 100% { opacity: 0.95; } 50% { opacity: 0.45; } }
+
+
+/* ─── Run 11: pinned basket / checkout / product bars ───────────────────────
+ * --consent-h is the cookie banner's height while it is open (CookieConsent
+ * publishes it on <html>), so a pinned bar stands on top of the banner and
+ * the main action is never covered. 0 once the banner has been answered. */
+.checkout-bar {
+  bottom: calc(var(--consent-h, 0px) + env(safe-area-inset-bottom));
+  transition: bottom var(--dur-base) var(--ease-out-expo);
+}
+/* A pinned bar that carries its own WhatsApp button replaces the floating
+ * one on phones (laptops keep the floating button). */
+@media (max-width: 1023.98px) {
+  html:has([data-bar-whatsapp]) [data-fab-whatsapp] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkout-bar { transition: none; }
+}

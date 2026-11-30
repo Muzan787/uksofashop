@@ -19,7 +19,7 @@ import { useSeasonPhase } from './useSeasonPhase'
 
 export default function ChristmasTree({ variant, className = '' }: { variant: 'stage' | 'phone'; className?: string }) {
   const phase = useSeasonPhase()
-  if (phase === 'off') return null
+  if (phase === 'off' || phase === 'new_year') return null // Run 11: no tree after Christmas
   const visibility = variant === 'stage' ? 'hidden sm:block' : 'hidden min-[360px]:block sm:hidden'
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a static decorative SVG; next/image adds nothing here

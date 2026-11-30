@@ -12,7 +12,9 @@ const WORDMARK = '-left-[0.36em] -top-[0.66em] h-[0.9em] w-[1.1em] -rotate-[16de
 
 /** `placement` overrides where and how big (the offer tag uses it). */
 export default function LogoHat({ placement = WORDMARK }: { placement?: string }) {
-  if (useSeasonPhase() === 'off') return null
+  // Run 11: the Santa hat is a Christmas thing; it comes off on 26 Dec (New Year phase).
+  const phase = useSeasonPhase()
+  if (phase === 'off' || phase === 'new_year') return null
   return (
     <svg
       aria-hidden="true"

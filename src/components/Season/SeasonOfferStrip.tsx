@@ -16,11 +16,11 @@ import { useOffer } from '@/components/Offer/OfferProvider'
 import { formatOfferDeadline } from '@/utils/offers/deadline'
 import { MTO_OFFER_AMOUNT } from '@/utils/offers/amount'
 
-export default function SeasonOfferStrip({ kind }: { kind: 'black_friday' | 'christmas' }) {
+export default function SeasonOfferStrip({ kind }: { kind: 'black_friday' | 'christmas' | 'new_year' }) {
   const { active, deadline, clock } = useOfferCountdown()
   const { endedAt } = useOffer()
   const [copied, setCopied] = useState(false)
-  const code = kind === 'christmas' ? 'CHRISTMAS' : 'BLACKFRIDAY'
+  const code = kind === 'christmas' ? 'CHRISTMAS' : kind === 'new_year' ? 'NEWYEAR' : 'BLACKFRIDAY'
 
   async function copy() {
     try {

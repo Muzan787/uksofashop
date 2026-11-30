@@ -44,6 +44,7 @@ const STATIC_PATHS = [
   '/reviews',
   '/delivery-returns',
   '/black-friday',
+  '/new-year',
   '/christmas',
   '/faq',
   '/size-guide',

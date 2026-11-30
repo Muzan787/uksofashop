@@ -6,7 +6,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import {
   ShoppingBag, Plus, Minus,
-  ArrowLeft, Truck, Wallet, ShieldCheck,
+  ArrowLeft, ArrowRight, Truck, Wallet, ShieldCheck,
   Loader2,
   MapPin, Check, Search,
   ChevronDown, Landmark,
@@ -45,7 +45,8 @@ import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA'
 import CartStep from './CartStep'
 import Steps from './Steps'
 import Field from '@/components/UI/Field'
-import MobileTotalBar from './MobileTotalBar'
+import CheckoutBar, { BAR_ACTION } from './CheckoutBar'
+import { useSeasonPhase } from '@/components/Season/useSeasonPhase'
 import SuccessStep from './SuccessStep'
 import AdsPurchaseConversion from './AdsPurchaseConversion'
 import OfferCode from './OfferCode'
@@ -66,6 +67,9 @@ import type { OfferQuote } from '@/types/offers'
  * the Merchant feed publishes as <g:id>, which is what lets a dynamic ad
  * retarget the exact sofa in someone's basket.
  */
+/** The delivery form, so the pinned bar's Place order can submit it. */
+const CHECKOUT_FORM_ID = 'checkout-details'
+
 function toTrackedItems(items: DisplayCartItem[]): TrackedItem[] {
   return items.map(i => ({
     variantId: i.variant_id,
@@ -394,8 +398,10 @@ function DetailsStep({
   onBack, onSuccess, extras, setExtras, form, setForm,
   offer, offerCodeInput, setOfferCodeInput, appliedPromotionCode,
   offerPending, offerError, onApplyOffer,
-  deliveryCheck, setDeliveryCheck,
+  deliveryCheck, setDeliveryCheck, onBusyChange,
 }: {
+  /** Run 11: tells the pinned bar when the order is being placed or the postcode checked. */
+  onBusyChange?: (busy: 'placing' | 'checking' | null) => void
   onBack: () => void
   onSuccess: (id: string, postcode: string, amount: number, preferredDeliveryDate: string | null) => void
   extras: DeliveryOptions
@@ -533,8 +539,29 @@ function DetailsStep({
       if (problem) errs.preferredDeliveryDate = problem
     }
     setErrors(errs)
+    const first = Object.keys(errs)[0]
+    if (first) focusField(first)
     return Object.keys(errs).length === 0
   }
+
+  // Run 11 (owner rule 29): pressing Place order with something missing turns
+  // the fields red and takes the customer to the first one, which is focused so
+  // the keyboard opens on it. Centred, so neither the header nor the pinned bar
+  // covers it.
+  const focusField = (name: string) => {
+    window.setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(
+        `#${CHECKOUT_FORM_ID} [name="${name}"], #${CHECKOUT_FORM_ID} [data-field="${name}"]`,
+      )
+      if (!el) return
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      el.focus({ preventScroll: true })
+    }, 60)
+  }
+
+  useEffect(() => {
+    onBusyChange?.(pending ? 'placing' : checkingDelivery ? 'checking' : null)
+  }, [pending, checkingDelivery, onBusyChange])
 
   const handleFindAddress = async () => {
     if (!isValidUkPostcode(form.postcode)) {
@@ -636,6 +663,10 @@ function DetailsStep({
     if (!currentDecision || currentDecision.status !== 'mainland') {
       if (currentDecision?.status === 'invalid') {
         setErrors(e => ({ ...e, postcode: currentDecision?.message || 'Please enter a valid UK postcode' }))
+        focusField('postcode')
+      }
+      if (currentDecision?.status === 'custom_quote') {
+        document.querySelector('[data-delivery-quote]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       }
       if (currentDecision?.status === 'unavailable') setServerError(currentDecision.message)
       return
@@ -646,6 +677,7 @@ function DetailsStep({
       const problem = preferredDeliveryDateProblem(form.preferredDeliveryDate, undefined, shop, currentDecision.fee > 0)
       if (problem) {
         setErrors(e => ({ ...e, preferredDeliveryDate: problem }))
+        focusField('preferredDeliveryDate')
         return
       }
     }
@@ -701,7 +733,7 @@ function DetailsStep({
   const customQuote = deliveryCheck?.status === 'custom_quote'
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form id={CHECKOUT_FORM_ID} onSubmit={handleSubmit} noValidate>
       <button
         type="button"
         onClick={onBack}
@@ -736,10 +768,6 @@ function DetailsStep({
               ? 'The balance is paid by cash or bank transfer when it is in your room.'
               : 'You pay by cash or bank transfer when it is in your room.'}
           </span>
-        </li>
-        <li className="flex items-start gap-2">
-          <Check aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-sage-700" />
-          <span>Five details: name, email, mobile, postcode and address.</span>
         </li>
       </ul>
 
@@ -782,8 +810,8 @@ function DetailsStep({
 
       <div className="mb-4 flex flex-col gap-4">
         <Field label="Full Name" name="customerName" required autoComplete="name" value={form.customerName} onChange={set('customerName')} error={errors.customerName} />
-        <Field label="Email Address" type="email" name="customerEmail" required autoComplete="email" hint="Your order confirmation will be sent here" value={form.customerEmail} onChange={set('customerEmail')} error={errors.customerEmail} />
-        <Field label="Mobile Number" type="tel" name="customerPhone" required autoComplete="tel" hint="A UK mobile — our driver calls before delivery, and we message you on WhatsApp" value={form.customerPhone} onChange={set('customerPhone')} error={errors.customerPhone} />
+        <Field label="Email Address" type="email" name="customerEmail" required autoComplete="email" hint="For your order confirmation" value={form.customerEmail} onChange={set('customerEmail')} error={errors.customerEmail} />
+        <Field label="Mobile Number" type="tel" name="customerPhone" required autoComplete="tel" hint="Our driver calls before delivery" value={form.customerPhone} onChange={set('customerPhone')} error={errors.customerPhone} />
 
         <CheckoutRecoveryOptIn
           email={form.customerEmail}
@@ -806,6 +834,11 @@ function DetailsStep({
                   type="text"
                   name="postcode"
                   autoComplete="postal-code"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  enterKeyHint="search"
+                  aria-invalid={Boolean(errors.postcode)}
+                  aria-describedby={errors.postcode ? 'postcode-error' : undefined}
                   value={form.postcode}
                   onChange={(e) => setPostcode(e.target.value)}
                   className={`${fieldClass(!!errors.postcode)} uppercase`}
@@ -824,7 +857,7 @@ function DetailsStep({
           <p className="m-0 mt-1.5 text-[11px] leading-relaxed text-ink-500">
             Enter your postcode and we&apos;ll check delivery to your area and look for your address automatically. You can always type the full address below.
           </p>
-          {errors.postcode && <p className="mt-1 text-caption text-rust-700">{errors.postcode}</p>}
+          {errors.postcode && <p id="postcode-error" role="alert" className="mt-1 text-caption text-rust-700">{errors.postcode}</p>}
           {checkingDelivery && !errors.postcode && (
             <p className="m-0 mt-2 flex items-center gap-2 text-caption text-ink-500" aria-live="polite">
               <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> Checking delivery area…
@@ -1076,63 +1109,36 @@ function DetailsStep({
         </div>
       </details>
 
-      <div className="mb-4">
-        <div className="mb-1 font-data text-eyebrow font-bold uppercase tracking-[0.2em] text-ember-700">
-          How You Pay
-        </div>
-        <p className="mb-3 text-caption leading-relaxed text-ink-500">
-          Nothing is taken now. For a UK Mainland order, you pay once your sofa has arrived and you&apos;re happy with it.
-          Website orders are for UK mainland only; anywhere else, we agree the details with you on WhatsApp first.
+      {/* Run 11: "How you pay" in one block (it was a heading, a paragraph, two
+          cards and a total box). Every fact is kept: nothing taken now, cash or
+          bank transfer at the door, mainland only, no cards, and the total. */}
+      <div className="mb-4 rounded-sm border border-calico-300 bg-calico-50 px-4 py-3">
+        <p className="m-0 text-body-sm font-bold text-ink-900">How you pay</p>
+        <p className="m-0 mt-1 text-caption leading-relaxed text-ink-700">
+          Nothing is taken now. When your sofa is in your room and you&apos;re happy, pay the driver by{' '}
+          <span className="inline-flex items-center gap-1 font-semibold text-ink-900"><Wallet aria-hidden="true" className="h-3.5 w-3.5 text-ember-700" />cash</span>{' '}or{' '}
+          <span className="inline-flex items-center gap-1 font-semibold text-ink-900"><Landmark aria-hidden="true" className="h-3.5 w-3.5 text-ember-700" />bank transfer at the door</span>{' '}
+          (never in advance). No card payments. Website orders are for UK mainland; anywhere else, we agree it on WhatsApp first.
         </p>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className="rounded-sm border border-calico-300 bg-calico-50 px-4 py-3">
-            <div className="mb-1 flex items-center gap-2">
-              <Wallet aria-hidden="true" className="h-4 w-4 shrink-0 text-ember-700" />
-              <span className="text-body-sm font-bold text-ink-900">Cash</span>
-            </div>
-            <p className="m-0 text-caption leading-relaxed text-ink-500">
-              Hand the full agreed amount to our driver when your sofa is delivered.
-            </p>
-          </div>
-
-          <div className="rounded-sm border border-calico-300 bg-calico-50 px-4 py-3">
-            <div className="mb-1 flex items-center gap-2">
-              <Landmark aria-hidden="true" className="h-4 w-4 shrink-0 text-ember-700" />
-              <span className="text-body-sm font-bold text-ink-900">Bank transfer</span>
-            </div>
-            <p className="m-0 text-caption leading-relaxed text-ink-500">
-              Transfer <strong>at the door</strong>, not in advance. Our
-              driver gives you the account details and waits for the payment to show.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-start gap-3 rounded-sm border border-ember-500/20 bg-ember-500/[0.07] px-4 py-3">
-          <ShieldCheck aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-ember-700" />
-          <div className="text-caption leading-relaxed text-ink-500">
-            {customQuote ? (
-              <>
-                Your current online subtotal is <strong className="font-data tnum text-ink-900">£{grandTotal.toFixed(2)}</strong>.
-                {' '}Your product offer remains applied; the custom delivery charge is confirmed separately.
-              </>
-            ) : (
-              <>
-                Your total due on delivery is <strong className="font-data tnum text-ink-900">£{grandTotal.toFixed(2)}</strong>
-                {offerDiscount > 0 ? (
-                  <span>
-                    {' '} (£{totalAmount.toFixed(2)} subtotal − £{offerDiscount.toFixed(2)} offer{extrasTotal > 0 ? ` + £${extrasTotal.toFixed(2)} delivery extras` : ''})
-                  </span>
-                ) : extrasTotal > 0 ? (
-                  <span> (£{totalAmount.toFixed(2)} for your order plus £{extrasTotal.toFixed(2)} of delivery extras)</span>
-                ) : null}.
-              </>
-            )}
-            <span className="mt-1 block">
-              We don&apos;t accept card payments of any kind.
-            </span>
-          </div>
-        </div>
+        <p className="m-0 mt-2 border-t border-calico-200 pt-2 text-caption leading-relaxed text-ink-500">
+          {customQuote ? (
+            <>
+              Current online subtotal <strong className="font-data tnum text-ink-900">£{grandTotal.toFixed(2)}</strong>.
+              {' '}Your product offer stays applied; the delivery charge is confirmed separately.
+            </>
+          ) : (
+            <>
+              Due on delivery <strong className="font-data tnum text-ink-900">£{grandTotal.toFixed(2)}</strong>
+              {offerDiscount > 0 ? (
+                <span>
+                  {' '}(£{totalAmount.toFixed(2)} − £{offerDiscount.toFixed(2)} offer{extrasTotal > 0 ? ` + £${extrasTotal.toFixed(2)} extras` : ''}{distanceFee > 0 ? ` + £${distanceFee.toFixed(2)} delivery` : ''})
+                </span>
+              ) : extrasTotal > 0 || distanceFee > 0 ? (
+                <span> (£{totalAmount.toFixed(2)}{extrasTotal > 0 ? ` + £${extrasTotal.toFixed(2)} extras` : ''}{distanceFee > 0 ? ` + £${distanceFee.toFixed(2)} delivery` : ''})</span>
+              ) : null}
+            </>
+          )}
+        </p>
       </div>
 
       {madeToOrder && (
@@ -1156,7 +1162,7 @@ function DetailsStep({
       )}
 
       {customQuote ? (
-        <div className="rounded-md border border-calico-300 bg-calico-100 p-4 sm:p-5">
+        <div data-delivery-quote="" className="rounded-md border border-calico-300 bg-calico-100 p-4 sm:p-5">
           <p className="m-0 text-body font-bold text-ink-900">Let&apos;s confirm delivery first</p>
           <p className="m-0 mt-2 text-body-sm leading-relaxed text-ink-500">
             We take website orders for UK mainland only. Message us and we&apos;ll give you the details for your postcode. Your basket, configuration and online product offer stay unchanged; only the delivery charge and availability need confirming.
@@ -1177,15 +1183,16 @@ function DetailsStep({
         </div>
       ) : (
         <>
+          {/* Laptops press this; phones press the same submit in the pinned bar
+              (form={CHECKOUT_FORM_ID}). Not greyed out before the postcode is
+              checked: pressing it checks the postcode, or shows what is missing. */}
           <button
             type="submit"
-            disabled={pending || offerPending || checkingDelivery || deliveryCheck?.status !== 'mainland'}
-            className={`flex h-14 w-full items-center justify-center gap-3 rounded-pill border-0 font-data text-eyebrow font-bold uppercase tracking-[0.1em] transition-[background-color,box-shadow] duration-swift ease-out-expo ${
+            disabled={pending || offerPending || checkingDelivery}
+            className={`hidden h-14 w-full items-center justify-center gap-3 rounded-pill border-0 font-data text-eyebrow font-bold uppercase tracking-[0.1em] transition-[background-color,box-shadow] duration-swift ease-out-expo lg:flex ${
               pending || checkingDelivery
                 ? 'cursor-wait bg-ink-500 text-calico-50'
-                : deliveryCheck?.status !== 'mainland'
-                  ? 'cursor-not-allowed bg-ink-300 text-calico-50'
-                  : 'hover-btn btn-ember sheen shadow-ember cursor-pointer bg-ember-500 text-ink-900'
+                : 'hover-btn btn-ember sheen shadow-ember cursor-pointer bg-ember-500 text-ink-900'
             }`}
           >
             {pending
@@ -1201,11 +1208,10 @@ function DetailsStep({
               The re-delivery fee used to appear only on the confirmation
               screen, which is after the fact. */}
           <p className="mt-3 text-center text-caption leading-relaxed text-ink-500">
-            By placing this order you agree to pay on delivery, and to our{' '}
-            <Link href="/terms" className="hover-link text-ink-900">terms</Link>. If you are not in
-            when a slot you have agreed comes round, the trip has to be made again and a £
-            {RE_DELIVERY_FEE} re-delivery charge applies — tell us beforehand and we will simply
-            move the day, free. We&apos;ll send a confirmation email with a tracking link.
+            By placing this order you agree to pay on delivery and to our{' '}
+            <Link href="/terms" className="hover-link text-ink-900">terms</Link>, including a £{RE_DELIVERY_FEE} re-delivery
+            charge if no one is in for an agreed slot (tell us beforehand and we move the day free).
+            We&apos;ll email a confirmation with a tracking link.
           </p>
 
           <div className="mt-4">
@@ -1248,6 +1254,9 @@ export default function CheckoutClient() {
   const [quotedBasketKey, setQuotedBasketKey] = useState('')
   const [offerPending, setOfferPending] = useState(false)
   const [offerError, setOfferError] = useState('')
+  const [busy, setBusy] = useState<'placing' | 'checking' | null>(null)
+  const phase = useSeasonPhase()
+  const seasonLabel = phase === 'new_year' ? 'New Year offer' : phase === 'off' ? 'Online offer' : 'Christmas offer'
 
   const { cartItems, totalAmount } = useCart()
   const { active: automaticOfferActive } = useOffer()
@@ -1355,22 +1364,21 @@ export default function CheckoutClient() {
           className="absolute inset-x-0 bottom-0 h-0.5"
           style={{ backgroundImage: 'var(--grad-rule)' }}
         />
-        <div className="mx-auto flex max-w-[60rem] items-center justify-between p-4">
-          <Link href="/" className="no-underline">
-            <span className="font-body text-lead font-bold text-calico-50">
-              UK Sofa <span className="text-ember-300">Shop</span>
-            </span>
-          </Link>
+        {/* Run 11: the site header above already carries the logo, so this band
+            no longer repeats it. It keeps the dark rule of the brand and says
+            the two things a buyer checks here, in one slim line. */}
+        <div className="mx-auto flex max-w-[60rem] items-center justify-between gap-3 px-4 py-2 text-caption">
+          <span className="flex items-center gap-2 font-semibold text-calico-50">
+            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-ember-300" />
+            Secure checkout
+          </span>
           {step !== 'success' && (
-            <div className="flex items-center gap-2 text-caption text-calico-300">
-              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-ember-300" />
-              Secure Checkout
-            </div>
+            <span className="truncate text-calico-300">No card needed · pay on delivery</span>
           )}
         </div>
       </div>
 
-      <div className="mx-auto max-w-[60rem] px-4 py-6">
+      <div className="mx-auto max-w-[60rem] px-4 py-4 sm:py-6">
         <h1 className="sr-only">
           {step === 'cart' ? 'Your cart'
             : step === 'details' ? 'Delivery details'
@@ -1389,7 +1397,14 @@ export default function CheckoutClient() {
                 : direction === 'forward' ? 'translate-x-10 opacity-0' : '-translate-x-10 opacity-0'
             }`}
           >
-            {step === 'cart' && <CartStep onNext={goNext} discount={effectiveDiscount} />}
+            {step === 'cart' && (
+              <CartStep
+                onNext={goNext}
+                discount={effectiveDiscount}
+                lineDiscounts={effectiveOffer?.valid ? effectiveOffer.lineDiscounts ?? null : null}
+                seasonLabel={seasonLabel}
+              />
+            )}
             {step === 'details' && (
               <DetailsStep
                 onBack={goBack}
@@ -1407,6 +1422,7 @@ export default function CheckoutClient() {
                 onApplyOffer={applyOffer}
                 deliveryCheck={deliveryCheck}
                 setDeliveryCheck={setDeliveryCheck}
+                onBusyChange={setBusy}
               />
             )}
             {step === 'success' && (
@@ -1427,13 +1443,41 @@ export default function CheckoutClient() {
         </div>
 
         {step !== 'success' && cartItems.length > 0 && (
-          <MobileTotalBar
+          <CheckoutBar
             total={Math.max(0, totalAmount - effectiveDiscount) + deliveryTotal(extras, shop) + (deliveryCheck?.status === 'mainland' ? deliveryCheck.fee : 0)}
+            listTotal={totalAmount + deliveryTotal(extras, shop) + (deliveryCheck?.status === 'mainland' ? deliveryCheck.fee : 0)}
             itemCount={cartItems.reduce((n, i) => n + i.quantity, 0)}
             quoteRequired={quoteRequired}
+            whatsapp={
+              <OrderOnWhatsApp
+                variant="disc"
+                items={cartItems}
+                total={Math.max(0, totalAmount - effectiveDiscount)}
+                discounted={effectiveDiscount > 0}
+                postcode={step === 'details' ? form.postcode : undefined}
+                extras={step === 'details' ? extras : undefined}
+                pageContext={step === 'cart' ? 'checkout_cart_bar_whatsapp' : 'checkout_details_bar_whatsapp'}
+              />
+            }
+            action={step === 'cart' ? (
+              <button
+                type="button"
+                onClick={() => { trackJourney('cart_continue', { surface: 'checkout', step: 'delivery' }); goNext() }}
+                className={BAR_ACTION}
+              >
+                Checkout
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </button>
+            ) : (
+              <button type="submit" form={CHECKOUT_FORM_ID} disabled={busy !== null} className={BAR_ACTION}>
+                {busy === 'placing' ? <><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Placing…</>
+                  : busy === 'checking' ? <><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Checking…</>
+                  : 'Place order'}
+              </button>
+            )}
           >
             <OrderSummary extras={extras} offer={effectiveOffer} deliveryStatus={deliveryCheck?.status} distance={deliveryCheck?.status === 'mainland' ? deliveryCheck : null} />
-          </MobileTotalBar>
+          </CheckoutBar>
         )}
       </div>
     </div>

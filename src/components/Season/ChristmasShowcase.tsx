@@ -23,11 +23,12 @@ export default function ChristmasShowcase({ items }: { items: SeasonProduct[] })
   if (phase === 'off' || items.length === 0) return null
   // One of each shape first (the list is already round-robin), three cards.
   const shown = items.slice(0, 3)
+  const eyebrow = phase === 'new_year' ? 'For the new year' : 'Made for Christmas'
   return (
     <section aria-labelledby="made-for-christmas" className="relative bg-calico-100 py-14 sm:py-20">
       <div className="mx-auto grid max-w-shell items-center gap-8 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.6fr] lg:gap-12 lg:px-8">
         <div className="min-w-0">
-          <p className="m-0 font-data text-eyebrow uppercase tracking-[0.2em] text-ember-700">Made for Christmas</p>
+          <p className="m-0 font-data text-eyebrow uppercase tracking-[0.2em] text-ember-700">{eyebrow}</p>
           <h2 id="made-for-christmas" className="m-0 mt-2 font-display text-h2 font-semibold text-ink-900">
             Room for everyone at the table, and on the sofa.
           </h2>

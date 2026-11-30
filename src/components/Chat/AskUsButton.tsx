@@ -24,7 +24,8 @@ export default function AskUsButton() {
   // people actually ask in the run-up. No character, no motion: on a product
   // page this row sits beside WhatsApp and Add to cart, and anything that moves
   // there competes with them. See the Run 4 report for the decision.
-  const seasonal = useSeasonPhase() !== 'off';
+  const seasonPhaseNow = useSeasonPhase();
+  const seasonal = seasonPhaseNow !== 'off' && seasonPhaseNow !== 'new_year'; // Run 11: hat only at Christmas
 
   useEffect(() => {
     const check = () => setReady(assistantReady());

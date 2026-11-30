@@ -39,8 +39,8 @@ import { useSeasonPhase } from '@/components/Season/useSeasonPhase';
  */
 
 const SEASONAL_LINKS = [
-  { href: '/black-friday', label: 'Black Friday' },
   { href: '/christmas', label: 'Christmas delivery' },
+  { href: '/new-year', label: 'New Year offer' },
 ];
 
 const supportLinks = [
