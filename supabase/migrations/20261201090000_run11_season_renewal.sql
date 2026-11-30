@@ -1,9 +1,9 @@
--- Run 11 (LOCAL ONLY until the owner approves a release): Christmas / New Year
--- offer renewal and the NEWYEAR spelling.
+-- Run 11: Christmas / New Year offer renewal and the NEWYEAR spelling.
 --
--- NOT APPLIED to production. Tested in the local PGlite database
--- (02_work/local-db, tests/renewal.test.mjs) against the production function
--- bodies copied read-only on 30 Nov 2026.
+-- APPLIED to production on 30 Nov 2026 (migration run11_season_renewal), after
+-- the owner approved the release. Tested first in the local PGlite database
+-- (02_work/local-db, tests/offer.test.mjs) against the production function
+-- body, which was checked identical (md5) immediately before applying.
 --
 -- What changes
 --   1. NEWYEAR becomes a fourth spelling of the same offer (like CHRISTMAS and

@@ -34,7 +34,8 @@ export function SellerCard({ item, rank, big = false, badge, tone = 'light' }: {
   const hasReviews = (item.reviewCount ?? 0) > 0 && (item.averageRating ?? 0) > 0;
   const dark = tone === 'dark';
   return (
-    <article className={`group relative flex h-full flex-col overflow-hidden rounded-lg border shadow-e1 transition-[border-color,transform,box-shadow] duration-base ease-out-expo hover:-translate-y-0.5 hover:shadow-e2 ${
+    // data-journey-product: a tap counts as a product click in Admin -> Journeys.
+    <article data-journey-product={item.id} className={`group relative flex h-full flex-col overflow-hidden rounded-lg border shadow-e1 transition-[border-color,transform,box-shadow] duration-base ease-out-expo hover:-translate-y-0.5 hover:shadow-e2 ${
       dark ? 'border-calico-50/10 bg-ink-800/70 hover:border-ember-500/50' : 'border-calico-300 bg-white hover:border-ember-500/40'
     }`}>
       <div className={`relative w-full overflow-hidden ${dark ? 'bg-ink-700' : 'bg-calico-100'} ${big ? 'aspect-[4/3]' : 'aspect-square'}`}>

@@ -160,6 +160,7 @@ export default function HomeClient({ categories, products, heroProduct, collecti
 
   return (
     <>
+      <div data-journey-section="home_hero">
       <Hero
         image={lead?.product_variants?.[0]?.image_url ?? null}
         productTitle={lead?.title ?? null}
@@ -175,24 +176,34 @@ export default function HomeClient({ categories, products, heroProduct, collecti
           ...(beds[0] ? [{ name: 'Beds', slug: 'beds', image_url: beds[0].product_variants?.[0]?.image_url ?? null }] : []),
         ]}
       />
+      </div>
 
       <TrustMarquee />
 
       {/* Seasonal band: renders only between 14 Nov and 25 Dec, and states no price. */}
+<div data-journey-section="home_season">
       <SeasonalStrip />
+</div>
 
       {/* Run 11: the real best sellers, ranked by orders (constants/homePicks.ts). */}
+<div data-journey-section="home_best_sellers">
       <BestSellers items={products.map(toCard)} />
+</div>
 
       {/* Run 11: returning visitors pick up where they left off. */}
+<div data-journey-section="home_recent">
       <HomeRecentlyViewed />
+</div>
 
+<div data-journey-section="home_build">
       <BuildYourOwn teaser={buildTeaser} />
+</div>
 
       {/* Beds (2026-10-30). On calico-100, so it and the categories below are
           two light sections told apart. The price is each bed's single
           frame, so the card says "from". */}
       {beds.length > 0 && (
+        <div data-journey-section="home_beds">
         <ProductRail
           eyebrow="Now in: beds"
           heading="Beds made the way our sofas are."
@@ -204,16 +215,24 @@ export default function HomeClient({ categories, products, heroProduct, collecti
           viewAllNote="And mattresses in every size"
           ground="alt"
         />
+        </div>
       )}
 
+<div data-journey-section="home_shapes">
       <CategoryBento categories={categories} />
+</div>
 
       {/* Made for Christmas: three real made-to-order sofas, in season only. */}
+<div data-journey-section="home_christmas">
       <ChristmasShowcase items={seasonItems} />
+</div>
 
       {/* Run 11: proof mid-page, where people decide, not only at the end. */}
+<div data-journey-section="home_reviews">
       <ReviewTicker reviews={reviews} />
+</div>
 
+      <div data-journey-section="home_stats">
       <StatsBand
         sofaCount={sofaCount}
         categoryCount={categories.length}
@@ -225,15 +244,24 @@ export default function HomeClient({ categories, products, heroProduct, collecti
           products[1]?.product_variants?.[0]?.image_url,
         ]}
       />
+      </div>
 
+<div data-journey-section="home_collections">
       <CollectionShowcase collections={collections} />
+</div>
 
+<div data-journey-section="home_craft">
       <CraftStory />
+</div>
 
+<div data-journey-section="home_quote">
       <QuoteStrip image={QUOTE_IMAGE} />
+</div>
 
 
+<div data-journey-section="home_closing">
       <ClosingCta fallbackImage={CLOSING_FALLBACK} />
+</div>
     </>
   );
 }

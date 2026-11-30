@@ -29,11 +29,16 @@ export type JourneyKind = typeof JOURNEY_KINDS[number]
 export const SURFACES = ['primary', 'sticky', 'fabric_picker', 'builder', 'header',
   'footer', 'home', 'collection', 'related', 'recent', 'checkout', 'other'] as const
 export type JourneySurface = typeof SURFACES[number]
+// Run 11: home sections, so Admin can see how far down the home page people get
+// and which section each click came from. Labels only, never content.
+export const HOME_SECTIONS = ['home_hero', 'home_season', 'home_best_sellers', 'home_recent', 'home_build', 'home_beds', 'home_shapes', 'home_christmas', 'home_reviews', 'home_stats', 'home_collections', 'home_craft', 'home_quote', 'home_closing'] as const
+export const SECTIONS = ['price', 'configuration', 'fabric', 'dimensions', 'delivery', 'reviews', 'faq', 'primary', 'sticky', ...HOME_SECTIONS] as const
+export type JourneySection = typeof SECTIONS[number]
 export const PAGE_TYPES = ['home', 'collection', 'product', 'builder', 'checkout', 'content'] as const
 export type JourneyPage = typeof PAGE_TYPES[number]
 export type JourneyMeta = {
   surface?: JourneySurface
-  section?: 'price' | 'configuration' | 'fabric' | 'dimensions' | 'delivery' | 'reviews' | 'faq' | 'primary' | 'sticky'
+  section?: JourneySection
   option_code?: string
   step?: 'cart' | 'delivery' | 'success' | 'seats' | 'size' | 'design' | 'fabric' | 'feet' | 'piping' | 'notes' | 'summary'
   outcome?: 'success' | 'failed' | 'requires_fabric' | 'missing_variant' | 'selected' | 'opened' | 'closed' | 'submitted' | 'mainland_success' | 'custom_quote' | 'invalid' | 'not_found' | 'network_error' | 'available' | 'valid' | 'error'

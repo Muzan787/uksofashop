@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { JOURNEY_KINDS, JOURNEY_VERSION, PAGE_TYPES, SURFACES, publicJourneyPath, journeyPage } from './journeyContract'
+import { JOURNEY_KINDS, JOURNEY_VERSION, PAGE_TYPES, SECTIONS, SURFACES, publicJourneyPath, journeyPage } from './journeyContract'
 const path=z.string().max(256).refine(v=>publicJourneyPath(v)===v)
 export const journeyMetadataSchema=z.object({
   surface:z.enum(SURFACES).optional(),
-  section:z.enum(['price','configuration','fabric','dimensions','delivery','reviews','faq','primary','sticky']).optional(),
+  section:z.enum(SECTIONS).optional(),
   option_code:z.string().max(40).regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/).optional(),
   step:z.enum(['cart','delivery','success','seats','size','design','fabric','feet','piping','notes','summary']).optional(),
   outcome:z.enum(['success','failed','requires_fabric','missing_variant','selected','opened','closed','submitted','mainland_success','custom_quote','invalid','not_found','network_error','available','valid','error']).optional(),

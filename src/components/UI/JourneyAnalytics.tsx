@@ -29,7 +29,8 @@ export default function JourneyAnalytics() {
           if(sections.has(section) && !leftSections.has(section)) {leftSections.add(section);trackJourney('section_exit',{section},{},'section_exit:'+section)}
           continue
         }
-        if(e.intersectionRatio<0.25 && e.intersectionRect.height<200) continue
+        // An empty wrapper (a section that renders nothing) is never a view.
+        if(e.boundingClientRect.height===0 || (e.intersectionRatio<0.25 && e.intersectionRect.height<200)) continue
         if(!sections.has(section)) {
           sections.add(section);trackJourney('section_view',{section},{},'section:'+section)
         }
@@ -49,14 +50,16 @@ export default function JourneyAnalytics() {
       if(!first) {first=true;trackJourney('first_interaction')}
       const surface:JourneySurface=element.closest('header')?'header':element.closest('footer')?'footer':
         element.closest<HTMLElement>('[data-journey-surface]')?.dataset.journeySurface as JourneySurface || (pathname==='/'?'home':pathname.startsWith('/shop/')||pathname.startsWith('/collection')?'collection':'other')
+      const from=element.closest<HTMLElement>('[data-journey-section]')?.dataset.journeySection as JourneyMeta['section']|undefined
+      const section=from?{section:from}:{}
       if(element instanceof HTMLAnchorElement) {
         const url=new URL(element.href,location.origin)
-        if(url.hostname==='wa.me' || url.hostname==='api.whatsapp.com') trackJourney('whatsapp_outbound',{surface})
-        else if(url.protocol==='tel:') trackJourney('phone_outbound',{surface})
+        if(url.hostname==='wa.me' || url.hostname==='api.whatsapp.com') trackJourney('whatsapp_outbound',{surface,...section})
+        else if(url.protocol==='tel:') trackJourney('phone_outbound',{surface,...section})
         else if(url.origin===location.origin) {
           const destination=publicJourneyPath(url.pathname)
           if(destination && destination!==pathname) trackJourney(element.closest('[data-journey-product]')?'product_click':'navigation',
-            {surface,destination,source_product_id:document.querySelector<HTMLElement>('[data-whatsapp-product-context]')?.dataset.productId}, {productId:element.closest<HTMLElement>('[data-journey-product]')?.dataset.journeyProduct})
+            {surface,...section,destination,source_product_id:document.querySelector<HTMLElement>('[data-whatsapp-product-context]')?.dataset.productId}, {productId:element.closest<HTMLElement>('[data-journey-product]')?.dataset.journeyProduct})
         }
       }
     }

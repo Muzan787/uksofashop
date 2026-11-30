@@ -184,6 +184,16 @@ test('RLS grants, QA reporting exclusion, chronology and scoped retention execut
  await db.exec("delete from attribution_actions where action_type='journey_event' and created_at<now()-interval '90 days'")
  assert.equal((await db.query("select count(*)::int n from attribution_actions where action_type='product_view'")).rows[0].n,1)
 })
+test('Run 11: home sections are accepted, tagged on the page and unknown sections refused',()=>{
+ const ok=k=>schema.journeyBatchSchema.safeParse({version:contract.JOURNEY_VERSION,events:[event({kind:'section_view',path:'/',page_type:'home',product_id:undefined,variant_id:undefined,metadata:{section:k}})]}).success
+ for(const k of contract.HOME_SECTIONS) assert(ok(k),k)
+ assert.equal(ok('home_secret'),false)
+ const home=fs.readFileSync(path.join(root,'src/components/Home/HomeClient.tsx'),'utf8')
+ for(const k of contract.HOME_SECTIONS) assert(home.includes('data-journey-section="'+k+'"'),'HomeClient misses '+k)
+ const analytics=fs.readFileSync(path.join(root,'src/components/UI/JourneyAnalytics.tsx'),'utf8')
+ assert.match(analytics,/boundingClientRect\.height===0/)
+ assert.match(analytics,/\{surface,\.\.\.section,destination/)
+})
 test('later recorded withdrawal rejects stale grant cookie without rewriting orders or identity',async()=>{
  await db.query('insert into google_consent_receipts values($1,$2,$3,$4,$5,$6,now())',[randomUUID(),visitor,session,arrival,'denied','ukss-google-2026-09-27-v1'])
  assert.equal((await endpoint().POST(request(event()))).status,204)

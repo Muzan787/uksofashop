@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireAdmin } from '@/utils/auth'
 import { aggregateJourneys, loadJourneyReport, stageOf } from '@/utils/journeyReport'
-import { JOURNEY_KINDS, PAGE_TYPES } from '@/utils/journeyContract'
+import { HOME_SECTIONS, JOURNEY_KINDS, PAGE_TYPES } from '@/utils/journeyContract'
 import { dualTimeText } from '@/utils/adminTime'
 export const dynamic='force-dynamic'
 export const metadata:Metadata={title:'Technical event explorer',robots:{index:false,follow:false}}
@@ -10,6 +10,7 @@ export const metadata:Metadata={title:'Technical event explorer',robots:{index:f
 // lookup (the old lifecycle view) took 9.3 s for a one-day selection and broke the
 // page on the API's 8 s timeout, so it is gone; funnels and order links live on
 // /admin/journeys (the 15-minute session rollup).
+const homeOrder=(s:string|null)=>String(HOME_SECTIONS.indexOf(s as typeof HOME_SECTIONS[number])+1).padStart(2,'0')
 export default async function Journeys({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   await requireAdmin()
   const sp=await searchParams
@@ -20,6 +21,9 @@ export default async function Journeys({searchParams}:{searchParams:Promise<Reco
     ['Product engagement',aggregateJourneys(rows,r=>r.product_id||'No product context')],
     ['CTA position and outcome',aggregateJourneys(rows.filter(r=>r.cta_position),r=>r.cta_position+' / '+r.event)],
     ['Scroll depth',aggregateJourneys(rows.filter(r=>r.scroll_percent),r=>r.page_path+' / '+r.scroll_percent+'%')],
+    // Run 11: how far down the home page shoppers get, and where they click from.
+    ['Home sections reached',aggregateJourneys(rows.filter(r=>r.page_path==='/'&&r.event==='section_view'&&r.section),r=>homeOrder(r.section)+' '+r.section)],
+    ['Home clicks by section',aggregateJourneys(rows.filter(r=>r.page_path==='/'&&r.section&&(r.event==='product_click'||r.event==='navigation'||r.event.endsWith('_outbound'))),r=>r.section+' → '+(r.destination||r.event))],
     ['Fabric / configuration',aggregateJourneys(rows.filter(r=>stageOf(r.event)==='configuration'),r=>r.event+' / '+(r.option_code||'no catalogue code'))],
     ['Cart progression',aggregateJourneys(rows.filter(r=>stageOf(r.event)==='cart'),r=>r.event+' / '+(r.cta_position||'other'))],
     ['Checkout progression',aggregateJourneys(rows.filter(r=>stageOf(r.event)==='checkout'),r=>r.event+' / '+(r.step||r.error_code||''))],
