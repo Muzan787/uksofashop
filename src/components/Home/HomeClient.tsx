@@ -192,7 +192,7 @@ export default function HomeClient({ categories, products, heroProduct, collecti
 
       {/* Run 11: returning visitors pick up where they left off. */}
 <div data-journey-section="home_recent">
-      <HomeRecentlyViewed />
+      <HomeRecentlyViewed fill={products.map(toCard)} />
 </div>
 
 <div data-journey-section="home_build">

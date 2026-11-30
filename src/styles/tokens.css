@@ -262,7 +262,7 @@
    * than as breathing room. Desktop is untouched: at 96px the same rhythm is
    * a fifth of the viewport rather than most of it. */
   --section-y:        3.5rem; /* 56px — mobile */
-  --section-y-lg:     5rem;   /* 80px — desktop (Run 12: was 96) */
+  --section-y-lg:     4rem;   /* 64px — desktop (Run 12: was 96; owner: too much space between sections) */
   --section-gap:      1.5rem; /* 24px — gap between blocks inside a section */
 
   /* ── Semantic layer ──────────────────────────────────────────────────────

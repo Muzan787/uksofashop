@@ -11,15 +11,26 @@ import { useSyncExternalStore } from 'react';
 import ProductRow from '@/components/Product/ProductRow';
 import { recentlyViewedServerSnapshot, recentlyViewedSnapshot, subscribeRecentlyViewed } from '@/utils/recentlyViewed';
 
-export default function HomeRecentlyViewed() {
+type Item = { id: string; title: string; href: string; image?: string | null; price: number };
+
+export default function HomeRecentlyViewed({ fill = [] }: { fill?: Item[] }) {
   const trail = useSyncExternalStore(subscribeRecentlyViewed, recentlyViewedSnapshot, recentlyViewedServerSnapshot);
   if (trail.length === 0) return null;
+  // Run 12 (owner: "3 products - shouldn't it show at least 4?"). Whole rows
+  // only: what they viewed, topped up with best sellers they have not seen,
+  // and the heading says so when it is topped up.
+  const seen = trail.slice(0, 8).map(p => ({ id: p.id, title: p.title, href: p.href, image: p.image, price: p.price }));
+  const want = seen.length > 4 ? 8 : 4;
+  const extra = fill.filter(f => !seen.some(s => s.id === f.id)).slice(0, Math.max(0, want - seen.length));
+  const items = [...seen, ...extra].map(i => ({ ...i, image: i.image ?? null }));
+  const shown = items.length >= 8 ? items.slice(0, 8) : items.length >= 4 ? items.slice(0, 4) : items;
+  const toppedUp = extra.length > 0 && shown.length > seen.length;
   return (
     <ProductRow
       eyebrow="Welcome back"
-      title="Pick up where you left off."
-      emphasise="left off."
-      items={trail.slice(0, trail.length >= 8 ? 8 : trail.length >= 4 ? 4 : trail.length).map(p => ({ id: p.id, title: p.title, href: p.href, image: p.image, price: p.price }))}
+      title={toppedUp ? 'Pick up where you left off, or try a best seller.' : 'Pick up where you left off.'}
+      emphasise="left off"
+      items={shown}
       transition={false}
       tight
     />

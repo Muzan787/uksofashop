@@ -302,6 +302,8 @@ const nextConfig: NextConfig = {
   images: {
     loader: 'custom', // <-- Tell Next.js to use a custom loader
     loaderFile: './cloudinaryLoader.js', // <-- Path to your custom loader
+    // Run 12: the hero room backdrop asks for 45 (it sits under a 70% dark wash).
+    qualities: [45, 75],
     // Only hosts we actually load images from. Every entry here is a domain
     // this site will fetch and re-serve images from, so the list stays short.
     remotePatterns: [
