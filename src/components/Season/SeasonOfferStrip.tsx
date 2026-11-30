@@ -67,6 +67,10 @@ export default function SeasonOfferStrip({ kind }: { kind: 'black_friday' | 'chr
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" /> Check Christmas delivery
           </WhatsAppLink>
+        ) : kind === 'new_year' ? (
+          <Link href="/delivery-returns" className="glass-dark-panel hover-btn hover-btn-dark inline-flex h-12 items-center gap-2 rounded-pill px-5 text-body-sm font-medium text-calico-50 no-underline">
+            <Truck className="h-4 w-4" aria-hidden="true" /> Delivery and payment
+          </Link>
         ) : (
           <Link href="/christmas" className="glass-dark-panel hover-btn hover-btn-dark inline-flex h-12 items-center gap-2 rounded-pill px-5 text-body-sm font-medium text-calico-50 no-underline">
             <Truck className="h-4 w-4" aria-hidden="true" /> Christmas delivery
