@@ -22,7 +22,7 @@ function load(file, stubs = {}) {
   return m.exports
 }
 
-const deadline = load('src/utils/offers/deadline.ts', { './constants': load('src/utils/offers/constants.ts') })
+const deadline = load('src/utils/offers/deadline.ts', { './constants': load('src/utils/offers/constants.ts'), '@/utils/seasonal': load('src/utils/seasonal.ts') })
 const constants = load('src/utils/offers/constants.ts')
 const seasonal = load('src/utils/seasonal.ts')
 const season = load('src/utils/seasonProducts.ts', {

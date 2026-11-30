@@ -10,6 +10,7 @@
 // half the year.
 
 import { OFFER_PUBLIC_CODE } from './constants'
+import { seasonCode, seasonPhase } from '@/utils/seasonal'
 
 const LONDON = 'Europe/London'
 
@@ -64,7 +65,10 @@ export interface OfferHold {
  */
 export function offerHoldLine(hold: OfferHold | null | undefined, now = Date.now()): string | null {
   if (!isOpen(hold, now)) return null
-  return `My online offer: £${Math.round(hold.amount)} off with ${OFFER_PUBLIC_CODE}, valid until ${formatOfferDeadline(hold.expiresAt)}`
+  // Run 12: the code the page is showing this season (CHRISTMAS, NEWYEAR), so the
+  // chat names the same code the customer saw; SOFAEXTRA outside the season.
+  const code = seasonCode(seasonPhase(new Date(now))) ?? OFFER_PUBLIC_CODE
+  return `My online offer: £${Math.round(hold.amount)} off with ${code}, valid until ${formatOfferDeadline(hold.expiresAt)}`
 }
 
 /**
