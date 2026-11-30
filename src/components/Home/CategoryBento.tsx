@@ -34,7 +34,7 @@ export default function CategoryBento({ categories }: { categories: CategoryTile
   if (categories.length === 0) return null;
 
   return (
-    <section aria-labelledby="shop-by-shape" className="grain-light relative bg-calico-100 pb-14 pt-6 sm:pb-20 sm:pt-8">
+    <section aria-labelledby="shop-by-shape" className="grain-light relative bg-calico-100 pb-14 pt-6 sm:pb-16 sm:pt-8">
       <div className="relative mx-auto max-w-shell px-4 sm:px-6">
         <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
           <div className="min-w-0">

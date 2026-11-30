@@ -37,7 +37,8 @@ export default function CollectionShowcase({ collections }: { collections: HomeC
 
   return (
     <section
-      className="grain-light section-y relative bg-calico-50"
+      // Run 12: follows the stats band on the same ground, so less air on top.
+      className="grain-light section-y relative bg-calico-50 lg:!pt-8"
       style={{ ['--fade-from' as string]: 'var(--color-calico-50)' }}
     >
       <div className="relative mx-auto max-w-shell px-4 sm:px-6">
