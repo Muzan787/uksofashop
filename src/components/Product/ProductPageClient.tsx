@@ -34,6 +34,7 @@ import { trackAddToCart, trackOperationalAction, trackViewContent } from '@/util
 import { trackJourney } from '@/utils/journey';
 import type { JourneySurface } from '@/utils/journeyContract';
 import { useSmartSticky } from '@/components/UI/useSmartSticky';
+import ProductQuestions from './ProductQuestions';
 import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA';
 import { customEnquiryMessage, photoRequestMessage, productEnquiryMessage } from '@/utils/enquiryMessage';
 import { usePhoneClick } from '@/utils/attribution/usePhoneClick';
@@ -560,7 +561,7 @@ export default function ProductPageClient({
             is the reading order the page needs; at md the same two items sit
             side by side and the gallery pins. The <h1> lives in the buy box
             and is rendered exactly once at both widths. */}
-        <div className="mx-auto grid max-w-shell grid-cols-1 items-start gap-x-10 gap-y-5 px-4 pb-10 pt-3 sm:px-6 md:grid-cols-2 md:items-stretch md:gap-y-8 md:pb-12 md:pt-4">
+        <div className="mx-auto grid max-w-shell grid-cols-1 items-start gap-x-10 gap-y-5 px-4 pb-6 pt-3 sm:px-6 md:grid-cols-2 md:items-stretch md:gap-y-8 md:pb-6 md:pt-4">
           <div className="order-1 md:col-start-1 md:row-start-1">
             <Gallery
               productId={product.id}
@@ -677,10 +678,17 @@ export default function ProductPageClient({
               specs={specs}
               dimensions={dimensions}
             />
+            {/* Run 12: the buyer's questions about this sofa (Heartwell idea). */}
+            <ProductQuestions
+              title={product.title}
+              dimensions={dimensions || undefined}
+              covering={(fabric ? `${fabric.collectionName} ${fabric.name}` : variantLabel) || undefined}
+              madeToOrder={madeToOrder}
+            />
           </div>
         </div>
 
-        <div className="relative mx-auto max-w-shell px-4 pb-12 sm:px-6 lg:pb-16">
+        <div className="relative mx-auto max-w-shell px-4 pb-6 sm:px-6 lg:pb-6">
           {/* Clips customers sent us of this sofa in their homes. Above the
               written reviews because a room with the sofa in it answers
               "what does it actually look like" faster than a paragraph. */}
@@ -718,6 +726,8 @@ export default function ProductPageClient({
         title={product.title}
         offerAmount={offerWindow.active ? offerAmount : 0}
         whatsapp={agentCta}
+        image={images[0]?.src ?? null}
+        detail={(fabric ? `${fabric.collectionName} ${fabric.name}` : variantLabel) || undefined}
       />
 
       {justAdded !== null && (

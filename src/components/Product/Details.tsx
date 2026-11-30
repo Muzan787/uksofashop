@@ -130,7 +130,7 @@ export default function Details({ description, specs, dimensions }: Props) {
  * panel from the eye but not from a screen reader or the tab order, so without
  * it a keyboard would walk into a closed accordion.
  */
-function Accordion({ title, defaultOpen = false, children }: {
+export function Accordion({ title, defaultOpen = false, children }: {
   title: string;
   defaultOpen?: boolean;
   children: React.ReactNode;
@@ -141,7 +141,7 @@ function Accordion({ title, defaultOpen = false, children }: {
   const buttonId = `${id}-button`;
 
   return (
-    <div data-journey-section={/dimension/i.test(title) ? 'dimensions' : /deliver/i.test(title) ? 'delivery' : /faq/i.test(title) ? 'faq' : 'configuration'} className="overflow-hidden rounded-md border border-calico-300 bg-calico-50">
+    <div data-journey-section={/\?$/.test(title) ? 'faq' : /dimension/i.test(title) ? 'dimensions' : /deliver/i.test(title) ? 'delivery' : /faq/i.test(title) ? 'faq' : 'configuration'} className="overflow-hidden rounded-md border border-calico-300 bg-calico-50">
       <h3 className="m-0">
         <button
           type="button"

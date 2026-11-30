@@ -1693,3 +1693,14 @@ html.entrance .brand-entrance__rule {
 @media (prefers-reduced-motion: reduce) {
   .checkout-bar { transition: none; }
 }
+/* Run 12: the laptop buy bar slides up; the floating pills lift above it and
+ * the page gets room at the foot so the footer is never hidden under it. */
+@keyframes desk-buybar-in { from { transform: translateY(100%); } to { transform: none; } }
+.desk-buybar { animation: desk-buybar-in var(--dur-base) var(--ease-out-expo); }
+@media (min-width: 1024px) {
+  html:has([data-desk-buybar]) { --fab-extra: 4.5rem; }
+  html:has([data-desk-buybar]) body { padding-bottom: 4.5rem; }
+  /* The bar carries its own WhatsApp button, so the floating one steps aside. */
+  html:has([data-desk-buybar]) [data-fab-whatsapp] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .desk-buybar { animation: none; } }
