@@ -46,6 +46,7 @@ import Details from './Details';
 import FabricChoice from './FabricChoice';
 import FabricDialog from './FabricDialog';
 import Gallery from './Gallery';
+import ColourSwatches from './ColourSwatches';
 import RecentlyViewed from './RecentlyViewed';
 import Reviews from './Reviews';
 import SecondaryActions from './SecondaryActions';
@@ -575,14 +576,7 @@ export default function ProductPageClient({
               swatchCaption={madeToOrder
                 ? (fabric ? `${fabric.collectionName} ${fabric.name}` : variantLabel)
                 : undefined}
-              afterSwatches={madeToOrder ? (
-                <FabricChoice
-                  collections={fabrics}
-                  selected={fabric}
-                  onOpen={() => openFabrics('fabric_card')}
-                  onClear={() => setFabric(null)}
-                />
-              ) : undefined}
+              hideSwatches
             />
           </div>
 
@@ -620,6 +614,26 @@ export default function ProductPageClient({
                 onSelectMaterial={mat => { handleMaterial(mat); setFabric(null); }}
                 offerTier={offerTier}
                 offerAmount={offerWindow.active ? offerAmount : 0}
+                colourSlot={
+                  <>
+                    <ColourSwatches
+                      swatches={swatches}
+                      selected={fabric ? '' : selColor}
+                      onSelect={handleColour}
+                      onPreview={() => {}}
+                      showSingle={madeToOrder}
+                      caption={madeToOrder ? (fabric ? `${fabric.collectionName} ${fabric.name}` : variantLabel) : undefined}
+                    />
+                    {madeToOrder && (
+                      <FabricChoice
+                        collections={fabrics}
+                        selected={fabric}
+                        onOpen={() => openFabrics('fabric_card')}
+                        onClear={() => setFabric(null)}
+                      />
+                    )}
+                  </>
+                }
                 added={added}
                 onAdd={() => handleAdd('primary')}
                 inWishlist={inWishlist}

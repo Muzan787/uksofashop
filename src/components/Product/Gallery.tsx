@@ -35,6 +35,8 @@ interface Props {
   showSingleSwatch?: boolean;
   swatchCaption?: string;
   afterSwatches?: React.ReactNode;
+  /** Run 11: the buy box draws the colour choice instead (choices after the name and price). */
+  hideSwatches?: boolean;
   /** What is in the photographs: "sofa", "bed". */
   noun?: string;
 }
@@ -130,7 +132,7 @@ const MAGNIFY_WIDTH = 1120;
  */
 export default function Gallery({
   productId, title, images, swatches, selectedColor, onSelectColor, material, photoRequest,
-  showSingleSwatch = false, swatchCaption, afterSwatches, noun = 'sofa',
+  showSingleSwatch = false, swatchCaption, afterSwatches, noun = 'sofa', hideSwatches = false,
 }: Props) {
   const fine = usePointerFine();
   const reduced = Boolean(useReducedMotionSafe());
@@ -549,15 +551,19 @@ export default function Gallery({
           Outside the stage, on the page ground. The swatch ring and the
           "Colour — X" line are drawn in ink, and moving them onto the dark
           panel would have meant a second tone for every one of them. */}
-      <ColourSwatches
-        swatches={swatches}
-        selected={selectedColor}
-        onSelect={onSelectColor}
-        onPreview={setPreview}
-        showSingle={showSingleSwatch}
-        caption={swatchCaption}
-      />
-      {afterSwatches}
+      {!hideSwatches && (
+        <>
+          <ColourSwatches
+            swatches={swatches}
+            selected={selectedColor}
+            onSelect={onSelectColor}
+            onPreview={setPreview}
+            showSingle={showSingleSwatch}
+            caption={swatchCaption}
+          />
+          {afterSwatches}
+        </>
+      )}
 
       {lightbox && (
         <Lightbox

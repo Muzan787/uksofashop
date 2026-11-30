@@ -55,6 +55,7 @@ export default function ChristmasShowcase({ items }: { items: SeasonProduct[] })
               <SellerCard
                 item={{ id: p.id, title: p.title, slug: p.slug, price: p.price, href: p.href, image: p.image }}
                 badge={LABEL[p.shape] || undefined}
+                tone="dark"
                 big={i === 0}
               />
             </div>

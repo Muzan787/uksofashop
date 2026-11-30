@@ -50,6 +50,8 @@ interface Props {
   offerTier?: OfferTier | null;
   /** Run 11: what the visitor's open offer takes off this sofa (0 = no open window or not eligible). */
   offerAmount?: number;
+  /** Run 11: the colour / fabric choice, drawn after the price with the other choices. */
+  colourSlot?: React.ReactNode;
 
   added: boolean;
   onAdd: () => void;
@@ -136,7 +138,7 @@ export default function BuyBox({
   subgroups, subgroupTitle, currentSubgroup, hrefForSubgroup,
   sizes, onCustomSize, onPickOption,
   materials, selectedMaterial, onSelectMaterial,
-  offerTier = null, offerAmount = 0,
+  offerTier = null, offerAmount = 0, colourSlot,
   added, onAdd, inWishlist, wishlistBusy, onWishlist,
 }: Props) {
   // Run 11: the visitor's open offer on this sofa (0 = none). The price row
@@ -275,6 +277,9 @@ export default function BuyBox({
       </div>
 
 
+      {/* ── Colour / fabric (Run 11: after the name and price) ──────────── */}
+      {colourSlot && <div className="flex flex-col gap-3">{colourSlot}</div>}
+
       {/* ── Style, where the group uses one ─────────────────────────────── */}
       {stylePills.length > 1 && (
         <div>
@@ -359,7 +364,7 @@ export default function BuyBox({
       <div>
         <div data-pdp-add="" data-journey-section="primary">
         <AddToCart
-          price={price}
+          price={withOffer ? price - offerAmount : price}
           added={added}
           onAdd={onAdd}
           inWishlist={inWishlist}
