@@ -288,9 +288,20 @@ function OrderSummary({
                 </ul>
               )}
             </div>
-            <div className="font-data tnum shrink-0 text-caption font-bold text-calico-50">
-              £{(item.price * item.quantity).toFixed(0)}
-            </div>
+            {/* Run 11: each line's list price struck and the price paid, from
+                the database's own split of the offer (offer.lineDiscounts). */}
+            {(() => {
+              const list = item.price * item.quantity
+              const cut = offer?.valid ? offer.lineDiscounts?.[i] ?? 0 : 0
+              return cut >= 1 ? (
+                <div className="flex shrink-0 flex-col items-end font-data tnum text-caption leading-tight">
+                  <s className="text-calico-300/80"><span className="sr-only">Listed </span>£{list.toFixed(0)}</s>
+                  <span className="font-bold text-calico-50">£{(list - cut).toFixed(0)}</span>
+                </div>
+              ) : (
+                <div className="font-data tnum shrink-0 text-caption font-bold text-calico-50">£{list.toFixed(0)}</div>
+              )
+            })()}
           </div>
         ))}
       </div>

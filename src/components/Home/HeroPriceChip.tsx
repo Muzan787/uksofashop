@@ -44,9 +44,11 @@ export default function HeroPriceChip({ productHref, productTitle, fromPrice, wa
         data-hero-offer="active"
       >
         <span className="font-data text-body font-semibold tabular-nums text-calico-50">{money(pay)}</span>
+        {/* Run 11: the same price cut as every card - listed price struck,
+            and the saving with the code, so the hero matches the shop. */}
         <span className="flex flex-col leading-tight">
-          <span className="eyebrow text-ember-300 max-sm:tracking-[0.06em]">with {code}</span>
-          <span className="font-data text-caption tabular-nums text-calico-300 max-sm:text-[11px]">listed {money(fromPrice)}</span>
+          <s className="font-data text-caption tabular-nums text-calico-300 max-sm:text-[11px]"><span className="sr-only">listed </span>{money(fromPrice)}</s>
+          <span className="eyebrow text-ember-300 max-sm:tracking-[0.06em]">{code} −{money(off)}</span>
         </span>
         <ArrowRight aria-hidden="true" className="h-4 w-4 text-ember-300" />
       </Link>

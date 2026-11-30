@@ -4,11 +4,14 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowUpRight, Sofa } from 'lucide-react';
 import { blurDataURL } from '@/utils/cloudinary';
+import RangeOfferPrice from '@/components/Offer/RangeOfferPrice';
 
 interface CollectionCardProps {
   name: string;
   slug: string;
   minPrice: number;
+  /** Run 11: piece ids and listed prices, for the visitor's offer price. */
+  pieces?: { id: string; price: number }[];
   maxPrice: number;
   images: string[];
   /** Active pieces in the set. */
@@ -61,7 +64,7 @@ function Panel({
  * plane. This is why the card does not use the shared `.hover-card` treatment.
  */
 export default function CollectionCard({
-  name, slug, minPrice, maxPrice, images, pieceCount,
+  name, slug, minPrice, maxPrice, images, pieceCount, pieces,
 }: CollectionCardProps) {
   const priceDisplay = minPrice === maxPrice
     ? money(minPrice)
@@ -105,9 +108,9 @@ export default function CollectionCard({
           <h3 className="m-0 font-display text-[24px] font-semibold leading-tight text-calico-50">
             {name}
           </h3>
-          <p className="m-0 mt-1.5 font-data text-data tabular-nums text-ember-300">
-            {priceDisplay}
-          </p>
+          {/* Run 11: with the visitor's offer open, the price each piece is
+              paid at, today's listed range struck beside it. */}
+          <RangeOfferPrice pieces={pieces} fallback={priceDisplay} />
           {typeof pieceCount === 'number' && pieceCount > 0 && (
             <p className="m-0 mt-0.5 font-data text-caption tabular-nums text-calico-300">
               {pieceCount} {pieceCount === 1 ? 'piece' : 'pieces'} in the set

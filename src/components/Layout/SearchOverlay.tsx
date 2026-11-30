@@ -1,7 +1,7 @@
 'use client';
 // src/components/Layout/SearchOverlay.tsx
 
-import { shownWasPrice } from '@/utils/pricing'
+import { OfferPriceInline } from '@/components/Offer/CardOffer'
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -174,7 +174,6 @@ export default function SearchOverlay({ open, onClose, categories, triggerRef }:
     }
   };
 
-  const money = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
   const term = query.trim();
   const showSuggestions = term.length < MIN_CHARS;
   // Derived from the stored term, so a result from the previous keystroke can
@@ -322,17 +321,8 @@ export default function SearchOverlay({ open, onClose, categories, triggerRef }:
                           calico-300 rather than ink-500 — ink on ink would be
                           unreadable, which is the whole reason the palette
                           splits its muted tones by ground. */}
-                      <span className="flex shrink-0 flex-col items-end leading-tight">
-                        <span className="font-data text-data tabular-nums text-ember-300">
-                          {money(hit.base_price)}
-                        </span>
-                        {shownWasPrice(hit.was_price) !== null && hit.was_price! > hit.base_price && (
-                          <s className="font-data text-caption tabular-nums text-calico-300">
-                            <span className="sr-only">Was </span>
-                            {money(hit.was_price!)}
-                          </s>
-                        )}
-                      </span>
+                      {/* Run 11: the price paid with the visitor's offer, listed price struck. */}
+                      <OfferPriceInline productId={hit.id} price={hit.base_price} dark />
                     </button>
                   </li>
                 ))}

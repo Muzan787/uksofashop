@@ -15,6 +15,8 @@ interface Props {
   /** The fabric chosen is one that carries a deposit - see constants/deposit. */
   deposit?: boolean;
   price: number;
+  /** Run 11: what the visitor's open offer takes off (0 = none). */
+  offerAmount?: number;
   image: string;
   onBuyNow: () => void;
   onContinue: () => void;
@@ -33,7 +35,7 @@ interface Props {
  * The sofa is shown with the colour or fabric it was added in, because on a
  * made-to-order frame that is the choice most worth a second look.
  */
-export default function AddedToCartDialog({ title, choice, deposit = false, price, image, onBuyNow, onContinue }: Props) {
+export default function AddedToCartDialog({ title, choice, deposit = false, price, offerAmount = 0, image, onBuyNow, onContinue }: Props) {
   return (
     <Modal
       title="Added to your cart"
@@ -57,7 +59,16 @@ export default function AddedToCartDialog({ title, choice, deposit = false, pric
         <span className="flex min-w-0 flex-col">
           <span className="text-body font-semibold leading-snug text-ink-900">{title}</span>
           {choice && <span className="mt-0.5 text-body-sm text-ink-500">{choice}</span>}
-          <span className="mt-1 font-data text-body font-semibold tabular-nums text-ink-900">{pounds(price)}</span>
+          {/* Run 11: the price paid with the visitor's open offer, listed price struck. */}
+          <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="font-data text-body font-semibold tabular-nums text-ink-900">{pounds(price - (offerAmount > 0 && offerAmount < price ? offerAmount : 0))}</span>
+            {offerAmount > 0 && offerAmount < price && (
+              <>
+                <s className="font-data text-caption tabular-nums text-ink-500"><span className="sr-only">Listed price </span>{pounds(price)}</s>
+                <span className="text-caption font-semibold text-sage-700">−{pounds(offerAmount)} offer</span>
+              </>
+            )}
+          </span>
         </span>
       </div>
 

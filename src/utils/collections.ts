@@ -10,6 +10,8 @@
 
 /** The subset of a product row this needs. Anything else is ignored. */
 interface CollectionProduct {
+  /** Run 11: lets a range card work out the visitor's offer on each piece. */
+  id?: string
   base_price: number
   is_active?: boolean | null
   gallery_images?: string[] | null
@@ -36,6 +38,8 @@ export interface CollectionSummary {
    * had no way to say it.
    */
   pieceCount: number
+  /** Run 11: each active piece's id and listed price, for the offer price on the card. */
+  pieces?: { id: string; price: number }[]
 }
 
 const MAX_IMAGES = 3
@@ -110,8 +114,16 @@ export function summariseCollections(
       maxPrice: Math.max(...prices),
       images: pickImages(active),
       pieceCount: active.length,
+      pieces: active.every(p => p.id)
+        ? active.filter(p => priceAnchorsSafe(p)).map(p => ({ id: p.id as string, price: Number(p.base_price) }))
+        : undefined,
     })
   }
 
   return out
+}
+
+/** Every active piece counts for the range's offer price; kept as a hook for a future anchor rule. */
+function priceAnchorsSafe(p: CollectionProduct): boolean {
+  return Number.isFinite(Number(p.base_price)) && Number(p.base_price) > 0
 }

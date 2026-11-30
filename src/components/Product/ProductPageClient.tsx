@@ -708,6 +708,7 @@ export default function ProductPageClient({
           choice={justAdded.choice}
           deposit={justAdded.deposit}
           price={price}
+          offerAmount={offerWindow.active ? offerAmount : 0}
           image={images[0]?.src || '/placeholder.svg'}
           onBuyNow={() => { setJustAdded(null); router.push('/checkout'); }}
           onContinue={() => setJustAdded(null)}

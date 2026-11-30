@@ -9,6 +9,7 @@ import { HOME_ART, hasArt } from '@/constants/homeArt';
 import { blurDataURL, darkened, trimmed } from '@/utils/cloudinary';
 import ChristmasTree from '@/components/Season/ChristmasTree';
 import HeroPriceChip from './HeroPriceChip';
+import HeroFacts from './HeroFacts';
 import HomeSnow from '@/components/Season/HomeSnow';
 
 interface Props {
@@ -359,6 +360,8 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
             />
           </div>
         )}
+        {/* Run 11: the three facts under the hero (owner rule 19). */}
+        <HeroFacts />
         </div>
       </div>
 

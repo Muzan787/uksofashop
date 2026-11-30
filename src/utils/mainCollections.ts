@@ -318,6 +318,7 @@ export function splitCollectionMembers(members: MainCollectionMember[]): {
       name: g.name,
       slug: g.slug,
       products: g.products.map(p => ({
+        id: p.id,
         base_price: p.base_price,
         is_active: true,
         gallery_images: p.gallery_images,
