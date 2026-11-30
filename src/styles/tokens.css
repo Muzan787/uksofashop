@@ -214,7 +214,7 @@
      p-6 24px, p-8 32px, p-12 48px, p-16 64px, p-24 96px, p-32 128px.
      ═══════════════════════════════════════════════════════════════════════ */
 
-  --container-shell: 1100px;   /* max-w-shell — the site's content width */
+  --container-shell: 1240px;   /* max-w-shell — the site's content width */
   --container-read:  68ch;     /* max-w-read  — prose measure */
 }
 

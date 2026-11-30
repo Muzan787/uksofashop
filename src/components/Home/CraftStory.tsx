@@ -250,7 +250,7 @@ export default function CraftStory() {
                   <div
                     ref={(node) => { panels.current[i] = node; }}
                     data-panel={i}
-                    className="lg:flex lg:min-h-[70vh] lg:flex-col lg:justify-center"
+                    className="lg:flex lg:min-h-[46vh] lg:flex-col lg:justify-center"
                   >
                     {/* ── The trigger. Mobile only. ────────────────────── */}
                     <h3 className="m-0 lg:hidden">

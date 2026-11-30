@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ProductCard, { type ProductCardData } from '@/components/Product/ProductCard';
 import { Reveal } from '@/components/Motion';
 import { staggerDelay } from '@/components/Motion/tokens';
@@ -117,7 +117,10 @@ export default function ProductRail({
         it, is the whole affordance on desktop.
       */}
       <div className="relative">
-        <div className="mx-auto max-w-shell pl-4 sm:pl-6">
+        {/* Run 12: on a laptop the inset follows the container but the rail is
+            not capped by it, so it really does run to the window's edge (it was
+            cut at the container edge, which read as a rendering fault). */}
+        <div className="mx-auto max-w-shell pl-4 sm:pl-6 lg:max-w-none lg:pl-[max(1.5rem,calc((100vw-var(--container-shell))/2+1.5rem))]">
           <div
             ref={rail}
             data-lenis-prevent-horizontal
@@ -129,7 +132,7 @@ export default function ProductRail({
                 delay={staggerDelay(i)}
                 distance={20}
                 amount={0.1}
-                className="w-[82vw] shrink-0 snap-start sm:w-[46vw] lg:w-[calc((100%-72px)/3.5)]"
+                className="w-[82vw] shrink-0 snap-start sm:w-[46vw] lg:w-[300px]"
               >
                 <ProductCard {...item} />
               </Reveal>
@@ -140,7 +143,7 @@ export default function ProductRail({
               delay={staggerDelay(items.length)}
               distance={20}
               amount={0.1}
-              className="w-[82vw] shrink-0 snap-start sm:w-[46vw] lg:w-[calc((100%-72px)/3.5)]"
+              className="w-[82vw] shrink-0 snap-start sm:w-[46vw] lg:w-[300px]"
             >
               <Link
                 href={viewAllHref}
@@ -164,6 +167,21 @@ export default function ProductRail({
         </div>
 
         <span aria-hidden="true" className="rail-fade rail-fade-end" />
+      </div>
+
+      {/* Run 12: a mouse cannot swipe. Laptops get two arrow buttons. */}
+      <div className="mx-auto mt-5 hidden max-w-shell justify-end gap-2 px-6 lg:flex">
+        {([['Previous', -1], ['Next', 1]] as const).map(([label, dir]) => (
+          <button
+            key={label}
+            type="button"
+            aria-label={`${label} in this row`}
+            onClick={() => rail.current?.scrollBy({ left: dir * 648, behavior: 'smooth' })}
+            className="hover-btn grid h-12 w-12 place-items-center rounded-pill border border-calico-300 bg-white text-ink-900 shadow-e1"
+          >
+            {dir < 0 ? <ArrowLeft aria-hidden="true" className="h-5 w-5" /> : <ArrowRight aria-hidden="true" className="h-5 w-5" />}
+          </button>
+        ))}
       </div>
 
       {/* Dots and the swipe hint — mobile only. On desktop the clipped, faded

@@ -1202,6 +1202,29 @@ html.entrance .brand-entrance__rule {
     animation: sheen-pass 1.1s var(--ease-in-out-quart) 1;
   }
 }
+/* Run 12 (owner: the liquid-metal button, "just a little bit"). A brushed
+   brass edge that drifts slowly round the hero's main button and speeds up
+   under the pointer. CSS only: the shader version needs WebGL and a 60 kB
+   library for one button. Still for reduced motion. */
+@property --metal-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.metal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--metal-a), #7a5320, #f7e7bd, #a2722c, #fff6dc, #6d4a1c, #f0d697, #7a5320);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: metal-spin 7s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+@media (hover: hover) { .metal:hover::before { animation-duration: 1.8s; } }
+@keyframes metal-spin { to { --metal-a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .metal::before { animation: none; } }
+
 @keyframes sheen-pass {
   0%, 62% { transform: translateX(-220%) skewX(-16deg); }
   100%    { transform: translateX(320%) skewX(-16deg); }

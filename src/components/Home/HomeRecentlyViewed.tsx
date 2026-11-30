@@ -19,7 +19,7 @@ export default function HomeRecentlyViewed() {
       eyebrow="Welcome back"
       title="Pick up where you left off."
       emphasise="left off."
-      items={trail.slice(0, 8).map(p => ({ id: p.id, title: p.title, href: p.href, image: p.image, price: p.price }))}
+      items={trail.slice(0, trail.length >= 8 ? 8 : trail.length >= 4 ? 4 : trail.length).map(p => ({ id: p.id, title: p.title, href: p.href, image: p.image, price: p.price }))}
       transition={false}
     />
   );

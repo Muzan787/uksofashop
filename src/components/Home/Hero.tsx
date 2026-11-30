@@ -159,7 +159,7 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
       <HomeSnow />
 
       {/* ── 4. The stage ─────────────────────────────────────────────────── */}
-      <div className="relative mx-auto flex w-full max-w-shell flex-1 flex-col gap-2 px-4 pb-1 pt-[4.25rem] sm:px-6 lg:grid lg:grid-cols-[1.04fr_1fr] lg:items-center lg:gap-12 lg:pb-10 lg:pt-28">
+      <div className="relative mx-auto flex w-full max-w-shell flex-1 flex-col gap-2 px-4 pb-1 pt-[4.25rem] sm:px-6 lg:grid lg:grid-cols-[1fr_1.08fr] lg:items-center lg:gap-10 lg:pb-4 lg:pt-36">
         {/* ── Copy ──────────────────────────────────────────────────────── */}
         <div className="relative shrink-0">
           {/* Phone tree (360-639px): under the badge, in the gap right of "Sink into" and "something"; measured clear of text and buttons at 360-393px. */}
@@ -190,7 +190,7 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
             emphasise="beautiful."
             emphasisClassName="text-shimmer font-light italic"
             amount={0.1}
-            className="mt-4 max-w-[11ch] font-display text-display-xl font-semibold text-calico-50 lg:text-display-l"
+            className="mt-4 max-w-[11ch] font-display text-display-xl font-semibold text-calico-50 lg:text-display-l xl:text-[5.25rem] xl:leading-[0.98]"
           />
 
           {/* Two lines on a phone, and it has to stay two.
@@ -212,7 +212,7 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
               <Magnetic className="w-full sm:w-auto">
                 <Link
                   href="/shop/all"
-                  className="hover-btn sheen btn-ember group flex h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 px-8 text-body font-semibold text-ink-900 no-underline shadow-ember sm:w-auto"
+                  className="hover-btn sheen metal btn-ember group flex h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 px-8 text-body font-semibold text-ink-900 no-underline shadow-ember sm:w-auto"
                 >
                   Shop all sofas
                   <ArrowRight
@@ -230,6 +230,12 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
               </Link>
             </div>
           </Reveal>
+
+          {/* Run 12: on a laptop the three facts sit under the buttons, so the
+              sofa column holds only the sofa and its price. */}
+          <div className="hidden lg:block lg:max-w-[34rem] [&>ul]:!mx-0 [&>ul]:!mt-7">
+            <HeroFacts />
+          </div>
 
           {/* No promise chips here, deliberately.
               An earlier pass on this hero carried Free Delivery / Cash on
@@ -285,7 +291,7 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
           {/* Christmas tree (14 Nov to 25 Dec, 640px and up): at the far right of
               the stage and BEHIND the sofa, because it comes first and Parallax
               comes after. Decoration only; see Season/ChristmasTree.tsx. */}
-          <ChristmasTree variant="stage" className="bottom-[4%] right-[1%] z-0 h-[84%] w-auto lg:right-[calc(-1*clamp(0px,(100vw_-_1100px)/2,200px))]" />
+          <ChristmasTree variant="stage" className="bottom-[4%] right-[1%] z-0 h-[84%] w-auto lg:right-[calc(-1*clamp(0px,(100vw_-_var(--container-shell))/2,200px))]" />
           <Parallax speed={0.1} className="absolute inset-0">
             {/* The pool of light it stands in. Wider than the sofa and centred
                 low, so the brightest part of it is under the seat rather than
@@ -363,11 +369,17 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
             />
           </div>
         )}
-        {/* Run 11: the three facts under the hero (owner rule 19). */}
-        <HeroFacts />
-        {/* Run 11: one tap into every shape, from the first screen. */}
-        <HeroShapes shapes={shapes} />
+        {/* Run 11: the three facts and the shapes, under the sofa on a phone. */}
+        <div className="lg:hidden">
+          <HeroFacts />
+          <HeroShapes shapes={shapes} />
         </div>
+        </div>
+      </div>
+
+      {/* Run 12: every shape across the full width of a laptop, one click each. */}
+      <div className="relative mx-auto hidden w-full max-w-shell px-6 pb-6 lg:block">
+        <HeroShapes shapes={shapes} variant="band" />
       </div>
 
       {/* ── The bottom edge ──────────────────────────────────────────────────

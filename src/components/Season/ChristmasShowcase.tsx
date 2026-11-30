@@ -57,6 +57,7 @@ export default function ChristmasShowcase({ items }: { items: SeasonProduct[] })
                 badge={LABEL[p.shape] || undefined}
                 tone="dark"
                 big={i === 0}
+                bigPhoneOnly
               />
             </div>
           ))}

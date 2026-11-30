@@ -1,4 +1,5 @@
 'use client';
+import RollingPrice from './RollingPrice';
 // src/components/Checkout/CheckoutBar.tsx
 //
 // Run 11: the pinned bar on the phone basket and checkout (owner rule: "no
@@ -80,7 +81,8 @@ export default function CheckoutBar({ total, listTotal, itemCount, quoteRequired
           >
             <span className="flex max-w-full items-baseline gap-1.5">
               <span className="font-data text-body font-bold tabular-nums text-ink-900">
-                {money(total)}{quoteRequired ? '+' : ''}
+                {/* Run 12: the offer rolls the total down once (RollingPrice). */}
+                <RollingPrice value={total} from={listTotal} format={money} />{quoteRequired ? '+' : ''}
               </span>
               {saving > 0 && (
                 <s className="font-data text-caption tabular-nums text-ink-500" aria-label={`list price ${money(listTotal!)}`}>

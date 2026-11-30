@@ -156,7 +156,7 @@ export default function CategoryHero({
             go back up to the menu to find out is the reason they leave. */}
         {siblings.length > 1 && (
           <nav aria-label="Other categories" className="relative pb-5">
-            <ul className="no-scrollbar m-0 flex list-none gap-2 overflow-x-auto px-4 py-1 sm:px-6">
+            <ul className="no-scrollbar mx-auto my-0 flex w-full max-w-shell list-none gap-2 overflow-x-auto px-4 py-1 sm:px-6">
               {siblings.map(sib => {
                 const active = sib.slug === slug;
                 return (

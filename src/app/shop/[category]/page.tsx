@@ -206,11 +206,17 @@ export default async function CategoryPage(props: { params: Params; searchParams
   // other, and "All sofas" would be a jump out of it, not sideways.
   const department = currentRow?.department ?? 'sofas'
 
+  const sameLevel = allCategories
+    .filter(c => (c.department ?? 'sofas') === department && (c.parent_id ?? null) === level)
+  // Run 12: a sub-category with no neighbours (Leather Sofas showed only
+  // "All sofas" and itself) offers the department's main shapes instead, with
+  // itself kept in the row so the current page stays marked.
+  const topLevel = allCategories.filter(c => (c.department ?? 'sofas') === department && !c.parent_id)
+  const rowSource = sameLevel.length > 1 ? sameLevel
+    : [...topLevel, ...sameLevel.filter(c => !topLevel.some(t => t.slug === c.slug))]
   const siblings: CategoryChip[] = [
     ...(department === 'sofas' ? [{ slug: 'all', name: 'All sofas' }] : []),
-    ...allCategories
-      .filter(c => (c.department ?? 'sofas') === department && (c.parent_id ?? null) === level)
-      .map(c => ({ slug: c.slug, name: c.name })),
+    ...rowSource.map(c => ({ slug: c.slug, name: c.name })),
   ]
   const noun: [string, string] = decodedCategory === 'mattresses'
     ? ['mattress', 'mattresses']

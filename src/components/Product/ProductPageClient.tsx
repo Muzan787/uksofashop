@@ -33,6 +33,7 @@ import { useCart } from '@/context/CartContext';
 import { trackAddToCart, trackOperationalAction, trackViewContent } from '@/utils/tracking';
 import { trackJourney } from '@/utils/journey';
 import type { JourneySurface } from '@/utils/journeyContract';
+import { useSmartSticky } from '@/components/UI/useSmartSticky';
 import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA';
 import { customEnquiryMessage, photoRequestMessage, productEnquiryMessage } from '@/utils/enquiryMessage';
 import { usePhoneClick } from '@/utils/attribution/usePhoneClick';
@@ -107,6 +108,9 @@ export default function ProductPageClient({
   sizeVariants, subgroupTitle, currentSubgroup, initialVariantId,
   fabrics = [], offerTier = null,
 }: Props) {
+  // Run 12: tall buy box scrolls until its foot shows, then holds (useSmartSticky).
+  const buyBoxPin = useRef<HTMLDivElement>(null);
+  useSmartSticky(buyBoxPin);
   const { addToCart } = useCart();
   const router = useRouter();
 
@@ -593,7 +597,7 @@ export default function ProductPageClient({
               sticky element scrolls over it from the instant it pins; the
               made-to-order and WhatsApp blocks are in the left column now. */}
           <div className="order-2 md:col-start-2 md:row-start-1 md:row-span-4">
-            <div className="md:sticky md:top-[76px]">
+            <div ref={buyBoxPin} className="md:sticky md:top-[76px] md:transition-[top] md:duration-300 md:ease-out">
               <BuyBox
                 product={product}
                 price={price}

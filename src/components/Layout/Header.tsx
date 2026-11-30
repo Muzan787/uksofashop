@@ -29,7 +29,6 @@ const ANNOUNCEMENT = ANNOUNCEMENTS[0];
 const navLinks = [
   { href: '/',            label: 'Home' },
   { href: '/shop/all',    label: 'Shop', hasMenu: true },
-  { href: '/shop/beds',   label: 'Beds' },
   { href: '/collection',  label: 'Collections' },
   { href: '/build',       label: 'Build' },
   { href: '/swatches',    label: 'Samples' },
@@ -77,6 +76,11 @@ function Wordmark({ light, className = '' }: { light: boolean; className?: strin
 }
 
 export default function Header({ categories }: { categories: NavCategory[] }) {
+  // Sofa shapes first, then beds and mattresses: the laptop category row.
+  const catRow = [
+    ...categories.filter(c => (c.department ?? 'sofas') === 'sofas'),
+    ...categories.filter(c => c.department === 'beds'),
+  ].slice(0, 10)
   const { itemCount } = useCart();
   const pathname = usePathname();
   const { active: offerActive } = useOffer();
@@ -267,7 +271,7 @@ export default function Header({ categories }: { categories: NavCategory[] }) {
           annoVisible ? 'top-9' : 'top-0',
           hidden ? '-translate-y-full' : 'translate-y-0',
           onHero ? 'bg-transparent' : 'bg-calico-50 shadow-e1',
-          isHome ? '-mb-14' : '',
+          isHome ? '-mb-14 lg:-mb-24' : '',
         ].join(' ')}
       >
         {/* The ember rule sweeps in from the left as the bar solidifies. The
@@ -399,6 +403,37 @@ export default function Header({ categories }: { categories: NavCategory[] }) {
             </div>
           </div>
         </div>
+        {/* Run 12 (owner: Heartwell's laptop menu works better). Every shape
+            and beds one click away, in a row under the bar on laptops - not
+            behind the Shop drop-down. */}
+        {catRow.length > 0 && (
+          <nav aria-label="Shop by category" className={`hidden border-t lg:block ${onHero ? 'border-calico-50/10' : 'border-ink-900/10'}`}>
+            <ul className="mx-auto my-0 flex h-10 max-w-shell list-none items-center justify-center gap-1 px-3">
+              {catRow.map(c => {
+                const href = `/shop/${c.slug}`
+                const here = pathname === href
+                return (
+                  <li key={c.slug}>
+                    <Link
+                      href={href}
+                      aria-current={here ? 'page' : undefined}
+                      className={`hover-link whitespace-nowrap rounded-sm px-2.5 py-1.5 text-[13px] font-semibold no-underline xl:px-3 ${
+                        here ? (onHero ? 'text-ember-300' : 'text-ember-700') : onHero ? 'text-calico-100' : 'text-ink-700'
+                      }`}
+                    >
+                      {c.name}
+                    </Link>
+                  </li>
+                )
+              })}
+              <li>
+                <Link href="/shop/all" className={`hover-link whitespace-nowrap rounded-sm px-3 py-1.5 text-[13px] font-bold no-underline ${onHero ? 'text-ember-300' : 'text-ember-700'}`}>
+                  All sofas
+                </Link>
+              </li>
+            </ul>
+          </nav>
+        )}
         <MegaMenu
           open={megaOpen}
           categories={categories}
