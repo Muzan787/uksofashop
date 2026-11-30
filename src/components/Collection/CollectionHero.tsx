@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { SplitText } from '@/components/Motion';
+import SectionOfferNote from '@/components/Offer/SectionOfferNote';
 
 export interface Crumb {
   /** Omitted on the last item, which is the current page. */
@@ -114,7 +115,7 @@ export default function CollectionHero({ eyebrow, title, standfirst, summary, tr
           </>
         )}
 
-        {children}
+        {children ?? <SectionOfferNote onDark className="mt-5 max-w-xl" />}
       </div>
 
       {/* The bottom edge. A fading ember hairline rather than the flat 2px bar

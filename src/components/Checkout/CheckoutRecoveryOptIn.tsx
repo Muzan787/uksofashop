@@ -121,7 +121,7 @@ export default function CheckoutRecoveryOptIn({
       </p>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm border border-calico-300 bg-calico-50 px-3 text-body-sm text-ink-900">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-calico-300 bg-calico-50 px-2.5 text-caption font-medium text-ink-900">
           <input
             type="checkbox"
             checked={whatsappOptIn}
@@ -132,7 +132,7 @@ export default function CheckoutRecoveryOptIn({
           WhatsApp reminder
         </label>
 
-        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm border border-calico-300 bg-calico-50 px-3 text-body-sm text-ink-900">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border border-calico-300 bg-calico-50 px-2.5 text-caption font-medium text-ink-900">
           <input
             type="checkbox"
             checked={emailOptIn}

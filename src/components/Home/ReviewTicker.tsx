@@ -97,10 +97,10 @@ export default function ReviewTicker({ reviews }: { reviews: HomeReview[] }) {
   return (
     <section
       aria-label="Customer reviews"
-      className="grain-light section-y relative bg-fern-50"
+      className="grain-light relative bg-fern-50 py-10 sm:py-14"
       style={{ ['--fade-from' as string]: 'var(--color-fern-50)' }}
     >
-      <div className="relative mx-auto mb-10 max-w-shell px-4 sm:px-6">
+      <div className="relative mx-auto mb-5 max-w-shell px-4 sm:px-6">
         <SectionHeading
           eyebrow="Reviews"
           heading="In their own words."
@@ -119,7 +119,7 @@ export default function ReviewTicker({ reviews }: { reviews: HomeReview[] }) {
           {reviews.map((review) => (
             <article
               key={review.id}
-              className="relative flex w-[300px] shrink-0 flex-col rounded-md border border-calico-300 border-t-[3px] border-t-fern-500 bg-white p-6 shadow-e1 sm:w-[360px]"
+              className="relative flex w-[260px] shrink-0 flex-col rounded-md border border-calico-300 border-t-[3px] border-t-fern-500 bg-white p-4 shadow-e1 sm:w-[320px]"
             >
               {/* A quote mark, large and pale, behind the top corner. It is the
                   only decoration on the card and it stops a wall of identical
@@ -171,7 +171,7 @@ export default function ReviewTicker({ reviews }: { reviews: HomeReview[] }) {
         <span aria-hidden="true" className="rail-fade rail-fade-end" />
       </div>
 
-      <div className="mx-auto mt-8 max-w-shell px-4 sm:hidden sm:px-6">
+      <div className="mx-auto mt-3 max-w-shell px-4 sm:hidden sm:px-6">
         <Link
           href="/reviews"
           className="hover-link inline-flex min-h-11 items-center gap-1.5 text-body-sm text-ink-500 no-underline"

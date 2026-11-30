@@ -1115,13 +1115,14 @@ function DetailsStep({
           cards and a total box). Every fact is kept: nothing taken now, cash or
           bank transfer at the door, mainland only, no cards, and the total. */}
       <div className="mb-4 rounded-sm border border-calico-300 bg-calico-50 px-4 py-3">
-        <p className="m-0 text-body-sm font-bold text-ink-900">How you pay</p>
-        <p className="m-0 mt-1 text-caption leading-relaxed text-ink-700">
-          Nothing is taken now. When your sofa is in your room and you&apos;re happy, pay the driver by{' '}
-          <span className="inline-flex items-center gap-1 font-semibold text-ink-900"><Wallet aria-hidden="true" className="h-3.5 w-3.5 text-ember-700" />cash</span>{' '}or{' '}
-          <span className="inline-flex items-center gap-1 font-semibold text-ink-900"><Landmark aria-hidden="true" className="h-3.5 w-3.5 text-ember-700" />bank transfer at the door</span>{' '}
-          (never in advance). No card payments. Website orders are for UK mainland; anywhere else, we agree it on WhatsApp first.
+        <p className="m-0 flex flex-wrap items-center gap-x-2 text-caption leading-relaxed text-ink-700">
+          <strong className="text-body-sm font-bold text-ink-900">How you pay:</strong>
+          <span className="inline-flex items-center gap-1"><Wallet aria-hidden="true" className="h-3.5 w-3.5 text-ember-700" />cash</span>
+          or
+          <span className="inline-flex items-center gap-1"><Landmark aria-hidden="true" className="h-3.5 w-3.5 text-ember-700" />bank transfer</span>
+          to the driver, once it&apos;s in your room.
         </p>
+        <p className="m-0 mt-0.5 text-caption text-ink-500">Nothing now, no cards. UK mainland; elsewhere we agree it on WhatsApp.</p>
         <p className="m-0 mt-2 border-t border-calico-200 pt-2 text-caption leading-relaxed text-ink-500">
           {customQuote ? (
             <>

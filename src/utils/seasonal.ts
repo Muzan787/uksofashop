@@ -225,7 +225,7 @@ export function seasonStrip(phase: SeasonPhase): SeasonStrip | null {
       return {
         eyebrow: 'Christmas',
         headline: 'Want it before Christmas? Check your date first.',
-        body: 'Made-to-order sofas are built after you order, so timing depends on the style, the fabric and your postcode. Tell us what you want and we will say honestly whether it can arrive in time.',
+        body: 'Each made-to-order sofa is built after you order. Tell us the sofa and your postcode and we will give you an honest date.',
         cta: 'Christmas delivery', href: '/christmas',
       }
     case 'new_year':

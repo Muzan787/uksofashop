@@ -41,7 +41,7 @@ export default function Details({ description, specs, dimensions }: Props) {
       <DeliveryEstimator />
 
       <div className="flex flex-col gap-3">
-        <Accordion title="Description" defaultOpen>
+        <Accordion title="Description">
           <p className="m-0 whitespace-pre-line text-body leading-relaxed text-ink-700">
             {description || 'No description has been written for this product yet.'}
           </p>

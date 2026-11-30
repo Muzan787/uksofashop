@@ -14,6 +14,7 @@ import { ArrowRight } from 'lucide-react';
 import { Reveal } from '@/components/Motion';
 import { staggerDelay } from '@/components/Motion/tokens';
 import { blurDataURL } from '@/utils/cloudinary';
+import SectionOfferNote from '@/components/Offer/SectionOfferNote';
 
 export interface CategoryTile {
   id: string;
@@ -52,6 +53,8 @@ export default function CategoryBento({ categories }: { categories: CategoryTile
 
         {/* Run 11: shop by budget, one tap to a filtered list (the shop pages
             already take ?min / ?max on the listed price). */}
+        <SectionOfferNote className="mb-3" />
+
         <nav aria-label="Shop by budget" className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {[
             { href: '/shop/all?max=500', label: 'Under £500' },

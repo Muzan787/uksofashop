@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { Parallax, SplitText } from '@/components/Motion';
 import { blurDataURL } from '@/utils/cloudinary';
+import SectionOfferNote from '@/components/Offer/SectionOfferNote';
 
 export interface CategoryChip {
   slug: string;
@@ -146,6 +147,8 @@ export default function CategoryHero({
           {intro?.trim() && (
             <p className="m-0 mt-3 max-w-2xl whitespace-pre-line text-body text-calico-100">{intro.trim()}</p>
           )}
+          {/* Run 11: the offer above the products, not only card by card. */}
+          <SectionOfferNote onDark className="mt-4 max-w-xl" />
         </div>
 
         {/* Sideways, along the bottom edge. Somebody looking at corner sofas is

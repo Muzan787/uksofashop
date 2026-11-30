@@ -304,14 +304,6 @@ export default function BuyBox({
           <p className="eyebrow m-0 text-ink-500">
             Size — <span className="font-semibold normal-case tracking-normal text-ink-900">{currentSizeLabel ?? sizeFromTitle(product.title)}</span>
           </p>
-          <button
-            type="button"
-            onClick={onCustomSize}
-            className="hover-link inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-ember-700"
-          >
-            <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-            Custom size
-          </button>
         </div>
         <PillGroup
           layoutId="pdp-size"
@@ -319,7 +311,21 @@ export default function BuyBox({
           items={sizePills}
           selectedKey={product.slug}
           onItemClick={pill => onPickOption?.('size', pill.label)}
-        />
+        >
+          {/* Run 11 (owner): custom size sits with the sizes and says where it
+              leads - it opens the WhatsApp / call panel. */}
+          <button
+            type="button"
+            onClick={onCustomSize}
+            className="hover-btn flex min-h-12 flex-col items-center justify-center rounded-md border border-dashed border-ember-700 bg-white px-1.5 py-1.5 text-center"
+          >
+            <span className="flex items-center gap-1 text-caption font-semibold leading-tight text-ember-700">
+              <Sparkles aria-hidden="true" className="h-3 w-3" />
+              Custom size
+            </span>
+            <span className="block text-[11px] font-medium text-ink-500">via WhatsApp</span>
+          </button>
+        </PillGroup>
 
         {configurationHelp && (
           <p className="m-0 mt-3 max-w-[56ch] text-body-sm leading-relaxed text-ink-500">
