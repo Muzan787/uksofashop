@@ -35,11 +35,12 @@ interface MegaMenuData {
  * fetching its contents for every phone that can never open it would be two
  * queries nobody asked for.
  */
-export async function getMegaMenuData(): Promise<MegaMenuData> {
+/** `rangeLimit`: the desktop drawer shows 6 ranges; the phone menu's Ranges pane (Run 11) lists them all. */
+export async function getMegaMenuData(rangeLimit = 6): Promise<MegaMenuData> {
   const supabase = await createClient()
 
   const [collectionsRes, productsRes] = await Promise.all([
-    supabase.from('variant_groups').select('id, name, slug').order('name').limit(6),
+    supabase.from('variant_groups').select('id, name, slug').order('name').limit(Math.min(Math.max(1, Math.floor(rangeLimit) || 6), 60)),
     supabase
       .from('products')
       .select('base_price, product_categories!inner(category_id)')
