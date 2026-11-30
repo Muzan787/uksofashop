@@ -10,6 +10,7 @@ import { loadPickers } from './orderData'
 import OrdersList, { FILTERS, type ListOrder } from './OrdersList'
 import { cleanSearch, isOrderCode } from '@/utils/orderSearch'
 import { depositFigures } from '@/utils/orderDeposit'
+import { loadOrderSignals } from '@/utils/orderSignals'
 
 export const metadata: Metadata = { title: 'Orders' }
 export const dynamic = 'force-dynamic'
@@ -121,10 +122,14 @@ export default async function AdminOrdersPage(props: { searchParams: SearchParam
 
   if (error) return <div className="p-8 text-red-500">Error: {error.message}</div>
 
+  // Run 11: Meta Purchase / Delivered and GA4 status on each row of this page.
+  const signals = await loadOrderSignals(((orders ?? []) as { id: string }[]).map(o => o.id))
+
   const total = count ?? 0
   return (
     <OrdersList
       orders={(orders ?? []) as ListOrder[]}
+      signals={signals}
       total={total}
       overall={real.length}
       status={status}

@@ -2,6 +2,7 @@
 
 import { after } from 'next/server'
 import { createAdminClient } from '@/utils/supabase/admin'
+import { ORDER_AD_CONSENT_VERSION } from '@/constants/orderAdConsent'
 import { sendOrderConfirmation, sendAdminOrderNotification } from '@/utils/email'
 import { deliveryBreakdown, NO_EXTRAS, type DeliveryOptions } from '@/constants/delivery'
 import { getShopSettings } from '@/utils/shopSettingsServer'
@@ -394,6 +395,11 @@ export async function placeOrder(
     console.error('Supabase Order Error:', orderError)
     const message = orderError?.message ?? ''
 
+    // Run 11 local review build: no order is ever created from this machine.
+    if (message.includes('LOCAL_REVIEW')) {
+      return { error: 'Local review build: orders are not placed from this copy of the shop. Everything up to this button worked.' }
+    }
+
     if (message.includes('PRICE_MISMATCH')) {
       return { error: 'Prices or your offer have changed since they were checked. Please review your total and try again.' }
     }
@@ -427,6 +433,17 @@ export async function placeOrder(
   // the confirmation email can never disagree with the order record.
   const order = data as unknown as PlacedOrder
   const shortCode = order.id.substring(0, 8).toUpperCase()
+
+  // Run 11: the optional "Let us tell Meta about this order" tick. Recorded
+  // only when ticked, for this order only, with the wording version shown and
+  // the visit's ad click held in browser memory (never stored on the device).
+  if (formData.get('adConsent') === 'yes') {
+    const click = parseAdClick(formData.get('adClick'))
+    const { error: consentError } = await orderDb.from('order_ad_consent' as never).insert({
+      order_id: order.id, granted: true, wording_version: ORDER_AD_CONSENT_VERSION, click,
+    } as never)
+    if (consentError) console.error(`Could not record the Meta tick for ${shortCode}: ${consentError.message}`)
+  }
 
   // Placed on a staff device, or in a visit through the test ad link (admin
   // upgrade N6, N8, O5): it never counts, so it is marked as a test order -
@@ -735,4 +752,21 @@ export async function placeOrder(
   }
   return { success: true, orderId: shortCode, total: Number(order.total_amount),
     ...(GOOGLE_GTM_ENABLED ? {googleReceipt:await googleOrderReceipt(order.id)} : {}) }
+}
+
+/** Run 11: the in-memory ad click sent with a ticked order, re-validated here. */
+function parseAdClick(raw: FormDataEntryValue | null): Record<string, string | number | null> | null {
+  if (typeof raw !== 'string' || raw.length > 2000) return null
+  try {
+    const v = JSON.parse(raw) as Record<string, unknown>
+    const id = (x: unknown) => (typeof x === 'string' && /^[A-Za-z0-9_.\-]{8,512}$/.test(x) ? x : null)
+    const click = {
+      fbclid: id(v.fbclid), gclid: id(v.gclid), gbraid: id(v.gbraid), wbraid: id(v.wbraid),
+      landingPath: typeof v.landingPath === 'string' && v.landingPath.startsWith('/') ? v.landingPath.slice(0, 300) : null,
+      capturedAt: typeof v.capturedAt === 'number' && Number.isFinite(v.capturedAt) && v.capturedAt <= Date.now() ? Math.floor(v.capturedAt) : null,
+    }
+    return click.fbclid || click.gclid || click.gbraid || click.wbraid ? click : null
+  } catch {
+    return null
+  }
 }

@@ -2,6 +2,8 @@ import 'server-only'
 import { createUntypedAdminClient } from '@/utils/supabase/admin'
 
 type OrderIdentity = {
+  /** Run 11: the order's own id, for the order-scoped tick (order_ad_consent). */
+  id?: string | null
   visitor_id: string | null
   session_id: string | null
   arrival_id: string | null
@@ -30,8 +32,17 @@ const permitsAdvertising = (r: AdvertisingChoice) =>
  */
 export async function orderAdvertisingConsent(order: OrderIdentity): Promise<{
   allowed: boolean
-  reason: 'recorded_grant' | 'missing_identity' | 'missing_choice' | 'denied_or_withdrawn' | 'unavailable'
+  reason: 'recorded_grant' | 'order_scoped_grant' | 'missing_identity' | 'missing_choice' | 'denied_or_withdrawn' | 'unavailable'
+  /** Run 11: an fbc built from the ad click the customer chose to share with this order. */
+  fbc?: string | null
 }> {
+  // Run 11: the optional checkout tick, for this order only. It stands on its
+  // own (it is not a cookie choice), but a cookie-banner refusal made AFTER the
+  // order still wins: the most recent explicit choice is respected.
+  if (order.id) {
+    const scoped = await orderScopedConsent(order)
+    if (scoped) return scoped
+  }
   if (!order.created_at || !order.visitor_id || !order.session_id || !order.arrival_id) {
     return { allowed: false, reason: 'missing_identity' }
   }
@@ -64,5 +75,33 @@ export async function orderAdvertisingConsent(order: OrderIdentity): Promise<{
       : { allowed: true, reason: 'recorded_grant' }
   } catch {
     return { allowed: false, reason: 'unavailable' }
+  }
+}
+
+/**
+ * Run 11: the per-order tick (order_ad_consent). Null when there is no tick, so
+ * the cookie-banner rule above decides exactly as before.
+ */
+async function orderScopedConsent(order: OrderIdentity): Promise<{
+  allowed: boolean
+  reason: 'order_scoped_grant' | 'denied_or_withdrawn'
+  fbc?: string | null
+} | null> {
+  try {
+    const db = createUntypedAdminClient()
+    const { data, error } = await db.from('order_ad_consent')
+      .select('granted, captured_at, click').eq('order_id', order.id).maybeSingle()
+    if (error || !data || data.granted !== true) return null
+    if (order.visitor_id) {
+      const { data: later } = await db.from('google_consent_receipts')
+        .select('captured_at').eq('visitor_id', order.visitor_id).gt('captured_at', data.captured_at)
+        .or('ad_storage.neq.granted,ad_user_data.neq.granted,ad_personalization.neq.granted').limit(1)
+      if (later?.length) return { allowed: false, reason: 'denied_or_withdrawn' }
+    }
+    const click = (data.click ?? {}) as { fbclid?: string | null; capturedAt?: number | null }
+    const fbc = click.fbclid && Number.isFinite(click.capturedAt) ? `fb.1.${click.capturedAt}.${click.fbclid}` : null
+    return { allowed: true, reason: 'order_scoped_grant', fbc }
+  } catch {
+    return null
   }
 }

@@ -27,6 +27,7 @@ export type QueueState =
 
 export type ConsentReason =
   | 'recorded_grant'
+  | 'order_scoped_grant'
   | 'missing_identity'
   | 'missing_choice'
   | 'denied_or_withdrawn'
@@ -121,6 +122,9 @@ export function classifyMetaEvent(
   }
   if (consent === 'recorded_grant') {
     return item('eligible', 'Consent recorded and within Meta’s 7-day limit.', new Date(expiresAt).toISOString())
+  }
+  if (consent === 'order_scoped_grant') {
+    return item('eligible', 'The customer ticked "Let us tell Meta about this order" at checkout. Within Meta’s 7-day limit.', new Date(expiresAt).toISOString())
   }
   // Consent not looked up: treat as not yet known rather than eligible.
   return item('consent_unavailable', 'Ad consent has not been checked.')

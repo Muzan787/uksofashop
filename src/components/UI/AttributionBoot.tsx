@@ -10,6 +10,7 @@
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { captureArrival } from '@/utils/attribution/capture';
+import { noteArrival } from '@/utils/tracking/arrivalMemory';
 import { CONSENT_GRANTED_EVENT } from '@/utils/consent';
 import { persistGoogleConsent } from '@/utils/googleConsentEvidence';
 
@@ -17,6 +18,8 @@ export default function AttributionBoot() {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Run 11: the ad click, in memory only, whatever the cookie choice.
+    noteArrival();
     captureArrival();
     persistGoogleConsent();
 

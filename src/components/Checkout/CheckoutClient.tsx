@@ -54,6 +54,8 @@ import OrderOnWhatsApp from './OrderOnWhatsApp'
 import DeliveryDateField from './DeliveryDateField'
 import CheckoutRecoveryOptIn from './CheckoutRecoveryOptIn'
 import { useOffer } from '@/components/Offer/OfferProvider'
+import { rememberedArrival } from '@/utils/tracking/arrivalMemory'
+import { ORDER_AD_CONSENT_DETAIL, ORDER_AD_CONSENT_LABEL } from '@/constants/orderAdConsent'
 import OfferEndsIn from '@/components/Offer/OfferEndsIn'
 import { formatOfferDeadline } from '@/utils/offers/deadline'
 import { emitGoogleOrder, emitGoogleEvent, googleBasket, GOOGLE_GTM_ENABLED, GOOGLE_GTM_QA_ENABLED } from '@/utils/googleMeasurement'
@@ -436,6 +438,8 @@ function DetailsStep({
   const offerWindow = useOffer()
 
   const [errors, setErrors] = useState<FieldError>({})
+  // Run 11: the optional, unticked "Let us tell Meta about this order" box.
+  const [adConsent, setAdConsent] = useState(false)
   // Whether "Choose a day" is open. Kept apart from the date itself so a
   // customer can open the calendar before they have picked anything.
   const [choosingDate, setChoosingDate] = useState(Boolean(form.preferredDeliveryDate))
@@ -700,6 +704,12 @@ function DetailsStep({
 
     const fd = new FormData()
     Object.entries(form).forEach(([k, v]) => fd.append(k, v))
+    // Sent only when ticked: the consent, and the visit's ad click held in memory.
+    if (adConsent) {
+      fd.append('adConsent', 'yes')
+      const click = rememberedArrival()
+      if (click) fd.append('adClick', JSON.stringify(click))
+    }
 
     const items = toOrderItems(cartItems)
     try {
@@ -1183,6 +1193,20 @@ function DetailsStep({
         </div>
       ) : (
         <>
+          <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-sm border border-calico-300 bg-calico-50 px-3.5 py-3">
+            <input
+              type="checkbox"
+              name="adConsentBox"
+              checked={adConsent}
+              onChange={e => setAdConsent(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-ember-500"
+            />
+            <span className="min-w-0">
+              <span className="block text-body-sm font-semibold text-ink-900">{ORDER_AD_CONSENT_LABEL}</span>
+              <span className="mt-0.5 block text-caption leading-relaxed text-ink-500">{ORDER_AD_CONSENT_DETAIL}</span>
+            </span>
+          </label>
+
           {/* Laptops press this; phones press the same submit in the pinned bar
               (form={CHECKOUT_FORM_ID}). Not greyed out before the postcode is
               checked: pressing it checks the postcode, or shows what is missing. */}

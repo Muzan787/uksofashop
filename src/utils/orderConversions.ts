@@ -263,7 +263,9 @@ export async function reportOrderConversion(
           // source remains 'chat', but the browser identifiers materially
           // improve match quality and are genuine customer-side evidence.
           fbp: order.meta_fbp,
-          fbc: order.meta_fbc,
+          // Run 11: the ad click the customer chose to share with this order
+          // (order-scoped tick), when the order has no _fbc of its own.
+          fbc: order.meta_fbc ?? advertising.fbc ?? null,
           // Captured with the request that PLACED the order, not this one.
           // Meta lists client_user_agent as required for website events, and
           // both improve match quality - but at confirmation time the only

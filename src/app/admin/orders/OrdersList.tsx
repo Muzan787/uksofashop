@@ -8,6 +8,8 @@ import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, Inbox, Search } from
 import NewWhatsAppOrder, { type PickerFabric, type PickerVariant } from './NewWhatsAppOrder'
 import LegacyHashRedirect from './LegacyHashRedirect'
 import { OrderTags, StatusBadge, WhatsAppMark, money, shortCode } from './OrderBits'
+import SignalChips from '@/components/Admin/SignalChips'
+import type { OrderSignals } from '@/utils/orderSignals'
 import { whatsAppLink } from '@/utils/phone'
 import { formatPreferredDeliveryDate } from '@/utils/delivery'
 import { dualTime } from '@/utils/adminTime'
@@ -49,6 +51,8 @@ export interface ListOrder {
 
 export interface OrdersListProps {
   orders: ListOrder[]
+  /** Run 11: per-order Meta / GA4 signal status, keyed by order id. */
+  signals?: Record<string, OrderSignals>
   /** Orders in this view (all pages), and in the whole shop. */
   total: number
   overall: number
@@ -73,7 +77,7 @@ export interface OrdersListProps {
 }
 
 export default function OrdersList({
-  orders, total, overall, status, q, searchTooBroad, page, lastPage, counts, tiles, deposits, pickers, reference, openForm, deleted, error,
+  orders, signals, total, overall, status, q, searchTooBroad, page, lastPage, counts, tiles, deposits, pickers, reference, openForm, deleted, error,
 }: OrdersListProps) {
   const href = (s: string, p = 1) => {
     const params = new URLSearchParams()
@@ -197,6 +201,7 @@ export default function OrdersList({
                     <StatusBadge status={order.status} />
                     <OrderTags order={order} />
                   </div>
+                  {signals?.[order.id] && <SignalChips signals={signals[order.id]} />}
                   <div className="mt-2 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="m-0 truncate text-base font-semibold text-ink-900">{order.customer_name}</p>
