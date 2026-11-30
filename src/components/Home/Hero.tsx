@@ -356,7 +356,7 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
               fromPrice={fromPrice}
               wasPrice={wasPrice ?? null}
               madeToOrder={Boolean(madeToOrder)}
-              className="glass-dark-panel hover-btn hover-btn-dark inline-flex max-w-full items-center gap-2 rounded-pill py-2 pl-3 pr-2.5 no-underline sm:gap-2.5 sm:py-2.5 sm:pl-4 sm:pr-3"
+              className="glass-dark-panel hover-btn hover-btn-dark inline-flex min-h-12 max-w-full items-center gap-2 rounded-pill py-2 pl-3 pr-2.5 no-underline sm:min-h-[54px] sm:gap-2.5 sm:py-2.5 sm:pl-4 sm:pr-3"
             />
           </div>
         )}
