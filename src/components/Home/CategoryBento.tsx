@@ -28,11 +28,12 @@ export interface CategoryTile {
 
 const pounds = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
 
+// Run 11: this follows the beds rail on the same ground, so it has less top padding (owner: the gap was too big).
 export default function CategoryBento({ categories }: { categories: CategoryTile[] }) {
   if (categories.length === 0) return null;
 
   return (
-    <section aria-labelledby="shop-by-shape" className="grain-light section-y relative bg-calico-100">
+    <section aria-labelledby="shop-by-shape" className="grain-light relative bg-calico-100 pb-14 pt-6 sm:pb-20 sm:pt-8">
       <div className="relative mx-auto max-w-shell px-4 sm:px-6">
         <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
           <div className="min-w-0">
@@ -48,6 +49,22 @@ export default function CategoryBento({ categories }: { categories: CategoryTile
             All sofas <ArrowRight aria-hidden="true" className="h-4 w-4 text-ember-700" />
           </Link>
         </div>
+
+        {/* Run 11: shop by budget, one tap to a filtered list (the shop pages
+            already take ?min / ?max on the listed price). */}
+        <nav aria-label="Shop by budget" className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {[
+            { href: '/shop/all?max=500', label: 'Under £500' },
+            { href: '/shop/all?min=500&max=800', label: '£500 – £800' },
+            { href: '/shop/all?min=800', label: '£800 and over' },
+            { href: '/collection/made-to-order-sofas', label: 'Made to order' },
+            { href: '/collection/imported-sofas', label: 'Ready made' },
+          ].map(chip => (
+            <Link key={chip.href} href={chip.href} className="hover-btn inline-flex min-h-11 shrink-0 items-center rounded-pill border border-calico-300 bg-white px-4 text-body-sm font-semibold text-ink-900 no-underline shadow-e1 hover:border-ember-500/50">
+              {chip.label}
+            </Link>
+          ))}
+        </nav>
 
         <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:gap-4 lg:grid-cols-3 lg:gap-5">
           {categories.map((cat, i) => (

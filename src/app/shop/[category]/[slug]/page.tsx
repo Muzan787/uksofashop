@@ -349,7 +349,9 @@ export default async function ProductPage(props: { params: Params, searchParams:
           id: p.id,
           slug: p.slug,
           size_label: p.size_label,
-          subgroup_label: p.subgroup_label
+          subgroup_label: p.subgroup_label,
+          // Run 11: each size's own listed price, for the size tiles.
+          price: Number(p.base_price),
         }));
     }
   }

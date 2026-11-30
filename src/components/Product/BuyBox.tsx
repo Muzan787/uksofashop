@@ -156,6 +156,8 @@ export default function BuyBox({
     key: sv.slug,
     label: sv.size_label,
     href: `/shop/${categorySlug}/${sv.slug}`,
+    productId: sv.id,
+    price: sv.price,
   }));
   // A product missing from its own size row is put back at the front of it,
   // selected - see sizeFromTitle.
@@ -298,23 +300,26 @@ export default function BuyBox({
 
       {/* ── Size ────────────────────────────────────────────────────────── */}
       <div>
-        <p className="eyebrow mb-3 text-ink-500">Size / configuration</p>
+        <div className="mb-2.5 flex items-center justify-between gap-3">
+          <p className="eyebrow m-0 text-ink-500">
+            Size — <span className="font-semibold normal-case tracking-normal text-ink-900">{currentSizeLabel ?? sizeFromTitle(product.title)}</span>
+          </p>
+          <button
+            type="button"
+            onClick={onCustomSize}
+            className="hover-link inline-flex min-h-11 items-center gap-1.5 text-caption font-semibold text-ember-700"
+          >
+            <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+            Custom size
+          </button>
+        </div>
         <PillGroup
           layoutId="pdp-size"
           label="Size and configuration"
           items={sizePills}
           selectedKey={product.slug}
           onItemClick={pill => onPickOption?.('size', pill.label)}
-        >
-          <button
-            type="button"
-            onClick={onCustomSize}
-            className="hover-btn inline-flex min-h-11 items-center gap-2 rounded-pill border border-dashed border-ember-700 px-5 py-2.5 text-body-sm font-semibold text-ember-700 transition-colors duration-swift ease-out-expo"
-          >
-            <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-            Custom size
-          </button>
-        </PillGroup>
+        />
 
         {configurationHelp && (
           <p className="m-0 mt-3 max-w-[56ch] text-body-sm leading-relaxed text-ink-500">

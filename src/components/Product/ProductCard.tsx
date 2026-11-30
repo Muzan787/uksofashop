@@ -130,7 +130,9 @@ export default function ProductCard({
   return (
     <article
       ref={article}
-      className="group relative hover-card"
+      // Run 11: the one card language across the shop (Heartwell / Loaf): a
+      // rounded white card, the photograph on a calico band, the words below.
+      className="group relative hover-card flex h-full flex-col overflow-hidden rounded-lg border border-calico-300 bg-white shadow-e1 transition-[border-color,box-shadow] duration-base ease-out-expo hover:border-ember-500/40 hover:shadow-e2"
       data-cursor="view"
       data-journey-product={id}
       data-journey-surface={/similar|related/.test(listId) ? 'related' : listId.includes('recent') ? 'recent' : 'collection'}
@@ -138,7 +140,7 @@ export default function ProductCard({
     >
       <div
         data-card-media
-        className="relative aspect-square w-full overflow-hidden rounded-md bg-calico-200"
+        className="relative aspect-square w-full overflow-hidden bg-calico-100"
         style={productTransitionName(id, transition)}
       >
         {image ? (
@@ -212,7 +214,7 @@ export default function ProductCard({
         )}
       </div>
 
-      <div className="mt-3">
+      <div className="flex flex-1 flex-col border-t border-calico-200 p-3">
         <h3 className="m-0 font-body text-body font-semibold leading-snug text-ink-900">
           {/* The stretched link. Covers the card without swallowing the
               swatch buttons, which sit above it.
@@ -273,9 +275,9 @@ export default function ProductCard({
         </div>
 
         {showOffer && (
-          <p className="m-0 mt-1 text-caption font-semibold text-sage-700">
-            {offerName} −£{offer.toFixed(0)}
-          </p>
+          <span className="mt-1.5 inline-flex w-fit items-center rounded-pill bg-ember-500 px-2.5 py-0.5 text-caption font-bold text-ink-900">
+            £{offer.toFixed(0)} off, {offerName.replace(' offer', '')}
+          </span>
         )}
 
         {shown.length > 1 && (

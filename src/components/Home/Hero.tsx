@@ -10,6 +10,7 @@ import { blurDataURL, darkened, trimmed } from '@/utils/cloudinary';
 import ChristmasTree from '@/components/Season/ChristmasTree';
 import HeroPriceChip from './HeroPriceChip';
 import HeroFacts from './HeroFacts';
+import HeroShapes, { type HeroShape } from './HeroShapes';
 import HomeSnow from '@/components/Season/HomeSnow';
 
 interface Props {
@@ -31,6 +32,8 @@ interface Props {
   sofaCount: number;
   /** The pictured sofa is in the Made-To-Order collection (flat £50 offer). */
   madeToOrder?: boolean;
+  /** Run 11: round shape thumbnails at the foot of the hero. */
+  shapes?: HeroShape[];
 }
 
 /**
@@ -89,7 +92,7 @@ interface Props {
  * shadow under it. Both are finished designs. The hero never waits on artwork.
  */
 
-export default function Hero({ image, productTitle, productHref, fromPrice, wasPrice, sofaCount, madeToOrder }: Props) {
+export default function Hero({ image, productTitle, productHref, fromPrice, wasPrice, sofaCount, madeToOrder, shapes = [] }: Props) {
   const cutout = hasArt(HOME_ART.heroSofa) ? HOME_ART.heroSofa : null;
   const room = hasArt(HOME_ART.heroRoom) ? HOME_ART.heroRoom : null;
 
@@ -362,6 +365,8 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
         )}
         {/* Run 11: the three facts under the hero (owner rule 19). */}
         <HeroFacts />
+        {/* Run 11: one tap into every shape, from the first screen. */}
+        <HeroShapes shapes={shapes} />
         </div>
       </div>
 

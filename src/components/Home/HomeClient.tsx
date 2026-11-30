@@ -4,6 +4,7 @@ import Hero from './Hero';
 import TrustMarquee from './TrustMarquee';
 import ProductRail from './ProductRail';
 import BestSellers from './BestSellers';
+import HomeRecentlyViewed from './HomeRecentlyViewed';
 import CategoryBento, { type CategoryTile } from './CategoryBento';
 import BuildYourOwn, { type BuildTeaser } from './BuildYourOwn';
 import StatsBand from './StatsBand';
@@ -169,6 +170,10 @@ export default function HomeClient({ categories, products, heroProduct, collecti
         wasPrice={leadPrice?.wasPrice ?? null}
         sofaCount={sofaCount}
         madeToOrder={heroMadeToOrder && lead === heroProduct}
+        shapes={[
+          ...categories.map(c => ({ name: c.name, slug: c.slug, image_url: c.image_url })),
+          ...(beds[0] ? [{ name: 'Beds', slug: 'beds', image_url: beds[0].product_variants?.[0]?.image_url ?? null }] : []),
+        ]}
       />
 
       <TrustMarquee />
@@ -178,6 +183,9 @@ export default function HomeClient({ categories, products, heroProduct, collecti
 
       {/* Run 11: the real best sellers, ranked by orders (constants/homePicks.ts). */}
       <BestSellers items={products.map(toCard)} />
+
+      {/* Run 11: returning visitors pick up where they left off. */}
+      <HomeRecentlyViewed />
 
       <BuildYourOwn teaser={buildTeaser} />
 
@@ -203,6 +211,9 @@ export default function HomeClient({ categories, products, heroProduct, collecti
       {/* Made for Christmas: three real made-to-order sofas, in season only. */}
       <ChristmasShowcase items={seasonItems} />
 
+      {/* Run 11: proof mid-page, where people decide, not only at the end. */}
+      <ReviewTicker reviews={reviews} />
+
       <StatsBand
         sofaCount={sofaCount}
         categoryCount={categories.length}
@@ -221,7 +232,6 @@ export default function HomeClient({ categories, products, heroProduct, collecti
 
       <QuoteStrip image={QUOTE_IMAGE} />
 
-      <ReviewTicker reviews={reviews} />
 
       <ClosingCta fallbackImage={CLOSING_FALLBACK} />
     </>

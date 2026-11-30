@@ -92,6 +92,8 @@ export interface SizeVariant {
   slug: string
   size_label: string
   subgroup_label?: string | null
+  /** Run 11: the size's listed price (its own product), shown on its tile. */
+  price?: number
 }
 
 /** One slide in the main slider: a photograph, or a clip behind its poster. */
