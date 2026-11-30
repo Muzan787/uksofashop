@@ -28,6 +28,8 @@ interface Props {
    * drops the transition entirely.
    */
   transition?: boolean;
+  /** Run 12: less air above when it follows another product section. */
+  tight?: boolean;
 }
 
 /**
@@ -45,13 +47,13 @@ interface Props {
  * blank strip, which is what a row backed by browser storage would otherwise
  * do on a first visit.
  */
-export default function ProductRow({ title, eyebrow, emphasise, items, transition = true }: Props) {
+export default function ProductRow({ title, eyebrow, emphasise, items, transition = true, tight = false }: Props) {
   if (!items.length) return null;
 
   return (
     <section
       aria-labelledby={headingId(title)}
-      className="grain-light section-y relative bg-calico-100"
+      className={`grain-light relative bg-calico-100 ${tight ? 'pb-14 pt-10 lg:pb-20 lg:pt-14' : 'section-y'}`}
       style={{ ['--fade-from' as string]: 'var(--color-calico-100)' }}
     >
       <div className="relative mx-auto max-w-shell px-4 sm:px-6">

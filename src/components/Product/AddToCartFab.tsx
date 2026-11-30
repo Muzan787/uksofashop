@@ -55,7 +55,7 @@ export default function AddToCartFab({ price, added, onAdd, title, offerAmount =
           className={`flex h-11 items-center gap-1.5 rounded-pill px-3.5 font-data text-eyebrow font-bold uppercase tracking-[0.06em] transition-[background-color,box-shadow] duration-base ease-out-expo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 ${
             added
               ? 'bg-sage-700 text-calico-50'
-              : 'hover-btn btn-ember sheen bg-ember-500 text-ink-900 shadow-ember'
+              : 'hover-btn btn-ember sheen metal metal-thin bg-ember-500 text-ink-900 shadow-ember'
           }`}
         >
           {added ? (
@@ -117,7 +117,7 @@ export default function AddToCartFab({ price, added, onAdd, title, offerAmount =
               disabled={added}
               aria-live="polite"
               className={`flex h-12 shrink-0 items-center justify-center gap-2 rounded-pill px-5 font-data text-caption font-bold uppercase tracking-[0.08em] transition-[background-color,box-shadow] duration-base ease-out-expo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-900 ${
-                added ? 'bg-sage-700 text-calico-50' : 'hover-btn btn-ember sheen bg-ember-500 text-ink-900 shadow-ember'
+                added ? 'bg-sage-700 text-calico-50' : 'hover-btn btn-ember sheen metal metal-thin bg-ember-500 text-ink-900 shadow-ember'
               }`}
             >
               {added

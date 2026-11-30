@@ -1222,6 +1222,10 @@ html.entrance .brand-entrance__rule {
   z-index: 2;
 }
 @media (hover: hover) { .metal:hover::before { animation-duration: 1.8s; } }
+/* The buying buttons (Add to basket, Checkout, Place order): the same brass,
+   a hairline and slower, so it is felt rather than seen. */
+.metal-thin::before { padding: 1px; opacity: 0.8; animation-duration: 10s; }
+@media (hover: hover) { .metal-thin:hover::before { animation-duration: 3s; } }
 @keyframes metal-spin { to { --metal-a: 360deg; } }
 @media (prefers-reduced-motion: reduce) { .metal::before { animation: none; } }
 

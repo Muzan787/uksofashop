@@ -137,7 +137,7 @@ export default function CartStep({ onNext, discount = 0, lineDiscounts = null, s
       <button
         type="button"
         onClick={() => {trackJourney('cart_continue',{surface:'checkout',step:'delivery'});onNext()}}
-        className="hover-btn btn-ember sheen shadow-ember mt-6 hidden h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 font-data text-eyebrow font-bold uppercase tracking-[0.1em] text-ink-900 shadow-ember lg:flex"
+        className="hover-btn btn-ember sheen metal metal-thin shadow-ember mt-6 hidden h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 font-data text-eyebrow font-bold uppercase tracking-[0.1em] text-ink-900 shadow-ember lg:flex"
       >
         Continue to delivery
         <ArrowRight aria-hidden="true" className="h-4 w-4" />

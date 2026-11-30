@@ -291,8 +291,11 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
           {/* Christmas tree (14 Nov to 25 Dec, 640px and up): at the far right of
               the stage and BEHIND the sofa, because it comes first and Parallax
               comes after. Decoration only; see Season/ChristmasTree.tsx. */}
-          <ChristmasTree variant="stage" className="bottom-[4%] right-[1%] z-0 h-[84%] w-auto lg:right-[calc(-1*clamp(0px,(100vw_-_var(--container-shell))/2,200px))]" />
-          <Parallax speed={0.1} className="absolute inset-0">
+          <ChristmasTree variant="stage" className="bottom-[4%] right-[1%] z-0 h-[84%] w-auto lg:right-[-2%] lg:h-[80%]" />
+          {/* Run 12 (owner: the tree was hidden behind the sofa). On a laptop the
+              sofa keeps the left 83% of the stage and the tree stands clear in
+              the rest, still behind the sofa's arm. */}
+          <Parallax speed={0.1} className="absolute inset-0 lg:right-[17%]">
             {/* The pool of light it stands in. Wider than the sofa and centred
                 low, so the brightest part of it is under the seat rather than
                 behind the backrest. */}

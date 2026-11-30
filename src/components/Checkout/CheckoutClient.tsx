@@ -1175,7 +1175,7 @@ function DetailsStep({
             onClick={deliveryQuoteCta.onClick}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover-btn btn-ember sheen shadow-ember mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 px-5 text-center font-data text-eyebrow font-bold uppercase tracking-[0.08em] text-ink-900 no-underline"
+            className="hover-btn btn-ember sheen metal metal-thin shadow-ember mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 px-5 text-center font-data text-eyebrow font-bold uppercase tracking-[0.08em] text-ink-900 no-underline"
           >
             <MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
             Get a Delivery Quote on WhatsApp
@@ -1195,7 +1195,7 @@ function DetailsStep({
             className={`hidden h-14 w-full items-center justify-center gap-3 rounded-pill border-0 font-data text-eyebrow font-bold uppercase tracking-[0.1em] transition-[background-color,box-shadow] duration-swift ease-out-expo lg:flex ${
               pending || checkingDelivery
                 ? 'cursor-wait bg-ink-500 text-calico-50'
-                : 'hover-btn btn-ember sheen shadow-ember cursor-pointer bg-ember-500 text-ink-900'
+                : 'hover-btn btn-ember sheen metal metal-thin shadow-ember cursor-pointer bg-ember-500 text-ink-900'
             }`}
           >
             {pending

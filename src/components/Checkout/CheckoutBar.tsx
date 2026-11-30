@@ -113,4 +113,4 @@ export default function CheckoutBar({ total, listTotal, itemCount, quoteRequired
 
 /** The ember pill used as the bar's main action. */
 export const BAR_ACTION =
-  'hover-btn btn-ember sheen shadow-ember flex h-12 items-center justify-center gap-2 rounded-pill bg-ember-500 px-5 font-data text-caption font-bold uppercase tracking-[0.08em] text-ink-900 disabled:cursor-wait disabled:bg-ink-500 disabled:text-calico-50';
+  'hover-btn btn-ember sheen metal metal-thin shadow-ember flex h-12 items-center justify-center gap-2 rounded-pill bg-ember-500 px-5 font-data text-caption font-bold uppercase tracking-[0.08em] text-ink-900 disabled:cursor-wait disabled:bg-ink-500 disabled:text-calico-50';

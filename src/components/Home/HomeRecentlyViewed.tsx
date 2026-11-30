@@ -21,6 +21,7 @@ export default function HomeRecentlyViewed() {
       emphasise="left off."
       items={trail.slice(0, trail.length >= 8 ? 8 : trail.length >= 4 ? 4 : trail.length).map(p => ({ id: p.id, title: p.title, href: p.href, image: p.image, price: p.price }))}
       transition={false}
+      tight
     />
   );
 }

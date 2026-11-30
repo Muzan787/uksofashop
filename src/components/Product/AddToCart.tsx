@@ -52,7 +52,7 @@ export default function AddToCart({
         className={`relative flex h-14 flex-1 items-center justify-center overflow-hidden rounded-pill font-data text-eyebrow font-bold uppercase tracking-[0.1em] transition-[background-color,box-shadow] duration-base ease-out-expo ${
           added
             ? 'bg-sage-700 text-calico-50'
-            : 'hover-btn btn-ember sheen bg-ember-500 text-ink-900 shadow-ember'
+            : 'hover-btn btn-ember sheen metal metal-thin bg-ember-500 text-ink-900 shadow-ember'
         }`}
       >
         {/* Both labels are absolutely placed so they overlap for the length of
