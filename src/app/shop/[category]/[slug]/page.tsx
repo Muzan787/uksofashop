@@ -1,4 +1,5 @@
 // src/app/shop/[category]/[slug]/page.tsx
+import { shownWasPrice } from '@/utils/pricing'
 import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { canonicalProductPath, type CategoryRef } from '@/utils/productUrl';
@@ -445,7 +446,7 @@ export default async function ProductPage(props: { params: Params, searchParams:
   // Google reads a ListPrice above the offer price as a genuine reduction and
   // can show the saving in the Shopping result; a page that strikes a price
   // through visually and says nothing in its markup gets none of that.
-  const listPrice = product.was_price ? Number(product.was_price) : null
+  const listPrice = shownWasPrice(product.was_price) // Run 11: no unsubstantiated ListPrice in structured data
 
   const galleryImages = [
     ...safeVariants.map(v => v.image_url).filter(Boolean),

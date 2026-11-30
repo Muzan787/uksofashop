@@ -14,6 +14,29 @@
 // that have to come out the same on a card, on the product page and in the
 // Google feed, or the shop is making different claims in different places.
 
+/**
+ * Run 11: no "was" price is struck through, turned into a percentage, put in
+ * the feed's sale_price or the structured data, or quoted by the assistant,
+ * until the shop holds evidence that it is a price the sofa was genuinely sold
+ * at (CMA / DMCC Act unfair-pricing rules). The handover reported the only
+ * stored was-prices (Verona family set £899, Roma recliners) as unsupported,
+ * and the 15 and 27 Nov price rises make older figures unsafe as references.
+ *
+ * The column and the Admin field are untouched: when the owner has evidence,
+ * set this to true (or narrow it to named products) and the existing displays
+ * come back. The voucher saving (CHRISTMAS / NEWYEAR, £50) is separate: it is
+ * shown as the listed price struck beside the price actually paid, which is
+ * the real current price and the real discount.
+ */
+export const WAS_PRICES_SUBSTANTIATED = false
+
+/** The stored was-price if it may be shown, otherwise null. */
+export function shownWasPrice(value: number | string | null | undefined): number | null {
+  if (!WAS_PRICES_SUBSTANTIATED) return null
+  const n = Number(value ?? 0)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
 /** A price, and what it used to be. */
 interface Sale {
   /** What it costs now, variant adjustment included. */
@@ -36,6 +59,12 @@ interface Sale {
  * ending in 99 land just above the round figure rather than just below it.
  */
 export function percentOff(price: number, wasPrice: number): number {
+  if (!WAS_PRICES_SUBSTANTIATED) return 0
+  return percentOffRaw(price, wasPrice)
+}
+
+/** The arithmetic alone, for the Admin price editor's preview. Not for shoppers. */
+export function percentOffRaw(price: number, wasPrice: number): number {
   if (!(wasPrice > price) || !(wasPrice > 0)) return 0
   return Math.floor(((wasPrice - price) / wasPrice) * 100)
 }
@@ -64,7 +93,7 @@ export function sale(
   const base = Number(basePrice ?? 0)
   const price = (Number.isFinite(base) ? base : 0) + bump
 
-  const was = Number(wasPrice ?? 0)
+  const was = shownWasPrice(wasPrice) ?? 0
   const wasTotal = Number.isFinite(was) && was > 0 ? was + bump : 0
 
   const pct = percentOff(price, wasTotal)

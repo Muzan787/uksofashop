@@ -9,6 +9,7 @@
 // first load to make them. As server actions they cost a fetch each, and the
 // library stays on the server. See src/utils/navigation.ts for the full note.
 
+import { shownWasPrice } from '@/utils/pricing'
 import { createClient } from '@/utils/supabase/server'
 import { canonicalProductPath } from '@/utils/productUrl'
 
@@ -125,7 +126,7 @@ export async function searchProducts(rawTerm: string): Promise<SearchHit[]> {
       title: p.title as string,
       slug: p.slug as string,
       base_price: Number(p.base_price),
-      was_price: p.was_price === null || p.was_price === undefined ? null : Number(p.was_price),
+      was_price: shownWasPrice(p.was_price), // Run 11: null unless substantiated (utils/pricing)
       image: variants?.[0]?.image_url ?? null,
       href: canonicalProductPath({
         slug: p.slug as string,

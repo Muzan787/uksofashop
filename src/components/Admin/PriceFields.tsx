@@ -15,7 +15,7 @@
 
 import { AlertTriangle, Tag } from 'lucide-react'
 import { useState } from 'react'
-import { percentOff, pounds } from '@/utils/pricing'
+import { percentOffRaw as percentOff, pounds } from '@/utils/pricing'
 
 interface Props {
   /** products.base_price. Blank on a new product. */

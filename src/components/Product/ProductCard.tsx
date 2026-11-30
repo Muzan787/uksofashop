@@ -9,6 +9,9 @@ import { Star } from 'lucide-react';
 import { productTransitionName } from '@/components/Motion/productTransition';
 import { blurDataURL } from '@/utils/cloudinary';
 import { percentOff } from '@/utils/pricing';
+import { useCardOffer } from '@/components/Offer/CardOffer';
+import { useSeasonPhase } from '@/components/Season/useSeasonPhase';
+import { seasonOfferName } from '@/utils/seasonal';
 
 interface CardSwatch {
   id: string;
@@ -117,7 +120,12 @@ export default function ProductCard({
   // only has to plumb the one extra number through its query — and so a card
   // can never print a different figure from the product page it leads to.
   const cut = wasPrice ? percentOff(price, wasPrice) : 0;
-  const onSale = cut >= 1;
+  // Run 11: the visitor's open offer on this product (0 = none). "from"
+  // prices (beds) are left alone: the offer depends on the size chosen.
+  const offer = useCardOffer(id, price);
+  const showOffer = offer > 0 && !priceFrom;
+  const offerName = seasonOfferName(useSeasonPhase()) ?? 'Online offer';
+  const onSale = cut >= 1 && !showOffer;
 
   return (
     <article
@@ -231,8 +239,14 @@ export default function ProductCard({
           <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
             <span className="font-data text-[17px] font-semibold tabular-nums text-ink-900">
               {priceFrom && <span className="mr-1 font-body text-caption font-normal text-ink-500">from</span>}
-              £{Math.round(price).toLocaleString('en-GB')}
+              £{Math.round(showOffer ? price - offer : price).toLocaleString('en-GB')}
             </span>
+            {showOffer && (
+              <s className="font-data text-caption tabular-nums text-ink-500">
+                <span className="sr-only">Listed price </span>
+                £{Math.round(price).toLocaleString('en-GB')}
+              </s>
+            )}
             {onSale && wasPrice && (
               // <s>, not a line-through class: "no longer accurate" is what is
               // being said, and a strikethrough drawn only in CSS says nothing
@@ -257,6 +271,12 @@ export default function ProductCard({
             </span>
           )}
         </div>
+
+        {showOffer && (
+          <p className="m-0 mt-1 text-caption font-semibold text-sage-700">
+            {offerName} −£{offer.toFixed(0)}
+          </p>
+        )}
 
         {shown.length > 1 && (
           <div

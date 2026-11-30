@@ -1,6 +1,7 @@
 'use client';
 // src/components/Layout/SearchOverlay.tsx
 
+import { shownWasPrice } from '@/utils/pricing'
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -325,10 +326,10 @@ export default function SearchOverlay({ open, onClose, categories, triggerRef }:
                         <span className="font-data text-data tabular-nums text-ember-300">
                           {money(hit.base_price)}
                         </span>
-                        {hit.was_price && hit.was_price > hit.base_price && (
+                        {shownWasPrice(hit.was_price) !== null && hit.was_price! > hit.base_price && (
                           <s className="font-data text-caption tabular-nums text-calico-300">
                             <span className="sr-only">Was </span>
-                            {money(hit.was_price)}
+                            {money(hit.was_price!)}
                           </s>
                         )}
                       </span>

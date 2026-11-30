@@ -12,6 +12,8 @@
 // state, and the hook is what lets the server render an empty trail and the
 // browser fill it in without a hydration mismatch or a cascading render.
 
+import { WAS_PRICES_SUBSTANTIATED } from '@/utils/pricing';
+
 interface RecentProduct {
   id: string;
   title: string;
@@ -79,7 +81,7 @@ function parse(raw: string | null): RecentProduct[] {
       .map(p => ({
         ...p,
         wasPrice:
-          typeof p.wasPrice === 'number' && Number.isFinite(p.wasPrice) && p.wasPrice > p.price
+          WAS_PRICES_SUBSTANTIATED && typeof p.wasPrice === 'number' && Number.isFinite(p.wasPrice) && p.wasPrice > p.price
             ? p.wasPrice
             : null,
       }))

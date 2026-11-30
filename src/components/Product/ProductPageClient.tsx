@@ -619,6 +619,7 @@ export default function ProductPageClient({
                 selectedMaterial={selMat}
                 onSelectMaterial={mat => { handleMaterial(mat); setFabric(null); }}
                 offerTier={offerTier}
+                offerAmount={offerWindow.active ? offerAmount : 0}
                 added={added}
                 onAdd={() => handleAdd('primary')}
                 inWishlist={inWishlist}
@@ -692,7 +693,14 @@ export default function ProductPageClient({
 
       {/* Bottom left, opposite the WhatsApp pill, for the whole page. The
           same handler as the buy box's button. */}
-      <AddToCartFab price={price} added={added} onAdd={() => handleAdd('sticky')} />
+      <AddToCartFab
+        price={price}
+        added={added}
+        onAdd={() => handleAdd('sticky')}
+        title={product.title}
+        offerAmount={offerWindow.active ? offerAmount : 0}
+        whatsapp={agentCta}
+      />
 
       {justAdded !== null && (
         <AddedToCartDialog

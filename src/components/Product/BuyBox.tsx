@@ -12,6 +12,8 @@ import PillGroup, { type Pill } from './PillGroup';
 import Stars from './Stars';
 import OfferStrip from '@/components/Offer/OfferStrip';
 import type { OfferTier } from '@/types/offers';
+import { useSeasonPhase } from '@/components/Season/useSeasonPhase';
+import { seasonOfferName } from '@/utils/seasonal';
 import type { Product, SizeVariant } from './types';
 
 interface Props {
@@ -46,6 +48,8 @@ interface Props {
 
   /** This product's paid-offer tier. The strip draws nothing without an entitlement. */
   offerTier?: OfferTier | null;
+  /** Run 11: what the visitor's open offer takes off this sofa (0 = no open window or not eligible). */
+  offerAmount?: number;
 
   added: boolean;
   onAdd: () => void;
@@ -132,9 +136,13 @@ export default function BuyBox({
   subgroups, subgroupTitle, currentSubgroup, hrefForSubgroup,
   sizes, onCustomSize, onPickOption,
   materials, selectedMaterial, onSelectMaterial,
-  offerTier = null,
+  offerTier = null, offerAmount = 0,
   added, onAdd, inWishlist, wishlistBusy, onWishlist,
 }: Props) {
+  // Run 11: the visitor's open offer on this sofa (0 = none). The price row
+  // shows what they pay, today's listed price struck beside it, and the saving.
+  const offerName = seasonOfferName(useSeasonPhase()) ?? 'Online offer'
+  const withOffer = offerAmount > 0 && offerAmount < price
   // A style with no product behind it is dropped rather than rendered as a
   // pill that goes nowhere.
   const stylePills: Pill[] = subgroups.flatMap(sub => {
@@ -205,9 +213,19 @@ export default function BuyBox({
               being separated from the new one at 375px. */}
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-display text-[34px] font-semibold leading-none tabular-nums text-ink-900">
-              £{price.toFixed(0)}
+              £{(withOffer ? price - offerAmount : price).toFixed(0)}
             </span>
-            {onSale && wasPrice && (
+            {withOffer && (
+              <>
+                <s className="font-data text-body tabular-nums text-ink-500">
+                  <span className="sr-only">Listed price </span>£{price.toFixed(0)}
+                </s>
+                <span className="inline-flex items-center rounded-pill border border-sage-300 bg-sage-50 px-3 py-1 text-caption font-semibold text-sage-800">
+                  {offerName} −£{offerAmount.toFixed(0)}
+                </span>
+              </>
+            )}
+            {!withOffer && onSale && wasPrice && (
               // <s> rather than a line-through class: a strikethrough drawn in
               // CSS alone says nothing to a screen reader, and "Was" does.
               <s className="font-data text-body tabular-nums text-ink-500">
@@ -215,7 +233,7 @@ export default function BuyBox({
                 {pounds(wasPrice)}
               </s>
             )}
-            {onSale && (
+            {!withOffer && onSale && (
               // The tint, border and radius of the offer strip below, so the
               // two read as the same family — but text-only, because that one
               // already owns the tag icon.
@@ -230,7 +248,7 @@ export default function BuyBox({
           </span>
         </div>
 
-        {onSale && saving > 0 && (
+        {!withOffer && onSale && saving > 0 && (
           <p className="m-0 mt-3 text-body-sm font-semibold text-ink-700">
             You save {pounds(saving)} on this configuration.
           </p>
@@ -238,11 +256,11 @@ export default function BuyBox({
 
         {/* Only where the product's own origin is 'uk'. Anything else renders
             nothing rather than making a claim we cannot evidence. */}
+        {/* Run 11 (owner rule 27): one plain line, not a badge. */}
         {product.origin === 'uk' && (
-          <span className="mt-3 inline-flex items-center gap-2 rounded-sm border border-[var(--pdp-accent-line)] bg-[var(--pdp-accent-tint)] px-3 py-1">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-pill bg-[var(--pdp-accent)]" />
-            <span className="eyebrow text-[var(--pdp-accent-text)]">Made in the UK</span>
-          </span>
+          <p className="m-0 mt-3 text-body-sm text-ink-700">
+            {product.custom_made ? 'Made to order in the UK, in your choice of fabric.' : 'Made in the UK.'}
+          </p>
         )}
 
         {/* The paid-traffic offer, as a line rather than a dialog. Only a

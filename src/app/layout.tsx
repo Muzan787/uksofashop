@@ -23,6 +23,8 @@ import { CONSENT_DEFAULT_SNIPPET } from '@/utils/consentMode';
 import { ANALYTICS_REDACTION_SNIPPET } from '@/utils/redactUrl';
 import { PALETTE } from '@/constants/palette';
 import { OfferProvider } from '@/components/Offer/OfferProvider';
+import { OfferEligibilityProvider } from '@/components/Offer/CardOffer';
+import { getOfferEligibility } from '@/utils/offers/eligibilityServer';
 import OfferBoot from '@/components/Offer/OfferBoot';
 import VersionGuard from '@/components/Layout/VersionGuard';
 import OfferPrompt from '@/components/Offer/OfferPrompt';
@@ -180,6 +182,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The figures checkout charges (Admin -> Settings), so every page shows
   // what the database will charge. See src/utils/shopSettings.ts.
   const shopSettings = await getShopSettings();
+  const offerEligibility = await getOfferEligibility();
 
   // The assistant only exists when there is a key to answer with. Decided
   // here, on the server, so a deploy without the key simply has no "Ask us"
@@ -232,6 +235,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ShopSettingsProvider value={shopSettings}>
         <CartProvider>
           <OfferProvider>
+          <OfferEligibilityProvider value={offerEligibility}>
           {/* ── Toasts ─────────────────────────────────────────────────────
               On the tokens: Ink 900 with Calico 50 copy and an ember rule down
               the leading edge, sage where something succeeded and rust where it
@@ -282,6 +286,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
           <CookieConsent />
           
+          </OfferEligibilityProvider>
           </OfferProvider>
         </CartProvider>
         </ShopSettingsProvider>

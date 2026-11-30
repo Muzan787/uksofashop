@@ -102,19 +102,15 @@ export default function OfferStrip({ tier, price, className = '' }: Props) {
         <Tag aria-hidden="true" className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
+        {/* Run 11 (owner rule 27): two lines at most. The price row above now
+            shows the price paid with today's listed price struck beside it, so
+            this says only the code and the real deadline. Details open on tap. */}
         <span className="block text-body-sm font-semibold leading-snug text-ink-900">
-          £{amount} off this {madeToOrder ? 'made-to-order sofa' : 'sofa'} with <code className="font-data font-extrabold tracking-[0.08em]">{code}</code>
+          £{amount} off with code <code className="font-data font-extrabold tracking-[0.08em]">{code}</code>
+          <span className="sr-only">{madeToOrder ? ', on each made-to-order sofa' : ', on this sofa'}</span>
+          {price !== undefined && <span className="sr-only">. You pay {money(price - amount)}, listed price {money(price)}.</span>}
         </span>
-        {/* The price actually payable. Nothing is estimated: it is the price on
-            screen minus the same amount checkout takes off, so the two can
-            never disagree and the saving is no surprise at the end. */}
-        {price !== undefined && (
-          <span className="mt-0.5 block text-caption font-semibold text-ink-900">
-            You pay <span className="tabular-nums">{money(price - amount)}</span> with the offer
-            <span className="font-normal text-ink-500"> (listed price <span className="tabular-nums">{money(price)}</span>)</span>
-          </span>
-        )}
-        <span className="mt-0.5 block text-caption text-ink-500">
+        <span className="mt-0.5 block truncate text-caption text-ink-500">
           {clock ? (
             <>
               Ends in{' '}
