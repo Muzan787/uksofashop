@@ -9,14 +9,12 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 import { AlertCircle, CheckCircle } from 'lucide-react'
 import Field, { SubmitButton } from '@/components/UI/Field'
 import { submitJobApplication } from '@/app/actions/careers'
+import { JOB } from '@/constants/careers'
 import {
-  BACKUP_POWER,
-  DEVICES,
   ENGLISH_LEVELS,
+  GENDERS,
   HONEYPOT_FIELD,
-  INTERNET_TYPES,
   LIMITS,
-  SHIFTS,
   WRITING_TEST_MESSAGE,
   addDays,
   londonToday,
@@ -28,24 +26,20 @@ import {
 
 const EMPTY: ApplicationInput = {
   fullName: '',
+  gender: '',
   whatsapp: '',
   city: '',
   education: '',
   englishLevel: '',
   experience: '',
-  shifts: [],
-  device: '',
-  internetType: '',
-  backupPower: '',
   writingTest: '',
-  expectedSalary: '',
   startDate: '',
 }
 
 /** Page order, so the first mistake focused is the highest one on screen. */
 const ORDER: ApplicationField[] = [
-  'fullName', 'whatsapp', 'city', 'education', 'englishLevel', 'experience', 'shifts',
-  'device', 'internetType', 'backupPower', 'writingTest', 'expectedSalary', 'startDate',
+  'fullName', 'gender', 'whatsapp', 'city', 'education', 'englishLevel', 'experience',
+  'writingTest', 'startDate',
 ]
 
 const noSubscribe = () => () => {}
@@ -67,12 +61,6 @@ export default function ApplicationForm() {
   function set<K extends ApplicationField>(field: K, value: ApplicationInput[K]) {
     setValues(v => ({ ...v, [field]: value }))
     if (errors[field]) setErrors(e => ({ ...e, [field]: undefined }))
-  }
-
-  function toggleShift(shift: string) {
-    set('shifts', values.shifts.includes(shift)
-      ? values.shifts.filter(s => s !== shift)
-      : [...values.shifts, shift])
   }
 
   function focusFirst(found: FieldErrors) {
@@ -165,6 +153,9 @@ export default function ApplicationForm() {
         <Field label="Full name" name="fullName" required autoComplete="name"
           value={values.fullName} onChange={v => set('fullName', v)} error={errors.fullName}
           maxLength={LIMITS.fullName.max} />
+        <Choices legend="Gender" hint={JOB.openings} name="gender" type="radio" options={GENDERS}
+          selected={[values.gender]} onPick={v => set('gender', v)} error={errors.gender}
+          columns="grid-cols-2" />
         <Field label="WhatsApp number" name="whatsapp" type="tel" required autoComplete="tel" inputMode="tel"
           hint="With country code, e.g. +92 300 1234567"
           value={values.whatsapp} onChange={v => set('whatsapp', v)} error={errors.whatsapp} maxLength={24} />
@@ -186,27 +177,6 @@ export default function ApplicationForm() {
           maxLength={LIMITS.experience.max} />
       </Group>
 
-      <Group title="Availability and setup">
-        <Choices legend="Shifts available" hint="Pick every one you can work. All times are UK time."
-          name="shifts" type="checkbox" options={SHIFTS}
-          selected={values.shifts} onPick={toggleShift} error={errors.shifts} columns="grid-cols-2 sm:grid-cols-4" />
-
-        <div className="flex flex-col gap-5 rounded-md border border-calico-300 bg-calico-100 p-4">
-          <p className="m-0 text-body-sm font-semibold text-ink-900">
-            Device and internet setup<span aria-hidden="true"> *</span>
-          </p>
-          <Choices legend="Device you will work on" name="device" type="radio" options={DEVICES}
-            selected={[values.device]} onPick={v => set('device', v)} error={errors.device}
-            columns="grid-cols-3" small />
-          <Choices legend="Internet type" name="internetType" type="radio" options={INTERNET_TYPES}
-            selected={[values.internetType]} onPick={v => set('internetType', v)} error={errors.internetType}
-            columns="grid-cols-2 sm:grid-cols-4" small />
-          <Choices legend="Do you have a UPS or backup power?" name="backupPower" type="radio" options={BACKUP_POWER}
-            selected={[values.backupPower]} onPick={v => set('backupPower', v)} error={errors.backupPower}
-            columns="grid-cols-2" small />
-        </div>
-      </Group>
-
       <Group title="Writing test">
         <p className="m-0 text-body-sm leading-relaxed text-ink-700">
           A customer sends this on WhatsApp. Type the reply you would send them, exactly as you
@@ -225,16 +195,11 @@ export default function ApplicationForm() {
           maxLength={LIMITS.writingTest.max} />
       </Group>
 
-      <Group title="Pay and start date">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Expected monthly salary (PKR)" name="expectedSalary" required inputMode="numeric"
-            hint="Per month, in rupees, e.g. 60,000"
-            value={values.expectedSalary} onChange={v => set('expectedSalary', v)} error={errors.expectedSalary}
-            maxLength={16} />
-          <Field label="Earliest start date" name="startDate" type="date" required
-            min={today} max={today ? addDays(today, LIMITS.startDate.ahead) : undefined}
-            value={values.startDate} onChange={v => set('startDate', v)} error={errors.startDate} />
-        </div>
+      <Group title="Start date">
+        <Field label="Earliest start date" name="startDate" type="date" required
+          min={today} max={today ? addDays(today, LIMITS.startDate.ahead) : undefined}
+          value={values.startDate} onChange={v => set('startDate', v)} error={errors.startDate}
+          className="sm:max-w-xs" />
       </Group>
 
       <div className="flex flex-col gap-3">
@@ -263,9 +228,10 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 /**
  * Tap-sized choices: radios for one answer, checkboxes for several. Each
  * option is its whole box, so the target is the box and not a 16px circle.
+ * Every use today is a required radio group.
  */
 function Choices({
-  legend, hint, name, type, options, selected, onPick, error, columns, small = false,
+  legend, hint, name, type, options, selected, onPick, error, columns,
 }: {
   legend: string
   hint?: string
@@ -276,8 +242,6 @@ function Choices({
   onPick: (value: string) => void
   error?: string
   columns: string
-  /** A sub-question inside a group, so its legend is a step quieter. */
-  small?: boolean
 }) {
   const errorId = `${name}-error`
   const hintId = `${name}-hint`
@@ -287,9 +251,9 @@ function Choices({
       aria-invalid={Boolean(error)}
       aria-describedby={error ? errorId : hint ? hintId : undefined}
     >
-      <legend className={`mb-2 p-0 ${small ? 'text-caption font-semibold text-ink-700' : 'text-body-sm font-semibold text-ink-900'}`}>
+      <legend className="mb-2 p-0 text-body-sm font-semibold text-ink-900">
         {legend}
-        {!small && <span aria-hidden="true"> *</span>}
+        <span aria-hidden="true"> *</span>
       </legend>
       <div className={`grid gap-2 ${columns}`}>
         {options.map(o => {

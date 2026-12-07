@@ -72,9 +72,12 @@ export default function CareersPage() {
         lede="Be the voice of UK Sofa Shop on WhatsApp, helping customers across the UK choose, order and look forward to their new sofa."
         breadcrumb={[{ label: 'Home', href: '/' }]}
         meta={
-          <p className="m-0 font-data text-caption font-semibold uppercase tracking-[0.14em] text-calico-50">
-            {JOB.terms}
-          </p>
+          <>
+            <p className="m-0 font-data text-caption font-semibold uppercase tracking-[0.14em] text-calico-50">
+              {JOB.terms}
+            </p>
+            <p className="m-0 mt-2 text-body-sm font-semibold text-ember-300">{JOB.openings}</p>
+          </>
         }
       >
         <a href="#apply" className={APPLY_BUTTON}>
@@ -105,7 +108,7 @@ export default function CareersPage() {
           <SectionHeading
             eyebrow="The role"
             heading="What the job is"
-            standfirst="You will be the first person our customers talk to. Shifts follow UK time, and you can work from home."
+            standfirst={`You will be the first person our customers talk to. Shifts follow UK time, and you can work from home. ${JOB.openings}`}
             level="section"
           />
           <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">

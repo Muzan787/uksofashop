@@ -306,23 +306,27 @@ export type Database = {
         }
         Relationships: []
       }
-      // Careers (20261207151153_job_applications.sql). Anon may insert the
+      // Careers (20261207151153_job_applications.sql, then
+      // 20261207161214_job_applications_gender.sql). Anon may insert the
       // applicant's columns only; id, created_at and status are the table's.
+      // shifts, device, internet_type, has_backup_power and
+      // expected_salary_pkr are no longer asked, so are optional.
       job_applications: {
         Row: {
           city: string
           created_at: string
-          device: string
+          device: string | null
           earliest_start_date: string
           education: string | null
           english_level: string
-          expected_salary_pkr: number
+          expected_salary_pkr: number | null
           experience: string
           full_name: string
-          has_backup_power: boolean
+          gender: string | null
+          has_backup_power: boolean | null
           id: string
-          internet_type: string
-          shifts: string[]
+          internet_type: string | null
+          shifts: string[] | null
           status: string
           whatsapp_number: string
           writing_test_reply: string
@@ -330,17 +334,18 @@ export type Database = {
         Insert: {
           city: string
           created_at?: string
-          device: string
+          device?: string | null
           earliest_start_date: string
           education?: string | null
           english_level: string
-          expected_salary_pkr: number
+          expected_salary_pkr?: number | null
           experience: string
           full_name: string
-          has_backup_power: boolean
+          gender?: string | null
+          has_backup_power?: boolean | null
           id?: string
-          internet_type: string
-          shifts: string[]
+          internet_type?: string | null
+          shifts?: string[] | null
           status?: string
           whatsapp_number: string
           writing_test_reply: string
@@ -348,17 +353,18 @@ export type Database = {
         Update: {
           city?: string
           created_at?: string
-          device?: string
+          device?: string | null
           earliest_start_date?: string
           education?: string | null
           english_level?: string
-          expected_salary_pkr?: number
+          expected_salary_pkr?: number | null
           experience?: string
           full_name?: string
-          has_backup_power?: boolean
+          gender?: string | null
+          has_backup_power?: boolean | null
           id?: string
-          internet_type?: string
-          shifts?: string[]
+          internet_type?: string | null
+          shifts?: string[] | null
           status?: string
           whatsapp_number?: string
           writing_test_reply?: string

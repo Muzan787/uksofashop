@@ -7,6 +7,12 @@ export const JOB = {
   title: 'WhatsApp Customer Support Agent',
   /** The line under the title in the hero. */
   terms: 'Remote · Shift-based (UK hours)',
+  /**
+   * How many people, said in the hero, in The role and beside the gender
+   * question. Kept out of the JobPosting structured data on purpose, so what
+   * Google's job search shows is the role itself.
+   */
+  openings: 'We are hiring two agents: one male and one female.',
   /** For the JobPosting structured data. Update when the advert is renewed. */
   posted: '2026-12-07',
 } as const

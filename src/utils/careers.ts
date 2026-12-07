@@ -3,43 +3,28 @@
 // The job application form's rules, written once and run twice: in the
 // browser, so a mistake is pointed at before anything is sent, and again in
 // the server action, because anything the browser checks can be skipped.
-// The table's CHECK constraints (migration 20261207151153_job_applications)
-// repeat the same limits a third time, for posts that bypass both.
+// The table's CHECK constraints (migrations 20261207151153_job_applications
+// and 20261207161214_job_applications_gender) repeat the same limits a third
+// time, for posts that bypass both.
 //
 // Change a limit here and change it there too, or a valid form will be
 // refused by the database with nothing on screen to say why.
+//
+// 7 Dec: the form stopped asking about shifts, device, internet, backup power
+// and salary, and started asking for gender - the two openings are one male
+// and one female agent. The old questions' columns stay in the table, empty.
 
 import { z } from 'zod'
+
+export const GENDERS = [
+  { value: 'male', label: 'Male' },
+  { value: 'female', label: 'Female' },
+] as const
 
 export const ENGLISH_LEVELS = [
   { value: 'basic', label: 'Basic' },
   { value: 'good', label: 'Good' },
   { value: 'fluent', label: 'Fluent' },
-] as const
-
-export const SHIFTS = [
-  { value: 'uk_morning', label: 'UK Morning' },
-  { value: 'uk_evening', label: 'UK Evening' },
-  { value: 'uk_night', label: 'UK Night' },
-  { value: 'weekends', label: 'Weekends' },
-] as const
-
-export const DEVICES = [
-  { value: 'laptop', label: 'Laptop' },
-  { value: 'phone', label: 'Phone' },
-  { value: 'both', label: 'Both' },
-] as const
-
-export const INTERNET_TYPES = [
-  { value: 'fibre', label: 'Fibre' },
-  { value: 'broadband', label: 'DSL / cable' },
-  { value: 'mobile_data', label: '4G / mobile data' },
-  { value: 'other', label: 'Other' },
-] as const
-
-export const BACKUP_POWER = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
 ] as const
 
 /** The customer message the writing test asks them to answer. */
@@ -55,7 +40,6 @@ export const LIMITS = {
   education: { max: 200 },
   experience: { min: 10, max: 1000 },
   writingTest: { min: 20, max: 1500 },
-  salary: { min: 1_000, max: 5_000_000 },
   /** Days either side of today (London) the start date may fall. */
   startDate: { back: 1, ahead: 365 },
 } as const
@@ -106,6 +90,8 @@ export const applicationSchema = z.object({
     .min(LIMITS.fullName.min, 'Please enter your full name.')
     .max(LIMITS.fullName.max, `Please keep your name under ${LIMITS.fullName.max} characters.`),
 
+  gender: z.enum(values(GENDERS), { error: 'Please choose your gender.' }),
+
   whatsapp: text('Please enter your WhatsApp number.')
     .min(1, 'Please enter your WhatsApp number.')
     .transform(normaliseWhatsApp)
@@ -127,28 +113,9 @@ export const applicationSchema = z.object({
     .min(LIMITS.experience.min, 'Please tell us a little more about your experience - a sentence or two is fine.')
     .max(LIMITS.experience.max, `Please keep this under ${LIMITS.experience.max} characters.`),
 
-  shifts: z.array(z.enum(values(SHIFTS)), { error: 'Please pick at least one shift.' })
-    .min(1, 'Please pick at least one shift.')
-    .transform(list => Array.from(new Set(list))),
-
-  device: z.enum(values(DEVICES), { error: 'Please choose the device you will work on.' }),
-  internetType: z.enum(values(INTERNET_TYPES), { error: 'Please choose your internet type.' }),
-  backupPower: z.enum(values(BACKUP_POWER), { error: 'Please tell us whether you have a UPS or backup power.' }),
-
   writingTest: text('Please write your reply to the customer.')
     .min(LIMITS.writingTest.min, 'Please write your reply to the customer - a full answer, as you would send it.')
     .max(LIMITS.writingTest.max, `Please keep your reply under ${LIMITS.writingTest.max} characters.`),
-
-  expectedSalary: text('Please enter your expected monthly salary in PKR.')
-    .min(1, 'Please enter your expected monthly salary in PKR.')
-    // '60,000', 'Rs. 60000', '60,000/-' and 'PKR 60000' all mean 60000.
-    .transform(v => v.replace(/[,\s]/g, '').replace(/^(pkr|rs\.?)/i, '').replace(/(\/-|pkr)$/i, ''))
-    .refine(v => /^\d+$/.test(v), 'Please enter the amount in numbers only, e.g. 60000.')
-    .transform(Number)
-    .refine(
-      n => n >= LIMITS.salary.min && n <= LIMITS.salary.max,
-      `Please enter a monthly amount between ${LIMITS.salary.min.toLocaleString('en-GB')} and ${LIMITS.salary.max.toLocaleString('en-GB')} PKR.`,
-    ),
 
   startDate: text('Please choose your earliest start date.')
     .refine(isRealDate, 'Please choose your earliest start date.')
@@ -159,17 +126,13 @@ export const applicationSchema = z.object({
 /** What the form holds: every value as the browser has it, before parsing. */
 export interface ApplicationInput {
   fullName: string
+  gender: string
   whatsapp: string
   city: string
   education: string
   englishLevel: string
   experience: string
-  shifts: string[]
-  device: string
-  internetType: string
-  backupPower: string
   writingTest: string
-  expectedSalary: string
   startDate: string
   [HONEYPOT_FIELD]?: string
 }
@@ -197,17 +160,13 @@ export function validateApplication(input: unknown):
 export function toRow(data: ParsedApplication) {
   return {
     full_name: data.fullName,
+    gender: data.gender,
     whatsapp_number: data.whatsapp,
     city: data.city,
     education: data.education,
     english_level: data.englishLevel,
     experience: data.experience,
-    shifts: data.shifts,
-    device: data.device,
-    internet_type: data.internetType,
-    has_backup_power: data.backupPower === 'yes',
     writing_test_reply: data.writingTest,
-    expected_salary_pkr: data.expectedSalary,
     earliest_start_date: data.startDate,
   }
 }
