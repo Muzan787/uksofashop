@@ -306,6 +306,65 @@ export type Database = {
         }
         Relationships: []
       }
+      // Careers (20261207151153_job_applications.sql). Anon may insert the
+      // applicant's columns only; id, created_at and status are the table's.
+      job_applications: {
+        Row: {
+          city: string
+          created_at: string
+          device: string
+          earliest_start_date: string
+          education: string | null
+          english_level: string
+          expected_salary_pkr: number
+          experience: string
+          full_name: string
+          has_backup_power: boolean
+          id: string
+          internet_type: string
+          shifts: string[]
+          status: string
+          whatsapp_number: string
+          writing_test_reply: string
+        }
+        Insert: {
+          city: string
+          created_at?: string
+          device: string
+          earliest_start_date: string
+          education?: string | null
+          english_level: string
+          expected_salary_pkr: number
+          experience: string
+          full_name: string
+          has_backup_power: boolean
+          id?: string
+          internet_type: string
+          shifts: string[]
+          status?: string
+          whatsapp_number: string
+          writing_test_reply: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          device?: string
+          earliest_start_date?: string
+          education?: string | null
+          english_level?: string
+          expected_salary_pkr?: number
+          experience?: string
+          full_name?: string
+          has_backup_power?: boolean
+          id?: string
+          internet_type?: string
+          shifts?: string[]
+          status?: string
+          whatsapp_number?: string
+          writing_test_reply?: string
+        }
+        Relationships: []
+      }
       // Admin upgrade Phase 10 (20261015130831_shop_settings.sql).
       shop_settings: {
         Row: {

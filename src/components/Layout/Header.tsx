@@ -25,8 +25,13 @@ const ANNOUNCEMENT = ANNOUNCEMENTS[0];
  * says "Track" and not "Track Order": this bar has one line at 1024px and
  * seven entries to fit on it, and the word doing the work is the noun. The
  * drawer, which has a column to itself, spells both of them out.
+ *
+ * `wide` entries appear from 1280px only. Careers (added 2026-12-07) is one:
+ * at 1024px the bar is already full, and a ninth link pressed the nav hard
+ * against the wordmark and the search icon. Below 1280 it is in the phone
+ * menu's Help pane and the footer.
  */
-const navLinks = [
+const navLinks: { href: string; label: string; hasMenu?: boolean; wide?: boolean }[] = [
   { href: '/',            label: 'Home' },
   { href: '/shop/all',    label: 'Shop', hasMenu: true },
   { href: '/collection',  label: 'Collections' },
@@ -35,6 +40,7 @@ const navLinks = [
   { href: '/reviews',     label: 'Reviews' },
   { href: '/track-order', label: 'Track' },
   { href: '/contact',     label: 'Contact' },
+  { href: '/careers',     label: 'Careers', wide: true },
 ];
 
 /**
@@ -318,7 +324,7 @@ export default function Header({ categories }: { categories: NavCategory[] }) {
               <Wordmark light={onHero} className="lg:hidden" />
 
               <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-                {navLinks.map(({ href, label, hasMenu }) =>
+                {navLinks.map(({ href, label, hasMenu, wide }) =>
                   hasMenu ? (
                     <div key={label} onPointerEnter={openMega} onPointerLeave={closeMega}>
                       <button
@@ -355,7 +361,7 @@ export default function Header({ categories }: { categories: NavCategory[] }) {
                       key={href}
                       href={href}
                       aria-current={pathname === href ? 'page' : undefined}
-                      className={`hover-link rounded-sm px-3 py-2 text-body-sm font-medium no-underline ${
+                      className={`hover-link rounded-sm px-3 py-2 text-body-sm font-medium no-underline ${wide ? 'hidden xl:block' : ''} ${
                         pathname === href
                           ? onHero ? 'text-ember-300' : 'text-ember-700'
                           : onHero ? 'text-calico-50' : 'text-ink-700'

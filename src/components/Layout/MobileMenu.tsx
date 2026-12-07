@@ -152,6 +152,7 @@ export default function MobileMenu({ open, onClose, categories, itemCount, trigg
         { href: '/faq', label: 'Questions' },
         { href: '/contact', label: 'Contact us' },
         { href: '/account', label: 'Your account' },
+        { href: '/careers', label: 'Careers', note: "We're hiring" },
       ],
     },
   };

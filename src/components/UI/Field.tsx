@@ -15,7 +15,7 @@ import Image from 'next/image';
 import { AlertCircle, Check, Eye, EyeOff, Loader2, Paperclip, Upload, X } from 'lucide-react';
 
 type FieldType =
-  | 'text' | 'email' | 'tel' | 'number' | 'password'
+  | 'text' | 'email' | 'tel' | 'number' | 'password' | 'date'
   | 'textarea' | 'select' | 'checkbox' | 'radio' | 'file';
 
 interface Option {
@@ -58,8 +58,9 @@ interface Props {
   inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   uppercase?: boolean;
   maxLength?: number;
-  min?: number;
-  max?: number;
+  /** A number, or a YYYY-MM-DD string for a date. */
+  min?: number | string;
+  max?: number | string;
   rows?: number;
   className?: string;
 }
@@ -111,11 +112,12 @@ export default function Field({
   const describedBy = error ? `${id}-error` : success ? `${id}-success` : hint ? `${id}-hint` : undefined;
 
   // A label that rises rather than a placeholder that disappears. The point is
-  // that it is still readable once the field has something in it.
+  // that it is still readable once the field has something in it. A date
+  // input always shows its own dd/mm/yyyy, so its label is always up.
   const floated =
     focused ||
     (controlled ? value.length > 0 : filled) ||
-    type === 'select' || type === 'number';
+    type === 'select' || type === 'number' || type === 'date';
 
   const shell = `${SHELL} ${borderFor(error, success)}`;
   const shake = error ? { animation: 'field-shake 300ms var(--ease-in-out-quart)' } : undefined;

@@ -16,7 +16,7 @@
 // than inferring it from a product grid.
 //
 // Deliberately excluded: /search, /checkout, /account, /wishlist, /login,
-// /signup, /track-order, /careers and /journal's noindexed neighbours - the
+// /signup, /track-order and /journal's noindexed neighbours - the
 // same set the sitemap leaves out, for the same reason.
 
 import { ADDRESS } from '@/constants/contact'
@@ -77,6 +77,7 @@ ${ARTICLES_BY_DATE.map(a => `- [${a.title}](${url(`/journal/${a.slug}`)}): ${a.d
 - [Blackburn showroom](${url('/showroom')}): ${ADDRESS.street}, ${ADDRESS.locality} ${ADDRESS.postcode}. By appointment.
 - [Contact](${url('/contact')}): 07476 616022, Mon-Fri 9am-6pm, Sat 10am-4pm.
 - [Customer reviews](${url('/reviews')})
+- [Careers](${url('/careers')}): hiring a remote WhatsApp Customer Support Agent (UK-hours shifts). Apply on the page.
 
 ## Facts worth quoting correctly
 

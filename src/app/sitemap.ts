@@ -28,8 +28,9 @@ import { ARTICLES } from './journal/articles'
 // appended below from the same registry the pages themselves render from, so
 // a fourth article is listed here the moment it exists.
 //
-// /careers is still out, and still noindex. Opening a real vacancy is what
-// puts it back.
+// /careers came back on 2026-12-07 for the same reason: a real vacancy (the
+// WhatsApp Customer Support Agent) went up and the noindex came off. When the
+// role closes, put the noindex back on the page and take it out of here.
 //
 // No changeFrequency or priority: Google has ignored both for years, and
 // wrong values are worse than none because they invite the reader to trust
@@ -53,6 +54,7 @@ const STATIC_PATHS = [
   '/swatches',
   '/build',
   '/journal',
+  '/careers',
   '/terms',
   '/privacy',
   '/cookies',

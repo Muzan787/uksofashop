@@ -1,101 +1,162 @@
 // src/app/careers/page.tsx
+//
+// One open role, advertised and applied for on the page. The job copy is in
+// src/constants/careers.ts; the form and its rules are in
+// src/components/Careers/ApplicationForm.tsx and src/utils/careers.ts.
+
 import type { Metadata } from 'next'
-import { pageMetadata } from '@/utils/pageMetadata'
-import Link from 'next/link'
-import { Briefcase } from 'lucide-react'
+import { ArrowDown, Check, MessageCircle } from 'lucide-react'
 import EditorialHero from '@/components/Editorial/EditorialHero'
-import EditorialLayout, { Note } from '@/components/Editorial/EditorialLayout'
-import EditorialSchema from '@/components/Editorial/EditorialSchema'
-import EmptyState from '@/components/UI/EmptyState'
-import { SUPPORT_EMAIL } from '@/constants/contact'
+import SectionHeading from '@/components/UI/SectionHeading'
+import ApplicationForm from '@/components/Careers/ApplicationForm'
+import { DUTIES, JOB, REQUIREMENTS } from '@/constants/careers'
+import { SITE_URL } from '@/constants/site'
+import { pageMetadata } from '@/utils/pageMetadata'
+import { ORGANISATION_NAME, breadcrumbSchema, jsonLd } from '@/utils/schema'
+
+const DESCRIPTION =
+  'UK Sofa Shop is hiring a remote WhatsApp Customer Support Agent for UK-hours shifts: reply to customers, answer product and delivery questions, and take orders.'
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Careers',
-  description:
-    'No open roles at UK Sofa Shop right now. If you upholster, drive, or know furniture, write to us anyway.',
+  title: `Careers: ${JOB.title}`,
+  description: DESCRIPTION,
   path: '/careers',
-  // No roles listed, so there is nothing here for a jobs crawler to index.
-  robots: { index: false, follow: true },
 })
+
+/**
+ * Google for Jobs reads this. A remote-only role must name where applicants
+ * may live; the salary is asked in PKR, so that is Pakistan.
+ */
+function jobPostingSchema() {
+  const list = (items: string[]) => `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'JobPosting',
+    title: JOB.title,
+    description:
+      `<p>${DESCRIPTION}</p><p><strong>What you will do</strong></p>${list(DUTIES)}` +
+      `<p><strong>What you need</strong></p>${list(REQUIREMENTS)}`,
+    datePosted: JOB.posted,
+    hiringOrganization: {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: ORGANISATION_NAME,
+      sameAs: SITE_URL,
+      logo: `${SITE_URL}/icon-512x512.png`,
+    },
+    jobLocationType: 'TELECOMMUTE',
+    applicantLocationRequirements: { '@type': 'Country', name: 'Pakistan' },
+    directApply: true,
+    url: `${SITE_URL}/careers`,
+  }
+}
+
+const APPLY_BUTTON =
+  'hover-btn inline-flex h-14 w-full items-center justify-center gap-3 rounded-sm bg-ember-500 px-8 font-data text-eyebrow font-bold uppercase tracking-[0.1em] text-ink-900 no-underline sm:w-auto'
 
 export default function CareersPage() {
   return (
     <div className="min-h-screen bg-calico-50">
-      {/* noindex, so this will not be read by a search crawler - but it is
-          followed, and the trail is rendered on screen either way. Correct
-          markup behind a visible breadcrumb costs nothing and stops this page
-          being the one exception. */}
-      <EditorialSchema
-        type="WebPage"
-        headline="Careers"
-        path="/careers"
-        updated="2026-08-28"
-        description="No open roles at UK Sofa Shop right now. If you upholster, drive, or know furniture, write to us anyway."
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(jobPostingSchema()) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(breadcrumbSchema([{ name: 'Home', path: '/' }, { name: JOB.title, path: '/careers' }])),
+        }}
       />
+
+      {/* 1. Hero */}
       <EditorialHero
-        eyebrow="Working here"
-        title="Careers"
-        lede="We are a small team in Blackburn. There is nothing advertised at the moment, but that is not the same as nothing available."
+        eyebrow="Careers · We're hiring"
+        title={JOB.title}
+        lede="Be the voice of UK Sofa Shop on WhatsApp, helping customers across the UK choose, order and look forward to their new sofa."
         breadcrumb={[{ label: 'Home', href: '/' }]}
-      />
-
-      <EditorialLayout>
-        <EmptyState
-          icon={Briefcase}
-          heading="No open roles right now"
-          line="When there are, they will be listed here rather than only on a job board."
-          action={{ label: 'Write to us anyway', href: '/contact' }}
-          className="not-prose"
-        />
-
-        <h2>Write to us anyway</h2>
-        <p>
-          We are small enough that we do not really recruit on a schedule — we take people on when
-          the right one turns up, which means a speculative email is genuinely worth sending. It
-          gets read by someone who can act on it, not filtered by a system.
-        </p>
-        <p>The kinds of work that come up here:</p>
-        <ul>
-          <li>
-            <strong>Upholstery and making.</strong> We build to order on the fabric ranges, so
-            hands-on experience counts for more than a CV does.
-          </li>
-            <li>
-            <strong>Delivery and installation.</strong> Two-person crews, mostly the North and
-            Midlands. This is the job that decides what customers think of us, so we care about it
-            more than the title suggests.
-          </li>
-          <li>
-            <strong>Customer help.</strong> Answering the phone and the messages, and being
-            straight with people about whether a sofa will fit. Knowing furniture matters; a
-            script does not.
-          </li>
-        </ul>
-
-        <Note title="What to send">
-          <p>
-            A paragraph about what you have done and what you are after. Attach a CV if you have
-            one to hand, but do not build one on our account — we would rather read the paragraph.
-            Email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ember-700">{SUPPORT_EMAIL}</a>{' '}
-            or use the <Link href="/contact" className="font-semibold text-ember-700">contact form</Link>.
+        meta={
+          <p className="m-0 font-data text-caption font-semibold uppercase tracking-[0.14em] text-calico-50">
+            {JOB.terms}
           </p>
-        </Note>
+        }
+      >
+        <a href="#apply" className={APPLY_BUTTON}>
+          Apply now
+          <ArrowDown aria-hidden="true" className="h-4 w-4" />
+        </a>
+      </EditorialHero>
 
-        <h2>What it is like</h2>
-        <p>
-          Honest version: it is a working unit, not an office. The team is small, so everybody
-          does a bit of everything and there is nowhere to hide a bad day. The upside of that is
-          that decisions happen in a conversation rather than a quarter, and the person you would
-          be working for is the person who owns the place.
-        </p>
+      {/* 2. About */}
+      <section className="mx-auto max-w-shell px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="grid gap-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+          <SectionHeading eyebrow="About us" heading="UK Sofa Shop" level="section" className="lg:mb-0" />
+          <div className="flex flex-col gap-4 lg:pt-10">
+            <p className="m-0 max-w-[60ch] text-lead leading-relaxed text-ink-700">
+              We are a furniture shop in Blackburn, Lancashire, selling sofas, corner sofas, beds and
+              mattresses across mainland Britain, with free delivery to most of it and payment on delivery.
+            </p>
+            <p className="m-0 max-w-[60ch] text-body leading-relaxed text-ink-500">
+              Most customers talk to us on WhatsApp before they buy, so whoever is replying is, to them, the shop.
+            </p>
+          </div>
+        </div>
+      </section>
 
-        <hr />
+      {/* 3. The role */}
+      <section className="bg-calico-100">
+        <div className="mx-auto max-w-shell px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+          <SectionHeading
+            eyebrow="The role"
+            heading="What the job is"
+            standfirst="You will be the first person our customers talk to. Shifts follow UK time, and you can work from home."
+            level="section"
+          />
+          <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+            <RoleList title="What you will do" items={DUTIES} />
+            <RoleList title="What you need" items={REQUIREMENTS} />
+          </div>
+        </div>
+      </section>
 
-        <p className="fine">
-          We reply to everyone, including to say no. If you have not heard back within a week,
-          chase us — it will be an oversight rather than an answer.
-        </p>
-      </EditorialLayout>
+      {/* 4. Apply */}
+      <section id="apply" aria-labelledby="apply-heading" className="scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="mx-auto max-w-[44rem]">
+          <p className="eyebrow m-0 flex items-center gap-3 text-ember-700">
+            <span aria-hidden="true" className="block h-px w-8 bg-ember-500" />
+            Apply
+          </p>
+          <h2 id="apply-heading" className="m-0 mt-2.5 font-display text-h2 font-semibold text-ink-900">
+            Apply for this role
+          </h2>
+          <p className="m-0 mt-3 flex items-start gap-2 text-body-sm leading-relaxed text-ink-500">
+            <MessageCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-ember-700" />
+            It takes about ten minutes. There is a short writing test at the end - the same kind of
+            message you would answer every day.
+          </p>
+
+          <div className="mt-6 overflow-hidden rounded-md border border-calico-300 bg-calico-50 shadow-e1">
+            <div aria-hidden="true" className="h-[3px] bg-ember-500" />
+            <div className="p-4 sm:p-8">
+              <ApplicationForm />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function RoleList({ title, items }: { title: string; items: readonly string[] }) {
+  return (
+    <div className="rounded-md border border-calico-300 bg-calico-50 p-5 sm:p-6">
+      <h3 className="m-0 font-display text-h3 font-semibold text-ink-900">{title}</h3>
+      <ul className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
+        {items.map(item => (
+          <li key={item} className="flex items-start gap-3 text-body-sm leading-relaxed text-ink-700">
+            <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-pill bg-ember-500/12">
+              <Check className="h-3 w-3 text-ember-700" />
+            </span>
+            {item}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
