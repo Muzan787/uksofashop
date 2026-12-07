@@ -77,7 +77,7 @@ ${ARTICLES_BY_DATE.map(a => `- [${a.title}](${url(`/journal/${a.slug}`)}): ${a.d
 - [Blackburn showroom](${url('/showroom')}): ${ADDRESS.street}, ${ADDRESS.locality} ${ADDRESS.postcode}. By appointment.
 - [Contact](${url('/contact')}): 07476 616022, Mon-Fri 9am-6pm, Sat 10am-4pm.
 - [Customer reviews](${url('/reviews')})
-- [Careers](${url('/careers')}): hiring a remote WhatsApp Customer Support Agent (UK-hours shifts). Apply on the page.
+- [Careers](${url('/careers')}): hiring a remote WhatsApp Customer Support Agent (UK hours). Apply on the page.
 
 ## Facts worth quoting correctly
 

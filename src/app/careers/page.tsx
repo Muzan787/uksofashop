@@ -15,7 +15,7 @@ import { pageMetadata } from '@/utils/pageMetadata'
 import { ORGANISATION_NAME, breadcrumbSchema, jsonLd } from '@/utils/schema'
 
 const DESCRIPTION =
-  'UK Sofa Shop is hiring a remote WhatsApp Customer Support Agent for UK-hours shifts: reply to customers, answer product and delivery questions, and take orders.'
+  'UK Sofa Shop is hiring a remote WhatsApp Customer Support Agent, working UK hours, to reply to customers, answer product and delivery questions, and take orders.'
 
 export const metadata: Metadata = pageMetadata({
   title: `Careers: ${JOB.title}`,
@@ -108,7 +108,7 @@ export default function CareersPage() {
           <SectionHeading
             eyebrow="The role"
             heading="What the job is"
-            standfirst={`You will be the first person our customers talk to. Shifts follow UK time, and you can work from home. ${JOB.openings}`}
+            standfirst={`You will be the first person our customers talk to. You work from home, during UK hours. ${JOB.openings}`}
             level="section"
           />
           <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">

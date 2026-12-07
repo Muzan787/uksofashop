@@ -63,7 +63,7 @@ export function normaliseWhatsApp(raw: string): string {
   return digits
 }
 
-/** Today's date in London as YYYY-MM-DD - the shifts are on UK time. */
+/** Today's date in London as YYYY-MM-DD - the job runs on UK time. */
 export function londonToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',

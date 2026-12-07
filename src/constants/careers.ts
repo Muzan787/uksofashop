@@ -6,7 +6,7 @@
 export const JOB = {
   title: 'WhatsApp Customer Support Agent',
   /** The line under the title in the hero. */
-  terms: 'Remote · Shift-based (UK hours)',
+  terms: 'Remote · UK hours',
   /**
    * How many people, said in the hero, in The role and beside the gender
    * question. Kept out of the JobPosting structured data on purpose, so what
@@ -28,6 +28,6 @@ export const REQUIREMENTS = [
   'Good written English: clear, friendly and correct.',
   'Experience in customer service or sales — chat support, a call centre, a shop or online selling.',
   'A laptop or smartphone, a reliable internet connection, and ideally a UPS or backup power.',
-  'Available for shifts on UK time, which can include evenings, nights and weekends.',
+  'Available to work during UK hours.',
   'Fast, careful typing, and the patience to answer the same question kindly for the tenth time.',
 ]
