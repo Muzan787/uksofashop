@@ -175,15 +175,17 @@ function ConsentDialog({
   // Escape is a refusal, not a dismissal: leaving the question unanswered
   // would just ask it again on the next page, and a keyboard user must be
   // able to get out with one key the way a thumb gets out with one tap.
+  // Centred (Run 13, owner's request). It does not publish --consent-h: the
+  // buy bars stay where they are underneath, and the dialog clears the moment
+  // either button is tapped.
   const panel = useDialog<HTMLDivElement>(() => onAnswer('denied'))
-  usePublishHeight(panel)
 
   return (
-    <div className="fixed inset-0 z-consent">
+    <div className="fixed inset-0 z-consent flex items-center justify-center p-4">
       {/* The dim. Not a button: tapping it answers nothing, so it does nothing. */}
       <div
         aria-hidden="true"
-        className={`absolute inset-0 bg-ink-900/55 transition-opacity duration-base ease-out-expo ${
+        className={`absolute inset-0 bg-ink-900/55 transition-opacity duration-base ease-out-expo motion-reduce:transition-none ${
           entered ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -194,11 +196,12 @@ function ConsentDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="consent-heading"
-        className={`absolute inset-x-0 bottom-0 mx-auto max-w-[760px] rounded-t-lg border border-ink-700 bg-ink-900 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-4 shadow-e3 outline-none transition-[transform,opacity] duration-base ease-out-expo sm:bottom-5 sm:rounded-md sm:px-5 sm:py-4 ${
-          entered ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
+        data-consent-dialog=""
+        className={`relative max-h-[calc(100dvh-32px)] w-full max-w-[480px] overflow-y-auto rounded-lg border border-ink-700 bg-ink-900 px-5 py-5 shadow-e3 outline-none transition-[transform,opacity] duration-base ease-out-expo motion-reduce:transition-none sm:px-6 sm:py-6 ${
+          entered ? 'scale-100 opacity-100' : 'scale-[0.97] opacity-0'
         }`}
       >
-        <ConsentBody onAnswer={onAnswer} />
+        <ConsentBody onAnswer={onAnswer} stacked />
       </div>
     </div>
   )
@@ -209,10 +212,18 @@ const CONSENT_BUTTON =
   'text-caption font-bold transition-colors duration-swift ease-out-expo sm:flex-none sm:min-w-[150px]'
 
 /** The words and the two equal buttons, shared by the modal and the sheet. */
-function ConsentBody({ onAnswer }: { onAnswer: (status: 'granted' | 'denied') => void }) {
-  const button = CONSENT_BUTTON
+function ConsentBody({
+  onAnswer, stacked = false,
+}: {
+  onAnswer: (status: 'granted' | 'denied') => void
+  /** Centred dialog: words above, the two equal buttons side by side below. */
+  stacked?: boolean
+}) {
+  const button = stacked
+    ? CONSENT_BUTTON.replace(' sm:flex-none sm:min-w-[150px]', '')
+    : CONSENT_BUTTON
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+    <div className={stacked ? 'flex flex-col gap-4' : 'flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5'}>
       <div className="min-w-0 flex-1">
         <h2 id="consent-heading" className="m-0 text-body-sm font-semibold text-calico-50">
           Cookies on UK Sofa Shop
@@ -226,7 +237,7 @@ function ConsentBody({ onAnswer }: { onAnswer: (status: 'granted' | 'denied') =>
         </p>
       </div>
 
-      <div className="flex shrink-0 gap-2 sm:w-auto">
+      <div className={stacked ? 'flex gap-2' : 'flex shrink-0 gap-2 sm:w-auto'}>
         <button
           type="button"
           onClick={() => onAnswer('denied')}
