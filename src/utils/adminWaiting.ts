@@ -6,8 +6,9 @@
 // with no chips at all the strip isn't shown.
 //
 // A count of null means the kind can't be counted, and shows no chip. Each
-// chip opens its tab on Leads. "New" WhatsApp enquiries are the last 24
-// hours' taps that haven't become an order - the Enquiries tab's own count.
+// chip opens its tab on Leads (or Reviews, or Job applications). "New"
+// WhatsApp enquiries are the last 24 hours' taps that haven't become an order
+// - the Enquiries tab's own count; new job applications are the last 24 hours'.
 
 export interface WaitingCounts {
   samples: number | null
@@ -15,6 +16,8 @@ export interface WaitingCounts {
   reviews: number | null
   reminders: number | null
   enquiries: number | null
+  /** Job applications from /careers in the last 24 hours. Optional: absent shows no chip. */
+  applications?: number | null
 }
 
 export interface WaitingChip {
@@ -30,13 +33,14 @@ const KINDS: { key: keyof WaitingCounts; one: string; many: string; href: string
   { key: 'reviews', one: 'review to check', many: 'reviews to check', href: '/admin/reviews' },
   { key: 'reminders', one: 'basket reminder', many: 'basket reminders', href: '/admin/leads?tab=reminders' },
   { key: 'enquiries', one: 'new WhatsApp enquiry', many: 'new WhatsApp enquiries', href: '/admin/leads?tab=enquiries' },
+  { key: 'applications', one: 'new job application', many: 'new job applications', href: '/admin/careers' },
 ]
 
 /** "2 samples to post", "1 message"… in a fixed order, only those with something waiting. */
 export function waitingChips(counts: WaitingCounts): WaitingChip[] {
   return KINDS.flatMap(kind => {
     const count = counts[kind.key]
-    if (count === null || !Number.isFinite(count) || count <= 0) return []
+    if (count === null || count === undefined || !Number.isFinite(count) || count <= 0) return []
     return [{ key: kind.key, count, label: `${count} ${count === 1 ? kind.one : kind.many}`, href: kind.href }]
   })
 }

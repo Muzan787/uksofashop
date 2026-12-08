@@ -310,9 +310,11 @@ export type Database = {
       // 20261207161214_job_applications_gender.sql). Anon may insert the
       // applicant's columns only; id, created_at and status are the table's.
       // shifts, device, internet_type, has_backup_power and
-      // expected_salary_pkr are no longer asked, so are optional.
+      // expected_salary_pkr are no longer asked, so are optional. Admins may
+      // write admin_note, and delete (20261208173612_job_applications_admin.sql).
       job_applications: {
         Row: {
+          admin_note: string | null
           city: string
           created_at: string
           device: string | null
@@ -332,6 +334,7 @@ export type Database = {
           writing_test_reply: string
         }
         Insert: {
+          admin_note?: string | null
           city: string
           created_at?: string
           device?: string | null
@@ -351,6 +354,7 @@ export type Database = {
           writing_test_reply: string
         }
         Update: {
+          admin_note?: string | null
           city?: string
           created_at?: string
           device?: string | null

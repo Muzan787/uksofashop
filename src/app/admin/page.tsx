@@ -8,6 +8,7 @@ import { createClient } from '@/utils/supabase/server'
 import { loadHealthReport } from '@/utils/health/loadHealth'
 import { waitingChips } from '@/utils/adminWaiting'
 import { newEnquiriesSince } from '@/utils/leadsTabs'
+import { newApplicationsSince } from '@/utils/careersAdmin'
 import { loadTaskInput } from '@/utils/adminTaskData'
 import { buildTasks } from '@/utils/adminTasks'
 import HomeView from './HomeView'
@@ -39,6 +40,7 @@ export default async function AdminDashboardPage() {
     { count: reminders },
     { count: messages },
     { count: enquiries },
+    { count: applications },
     { data: latest },
     health,
   ] = await Promise.all([
@@ -54,6 +56,8 @@ export default async function AdminDashboardPage() {
     // The Enquiries tab's count: the last 24 hours' taps not yet an order.
     supabase.from('whatsapp_enquiries').select('id', { count: 'exact', head: true })
       .gte('created_at', newEnquiriesSince()).is('converted_order_id', null),
+    // Job applications from /careers in the last 24 hours.
+    supabase.from('job_applications').select('id', { count: 'exact', head: true }).gte('created_at', newApplicationsSince()),
     supabase.from('orders').select('id, status, is_test, customer_name, total_amount, created_at')
       .order('created_at', { ascending: false }).limit(5),
     // The same report the Status page shows; the card lists only what isn't green.
@@ -71,7 +75,7 @@ export default async function AdminDashboardPage() {
   // The "Needs doing" queue: facts that cannot be loaded stay unknown, never zero.
   const tasks = buildTasks(await loadTaskInput(leadsWaiting))
 
-  const chips = waitingChips({ samples: samples ?? 0, messages: messages ?? 0, reviews: reviews ?? 0, reminders: leadsWaiting, enquiries: enquiries ?? 0 })
+  const chips = waitingChips({ samples: samples ?? 0, messages: messages ?? 0, reviews: reviews ?? 0, reminders: leadsWaiting, enquiries: enquiries ?? 0, applications: applications ?? 0 })
 
   return (
     <HomeView

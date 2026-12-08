@@ -6,16 +6,18 @@ import type { Metadata } from 'next'
 // On a desktop the sidebar already lists everything, but the page works there
 // too.
 import Link from 'next/link'
-import { Activity, BarChart3, ChevronRight, Clapperboard, Globe, Link2, LogOut, Radio, Route, Search, SearchCheck, SlidersHorizontal, Star, Tags, type LucideIcon } from 'lucide-react'
+import { Activity, BarChart3, Briefcase, ChevronRight, Clapperboard, Globe, Link2, LogOut, Radio, Route, Search, SearchCheck, SlidersHorizontal, Star, Tags, type LucideIcon } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { logout } from '@/app/actions/auth'
 import { ADMIN_SECTIONS, MORE_SECTION_KEYS, type AdminSectionKey } from '@/utils/adminNav'
 import { META_SIGNAL_COLUMNS, deliveredPending, purchasePending, type MetaSignalOrder } from '@/utils/metaSignals'
+import { newApplicationsSince } from '@/utils/careersAdmin'
 
 export const metadata: Metadata = { title: 'More' }
 export const dynamic = 'force-dynamic'
 
 const ICONS: Partial<Record<AdminSectionKey, LucideIcon>> = {
+  careers: Briefcase,
   website: Globe,
   business: BarChart3,
   sourcereview: SearchCheck,
@@ -40,11 +42,15 @@ interface Note {
 export default async function AdminMorePage() {
   const supabase = await createClient()
 
-  const [reviews, videos, orders] = await Promise.all([
+  const [reviews, videos, orders, applications] = await Promise.all([
     supabase.from('reviews').select('id', { count: 'exact', head: true }).eq('is_approved', false),
     supabase.from('videos').select('id', { count: 'exact', head: true }).eq('is_active', true),
     supabase.from('orders').select(META_SIGNAL_COLUMNS).limit(5000),
+    supabase.from('job_applications').select('created_at').limit(1000),
   ])
+  const since = Date.parse(newApplicationsSince())
+  const allApplications = applications.data ?? []
+  const newApplications = allApplications.filter(a => Date.parse(a.created_at) >= since).length
 
   // The same rules as Admin → Meta, so this count and that page agree.
   const metaRows = (orders.data ?? []) as unknown as MetaSignalOrder[]
@@ -54,6 +60,9 @@ export default async function AdminMorePage() {
   const reviewCount = reviews.count ?? 0
 
   const notes: Partial<Record<AdminSectionKey, Note>> = {
+    careers: newApplications > 0
+      ? { text: `${plural(newApplications, 'new application', 'new applications')} in the last day`, waiting: true }
+      : { text: plural(allApplications.length, 'application', 'applications'), waiting: false },
     meta: orders.error
       ? { text: 'Ad conversions', waiting: false }
       : purchases + deliveries === 0

@@ -12,7 +12,7 @@
 export type AdminSectionKey =
   | 'home' | 'orders' | 'meta' | 'google' | 'leads' | 'journeys'
   | 'catalogue' | 'inventory' | 'categories' | 'reviews' | 'videos' | 'status' | 'settings' | 'adlinks'
-  | 'website' | 'business' | 'sourcereview' | 'workstation'
+  | 'website' | 'business' | 'sourcereview' | 'workstation' | 'careers'
 
 export interface AdminSection {
   key: AdminSectionKey
@@ -35,6 +35,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { key: 'meta',       href: '/admin/meta',       label: 'Meta' },
   { key: 'google',     href: '/admin/google',     label: 'Google' },
   { key: 'leads',      href: '/admin/leads',      label: 'Leads' },
+  { key: 'careers',    href: '/admin/careers',    label: 'Job applications' },
   { key: 'journeys',   href: '/admin/journeys',   label: 'Journeys' },
   { key: 'catalogue',  href: '/admin/catalogue',  label: 'Catalogue' },
   { key: 'inventory',  href: '/admin/inventory',  label: 'Products' },
@@ -70,7 +71,7 @@ export const MORE_HREF = '/admin/more'
 
 /** The sections reached through More on a phone, in the More page's order. */
 export const MORE_SECTION_KEYS: AdminSectionKey[] = [
-  'workstation', 'website', 'business', 'sourcereview', 'meta', 'google', 'journeys', 'reviews', 'videos', 'status', 'settings', 'adlinks',
+  'workstation', 'careers', 'website', 'business', 'sourcereview', 'meta', 'google', 'journeys', 'reviews', 'videos', 'status', 'settings', 'adlinks',
 ]
 
 /** The sections the phone's Catalogue tab covers: the hub, products and categories. */
@@ -108,7 +109,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   // Run 4 (14 Nov 2026): grouped by the job a member of staff is doing, not
   // by system. Meta and Google sit under Marketing as the conversion tools
   // they are; every original address still works.
-  { label: 'Daily work',         keys: ['home', 'workstation', 'orders', 'leads', 'sourcereview'] },
+  { label: 'Daily work',         keys: ['home', 'workstation', 'orders', 'leads', 'careers', 'sourcereview'] },
   { label: 'Website & business', keys: ['website', 'business', 'journeys'] },
   { label: 'Marketing',          keys: ['meta', 'google', 'adlinks'] },
   { label: 'Shop',               keys: ['catalogue', 'inventory', 'categories', 'reviews', 'videos'] },
