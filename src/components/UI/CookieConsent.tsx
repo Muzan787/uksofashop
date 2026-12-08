@@ -99,8 +99,9 @@ export default function CookieConsent() {
 
   // Run 11 put product pages on the non-blocking sheet too. Run 13 measured
   // the cost: on product-page landings (where both winning Meta ads land) the
-  // share of visitors answering fell from 87.6% (15-29 Nov) to 68.3% (1-7 Dec)
-  // and refusals did not rise - people scrolled past it, as the October sheet
+  // share of sessions answering fell from 74.2% (15-29 Nov) to 63.2% (1-7 Dec)
+  // (other landings, unchanged, held at ~52%) and refusals did not rise - people
+  // scrolled past it, as the October sheet
   // had shown. Product pages are back on the modal: it clears the moment either
   // button is tapped, so the buy bar is covered only until the visitor answers.
   // Checkout keeps the sheet, so Place order is never locked behind it.
