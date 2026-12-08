@@ -1023,8 +1023,17 @@ html.entrance .brand-entrance__rule {
 
    The element must be aria-hidden and pointer-events:none; it is lighting. */
 .aurora {
+  /* Run 15 CLS fix: anchor the box at the section's top-left and push it out with
+     a transform instead of a negative inset. With inset:-30% the box's start
+     point moved whenever the hero grew after hydration (Chrome counted it as a
+     layout shift, ~0.16 on phones). Transforms are not layout shifts, and the
+     top-left anchor no longer moves. Visual result is the same 160% box. */
   position: absolute;
-  inset: -30%;
+  top: 0;
+  left: 0;
+  width: 160%;
+  height: 160%;
+  transform: translate(-18.75%, -18.75%);
   pointer-events: none;
 }
 
