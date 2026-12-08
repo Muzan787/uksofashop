@@ -97,20 +97,22 @@ export default function CookieConsent() {
 
   if (!open) return null
 
-  // Run 11 (owner rule: the cookie banner must never cover Add to basket, Go to
-  // checkout or Place order). On the pages that carry a pinned buy bar the
-  // question is a sheet that does not lock the page, and the bar stands on top
-  // of it (--consent-h). Everywhere else it stays the modal described above.
-  return isBuyPage(pathname)
+  // Run 11 put product pages on the non-blocking sheet too. Run 13 measured
+  // the cost: on product-page landings (where both winning Meta ads land) the
+  // share of visitors answering fell from 87.6% (15-29 Nov) to 68.3% (1-7 Dec)
+  // and refusals did not rise - people scrolled past it, as the October sheet
+  // had shown. Product pages are back on the modal: it clears the moment either
+  // button is tapped, so the buy bar is covered only until the visitor answers.
+  // Checkout keeps the sheet, so Place order is never locked behind it.
+  return isCheckoutPage(pathname)
     ? <ConsentSheet entered={entered} onAnswer={answer} />
     : <ConsentDialog entered={entered} onAnswer={answer} />
 }
 
-/** Basket/checkout and product pages (/shop/<category>/<product>). */
-export function isBuyPage(pathname: string | null): boolean {
+/** Basket/checkout only: the one place the question must not lock the page. */
+export function isCheckoutPage(pathname: string | null): boolean {
   if (!pathname) return false
-  if (pathname === '/checkout' || pathname.startsWith('/checkout/')) return true
-  return /^\/shop\/[^/]+\/[^/]+\/?$/.test(pathname)
+  return pathname === '/checkout' || pathname.startsWith('/checkout/')
 }
 
 /** Publishes the open panel's height on <html> as --consent-h. */
