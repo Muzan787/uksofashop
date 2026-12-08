@@ -15,6 +15,7 @@ import { trackingSetup } from '@/utils/trackingSetup'
 import { TRACKING_MODES, type TrackingMode } from '@/utils/shopSettings'
 import { PageHeader } from '@/components/Admin/ui/AdminUi'
 import MetaHoldButtons from './MetaHoldButtons'
+import MetaAutoSendCard from './MetaAutoSendCard'
 import { CancelledAfterSending, LatestEvents, ModeAndDevice, ReplyLine, SetupCard, type LoggedEvent } from './TrackingSections'
 
 export const metadata: Metadata = { title: 'Meta' }
@@ -275,6 +276,7 @@ export default async function MetaAdminPage(props: { searchParams: SearchParams 
         title="Meta"
         lead="Order-linked Meta conversion control. Purchase becomes eligible only after the order is confirmed. Delivered becomes eligible only after the order is actually delivered."
       />
+      <MetaAutoSendCard />
       {attemptsFailed && (
         <p role="alert" className="rounded-md border border-ember-500 bg-calico-100 p-4 text-sm text-ink-900">
           Meta&apos;s replies could not be loaded just now, so sent events may show as &ldquo;reply unclear&rdquo;. That is a display gap, not proof Meta refused them.

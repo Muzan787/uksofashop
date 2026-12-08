@@ -220,8 +220,8 @@ test('GA4: Live to the collector, Test to the validator, Dry run nowhere; the cl
 
 test('Test and Dry run never claim the order, stage Google or write the send ledger', () => {
   const src = read('src/utils/orderConversions.ts')
-  assert.match(src, /if \(live\) \{\s+const \{ data: staged/, 'Google staging is Live only')
-  assert.match(src, /if \(live\) \{\s+const \{ data: claimed \}/, 'the claim is Live only')
+  assert.match(src, /if \(live(?: && !retry)?\) \{\s+const \{ data: staged/, 'Google staging is Live only (and never repeated on a Run 14 retry)')
+  assert.match(src, /if \(live(?: && !retry)?\) \{\s+const \{ data: claimed \}/, 'the claim is Live only')
   assert.match(src, /if \(live\) await admin\.from\('conversion_events'\)\.insert\(\[/, 'the ledger is Live only')
   assert.match(src, /from\('meta_signal_holds'\)[\s\S]{0,120}if \(hold\) return/, 'a held order sends nothing')
   assert.match(read('src/utils/googleServer.ts'), /if \(\(await getTrackingMode\(\)\) !== 'live'\) return/)
@@ -362,7 +362,7 @@ test('Settings and Ad links are reachable from More, and the tracking actions ch
   assert.equal(nav.activePhoneTab('/admin/ad-links'), 'more')
   const actions = read('src/app/actions/tracking.ts')
   const exported = [...actions.matchAll(/export async function (\w+)\(/g)].map(m => m[1])
-  assert.deepEqual(exported.sort(), ['setMetaHold', 'setStaffDevice', 'setTrackingMode'])
+  assert.deepEqual(exported.sort(), ['setMetaAutoSend', 'setMetaHold', 'setStaffDevice', 'setTrackingMode'])
   for (const name of exported) {
     const body = actions.slice(actions.indexOf(`export async function ${name}(`)).split(/\nexport async function /)[0]
     assert.match(body, /adminGuard\(\)/, `${name} checks for an admin`)

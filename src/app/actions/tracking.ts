@@ -87,3 +87,29 @@ export async function setStaffDevice(on: boolean): Promise<TrackingResult> {
   revalidatePath('/admin/meta')
   return { ok: true }
 }
+
+// ── Run 14: automatic Meta sending ───────────────────────────────────────────
+
+/**
+ * The owner switch for the meta-conversions job. Off, the job sends nothing.
+ * On, it sends only what the queue already marks "Ready to send", through the
+ * same sender as the Send button. Manual Send, Hold and Don't send keep working
+ * either way.
+ */
+export async function setMetaAutoSend(on: boolean): Promise<TrackingResult> {
+  if (await adminGuard()) return NOT_ADMIN
+  if (typeof on !== 'boolean') return { ok: false, text: 'Choose On or Off.' }
+  const supabase = await createClient()
+  // The RPC is new in Run 14 and not in the generated types yet.
+  const { error } = await (supabase.rpc as unknown as (fn: string, args: object) => Promise<{ error: { message: string } | null }>)(
+    'set_meta_auto_send', { p_on: on },
+  )
+  if (error) {
+    if (error.message.includes('NOT_AUTHORISED')) return NOT_ADMIN
+    if (error.message.includes('set_meta_auto_send')) return { ok: false, text: 'Automatic sending isn’t installed on the database yet.' }
+    return { ok: false, text: 'That didn’t save. Try again in a minute.' }
+  }
+  updateTag(SHOP_SETTINGS_TAG)
+  revalidatePath('/admin/meta')
+  return { ok: true }
+}

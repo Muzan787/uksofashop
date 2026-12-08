@@ -116,17 +116,35 @@ export function isCheckoutPage(pathname: string | null): boolean {
   return pathname === '/checkout' || pathname.startsWith('/checkout/')
 }
 
-/** Publishes the open panel's height on <html> as --consent-h. */
+/**
+ * Publishes how much of the viewport bottom the open panel occupies on <html>
+ * as --consent-h. Run 14: measured from the panel's top edge to the bottom of
+ * the viewport, not its box height. From sm up the sheet floats 20px above the
+ * bottom (sm:bottom-5), and publishing only its height left the pinned
+ * checkout bar's last 20px under the sheet at 768px wide.
+ */
 function usePublishHeight(panel: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = panel.current
     if (!el) return
     const root = document.documentElement
-    const set = () => root.style.setProperty('--consent-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    const set = () => {
+      const r = el.getBoundingClientRect()
+      const occupied = Math.max(r.height, window.innerHeight - r.top)
+      root.style.setProperty('--consent-h', `${Math.ceil(occupied)}px`)
+    }
     set()
     const ro = new ResizeObserver(set)
     ro.observe(el)
-    return () => { ro.disconnect(); root.style.removeProperty('--consent-h') }
+    window.addEventListener('resize', set)
+    // The sheet slides up 16px as it enters; re-measure once it has settled.
+    el.addEventListener('transitionend', set)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', set)
+      el.removeEventListener('transitionend', set)
+      root.style.removeProperty('--consent-h')
+    }
   }, [panel])
 }
 
