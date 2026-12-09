@@ -61,6 +61,8 @@ export interface DispatchDeps {
 }
 
 export const MAX_PER_RUN = 10
+/** Run 18: no single run, manual or scheduled, may send more than this. */
+export const MAX_PER_RUN_HARD = 25
 export const MAX_ATTEMPTS = 3
 /** Meta de-duplicates a repeated event_id for 48 hours; stay well inside it. */
 export const RETRY_WINDOW_MS = 46 * 3600 * 1000
@@ -92,6 +94,8 @@ export interface DispatchSummary {
   retried: number
   leaseBusy: number
   notSent: number
+  /** Run 18: ready events not started this run (cap or time budget). They stay in the queue. */
+  remaining: number
   /** Earliest send-by deadline still waiting after this run (ISO), for the Admin card. */
   nextDeadline: string | null
   /** Per-event lines with the order reference only - no customer data. */
@@ -126,11 +130,28 @@ export function retryable(attempts: ConversionAttempt[], kind: DispatchKind, ord
 
 const ref = (id: string) => id.substring(0, 8).toUpperCase()
 
-export async function runMetaDispatch(deps: DispatchDeps): Promise<DispatchSummary> {
+/**
+ * Run 18: how one run is bounded. The scheduled job uses the defaults. The
+ * owner's manual "Send all eligible ..." buttons pass `only` (one event type
+ * per press) and a time budget, so one press is one bounded batch; whatever is
+ * left is reported as `remaining` and waits for the next press. Nothing is
+ * ever queued for later.
+ */
+export interface RunOptions {
+  only?: DispatchKind
+  maxPerRun?: number
+  /** Stop starting new sends once this many ms have passed since the run began. */
+  budgetMs?: number
+}
+
+export async function runMetaDispatch(deps: DispatchDeps, opts: RunOptions = {}): Promise<DispatchSummary> {
   const s: DispatchSummary = {
     enabled: false, considered: 0, ready: 0, accepted: 0, ambiguous: 0, rejected: 0,
-    skipped: 0, retried: 0, leaseBusy: 0, notSent: 0, nextDeadline: null, log: [],
+    skipped: 0, retried: 0, leaseBusy: 0, notSent: 0, remaining: 0, nextDeadline: null, log: [],
   }
+  const cap = Math.max(1, Math.min(opts.maxPerRun ?? MAX_PER_RUN, MAX_PER_RUN_HARD))
+  const kinds: DispatchKind[] = opts.only ? [opts.only] : ['purchase', 'delivered']
+  const startedAt = deps.now()
   if (!(await deps.enabled())) return s
   s.enabled = true
 
@@ -141,7 +162,7 @@ export async function runMetaDispatch(deps: DispatchDeps): Promise<DispatchSumma
 
   for (const order of orders) {
     const attempts = await deps.attempts(order.id)
-    for (const kind of ['purchase', 'delivered'] as const) {
+    for (const kind of kinds) {
       s.considered++
       const now = deps.now()
       const sentAt = kind === 'purchase' ? order.purchase_event_sent_at : order.delivered_event_sent_at
@@ -171,7 +192,8 @@ export async function runMetaDispatch(deps: DispatchDeps): Promise<DispatchSumma
 
   let done = 0
   for (const job of jobs) {
-    if (done >= MAX_PER_RUN) { waiting.push(job.sendBy); continue }
+    const overBudget = opts.budgetMs !== undefined && deps.now() - startedAt >= opts.budgetMs
+    if (done >= cap || overBudget) { s.remaining++; waiting.push(job.sendBy); continue }
     const { order, kind } = job
     if (!(await deps.lease(order.id, kind, LEASE_SECONDS))) { s.leaseBusy++; waiting.push(job.sendBy); continue }
     try {

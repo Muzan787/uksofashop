@@ -11,11 +11,13 @@ import { cancelledAfterSending, deliveredEligible, holdState, isGoogleOnlyAcquis
 import { metaReply, type ConversionAttempt, type MetaReply } from '@/utils/metaReply'
 import { classifyMetaEvent, META_EVENT_MAX_AGE_MS, QUEUE_FILTERS, QUEUE_LABEL, type ConsentReason, type QueueItem, type QueueState } from '@/utils/metaQueue'
 import { orderAdvertisingConsent } from '@/utils/metaOrderConsent'
+import { retryable } from '@/utils/metaDispatch'
 import { trackingSetup } from '@/utils/trackingSetup'
 import { TRACKING_MODES, type TrackingMode } from '@/utils/shopSettings'
 import { PageHeader } from '@/components/Admin/ui/AdminUi'
 import MetaHoldButtons from './MetaHoldButtons'
 import MetaAutoSendCard from './MetaAutoSendCard'
+import MetaBulkSend, { type BulkPreview } from './MetaBulkSend'
 import { CancelledAfterSending, LatestEvents, ModeAndDevice, ReplyLine, SetupCard, type LoggedEvent } from './TrackingSections'
 
 export const metadata: Metadata = { title: 'Meta' }
@@ -228,6 +230,33 @@ export default async function MetaAdminPage(props: { searchParams: SearchParams 
   const deliveredWaitingRows = orders.filter(o => unsentWaiting(o, 'delivered'))
   const cancelledSent = orders.filter(cancelledAfterSending)
 
+  // Run 18: the two "Send all eligible ..." buttons. Same classification as
+  // the rows below; the server checks each event again when it is pressed.
+  const bulkPreview = (kind: 'purchase' | 'delivered'): BulkPreview => {
+    const ready = orders
+      .filter(o => q(o)[kind].state === 'eligible' && q(o)[kind].sendBy)
+      .sort((a, b) => Date.parse(q(a)[kind].sendBy!) - Date.parse(q(b)[kind].sendBy!))
+    const reasons = new Map<string, number>()
+    for (const o of orders) {
+      const item = q(o)[kind]
+      if (item.state === 'eligible' || !unsentWaiting(o, kind)) continue
+      // Only events still inside Meta's window: older history is not a skip.
+      if (item.state === 'too_old') continue
+      reasons.set(item.label, (reasons.get(item.label) ?? 0) + 1)
+    }
+    // Sent events whose only reply was unclear and that the existing safe
+    // policy (same event id, backoff, 3 tries, 46 h) would retry now.
+    const retries = orders.filter(o => (kind === 'purchase' ? o.purchase_event_sent_at : o.delivered_event_sent_at) &&
+      retryable(attemptsBy.get(`${o.id}:${kind === 'purchase' ? 'Purchase' : 'OrderDelivered'}`) ?? [], kind, o, now))
+    return {
+      kind,
+      retryDue: retries.map(o => shortRef(o.id)),
+      eligible: ready.map(o => ({ ref: shortRef(o.id), sendBy: dualTimeText(q(o)[kind].sendBy!) ?? '' })),
+      skipped: [...reasons].map(([label, count]) => ({ label, count })),
+      oldestDeadline: ready.length ? dualTimeText(q(ready[0])[kind].sendBy!) ?? null : null,
+    }
+  }
+
   const queueCount = (s: QueueState) =>
     orders.reduce((n, o) => n + (q(o).purchase.state === s ? 1 : 0) + (q(o).delivered.state === s ? 1 : 0), 0)
 
@@ -276,6 +305,7 @@ export default async function MetaAdminPage(props: { searchParams: SearchParams 
         title="Meta"
         lead="Order-linked Meta conversion control. Purchase becomes eligible only after the order is confirmed. Delivered becomes eligible only after the order is actually delivered."
       />
+      <MetaBulkSend purchase={bulkPreview('purchase')} delivered={bulkPreview('delivered')} />
       <MetaAutoSendCard />
       {attemptsFailed && (
         <p role="alert" className="rounded-md border border-ember-500 bg-calico-100 p-4 text-sm text-ink-900">

@@ -49,10 +49,10 @@ export default async function MetaAutoSendCard() {
           <p className="m-0 mt-1 max-w-2xl text-sm text-ink-600">
             {installed
               ? 'When on, every 30 minutes the shop sends events marked “Ready to send”, oldest deadline first, through the same sender as the Send button. Consent, Hold and Don’t send are checked again at the moment of sending.'
-              : 'Not installed on the database yet. Use the Send button below.'}
+              : 'Not installed and not scheduled: the shop never sends to Meta on its own. Use the “Send all eligible” buttons above or a single Send button below.'}
           </p>
         </div>
-        <MetaAutoSendSwitch on={on} installed={installed} />
+        {installed && <MetaAutoSendSwitch on={on} installed={installed} />}
       </div>
       {installed && (
         <dl className="m-0 mt-3 grid gap-2 text-sm sm:grid-cols-4">

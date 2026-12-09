@@ -29,13 +29,21 @@ const WINDOW_MS = 7 * 86400 * 1000
 
 type Row = DispatchOrder & { created_at: string | null; visitor_id: string | null; session_id: string | null; arrival_id: string | null }
 
-export function metaDispatchDeps(): DispatchDeps {
+/**
+ * Run 18: `manual` is the owner pressing "Send all eligible ..." in Admin ->
+ * Meta. It needs the same production server and Live tracking mode as every
+ * send, but NOT the automatic switch: a press is the owner's own decision, made
+ * once, and it never schedules anything. The automatic job (`auto`) still sends
+ * nothing unless shop_settings.meta_auto_send is true.
+ */
+export function metaDispatchDeps(mode: 'auto' | 'manual' = 'auto', who = 'job'): DispatchDeps {
   const db = createUntypedAdminClient()
-  const holder = `job-${process.pid}-${Date.now()}`
+  const holder = `${mode === 'manual' ? `manual-${who}` : 'job'}-${process.pid}-${Date.now()}`
   return {
     async enabled() {
       if (!isServerTrackingEnabled()) return false
       if ((await getTrackingMode()) !== 'live') return false
+      if (mode === 'manual') return true
       const { data, error } = await db.from('shop_settings').select('meta_auto_send').maybeSingle()
       if (error) return false // column not there yet = switched off
       return (data as { meta_auto_send?: boolean } | null)?.meta_auto_send === true
@@ -78,7 +86,18 @@ export function metaDispatchDeps(): DispatchDeps {
       const { error } = await db.rpc('release_meta_dispatch_lease', { p_order_id: orderId, p_kind: kind, p_holder: holder })
       if (error) await db.from('meta_dispatch_leases').delete().eq('order_id', orderId).eq('kind', kind).eq('holder', holder)
     },
-    send: (orderId, kind) => reportOrderConversion(orderId, kind),
+    async send(orderId, kind) {
+      // Same repair as the single Send Delivered button: a delivered sale never
+      // gets OrderDelivered without its Purchase. The sender re-checks every
+      // rule for the Purchase too, and its claim stops a second Purchase.
+      if (kind === 'delivered') {
+        const { data } = await db.from('orders').select('purchase_event_sent_at').eq('id', orderId).maybeSingle()
+        if (data && !(data as { purchase_event_sent_at: string | null }).purchase_event_sent_at) {
+          await reportOrderConversion(orderId, 'purchase')
+        }
+      }
+      await reportOrderConversion(orderId, kind)
+    },
     resend: (orderId, kind) => reportOrderConversion(orderId, kind, { retryAmbiguous: true }),
     async reload(orderId) {
       const { data } = await db.from('orders').select(ORDER_COLUMNS).eq('id', orderId).maybeSingle()

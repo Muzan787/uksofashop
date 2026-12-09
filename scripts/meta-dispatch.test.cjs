@@ -252,7 +252,10 @@ test('the job is off unless the owner switch is on, tracking is Live, and this i
   assert.match(job, /if \(!isServerTrackingEnabled\(\)\) return false/)
   assert.match(job, /if \(\(await getTrackingMode\(\)\) !== 'live'\) return false/)
   assert.match(job, /meta_auto_send === true/)
-  assert.match(job, /send: \(orderId, kind\) => reportOrderConversion\(orderId, kind\)/)
+  // Run 18: send repairs a missing Purchase first, then the event, both through the production sender.
+  assert.match(job, /await reportOrderConversion\(orderId, 'purchase'\)\s+\}\s+\}\s+await reportOrderConversion\(orderId, kind\)/)
+  // The scheduled job always runs in 'auto' mode (owner switch required).
+  assert.match(job, /runMetaDispatch\(metaDispatchDeps\(\)\)/)
   const sql = src('supabase/not-applied/20261208120000_run14_meta_auto_send.sql')
   assert.match(sql, /meta_auto_send boolean not null default false/)
   assert.match(sql, /perform private\.require_admin\(\)/)
