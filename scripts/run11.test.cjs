@@ -78,14 +78,17 @@ test('outside local review the guard does nothing (production unchanged)', () =>
 })
 
 // ── Cookie sheet on buy pages, pinned bar ────────────────────────────────────
-test('the cookie question never covers a buy bar: a sheet on product and checkout pages, the modal elsewhere', () => {
+test('the cookie question: a centred modal on every page except checkout, where a sheet never locks Place order (Run 13)', () => {
   const src = read('src/components/UI/CookieConsent.tsx').replace(/\r\n/g, '\n')
-  const m = src.match(/export function isBuyPage[\s\S]*?\n}\n/)
-  assert.ok(m, 'isBuyPage exported')
-  const isBuyPage = vm.runInNewContext(`(${ts.transpileModule(m[0].replace('export ', ''), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.trim().replace(/;$/, '')})`)
-  for (const p of ['/checkout', '/shop/u-shaped-sofa/bishop-u-shaped-scattered-back-sofa']) assert.equal(isBuyPage(p), true, p)
-  for (const p of ['/', '/shop/corner-sofa', '/collection/verona-sofa', '/christmas', null]) assert.equal(isBuyPage(p), false, String(p))
+  const m = src.match(/export function isCheckoutPage[\s\S]*?\n}\n/)
+  assert.ok(m, 'isCheckoutPage exported')
+  const isCheckoutPage = vm.runInNewContext(`(${ts.transpileModule(m[0].replace('export ', ''), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText.trim().replace(/;$/, '')})`)
+  for (const p of ['/checkout', '/checkout/thanks']) assert.equal(isCheckoutPage(p), true, p)
+  for (const p of ['/', '/shop/u-shaped-sofa/bishop-u-shaped-scattered-back-sofa', '/shop/corner-sofa', '/christmas', null]) assert.equal(isCheckoutPage(p), false, String(p))
   assert.match(src, /--consent-h/)
+  // Run 14: the sheet floats 20px up from sm; publish what it occupies, not its box height
+  assert.match(src, /window\.innerHeight - r\.top/)
+  assert.match(src, /addEventListener\('transitionend', set\)/)
   assert.match(read('src/app/globals.css'), /\.checkout-bar \{\s*bottom: calc\(var\(--consent-h, 0px\) \+ env\(safe-area-inset-bottom\)\)/)
 })
 

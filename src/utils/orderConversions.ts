@@ -57,6 +57,14 @@ const SENT_COLUMN = {
 export async function reportOrderConversion(
   orderId: string,
   kind: ConversionKind,
+  /**
+   * Run 14 (utils/metaDispatch.ts): re-send an event whose only recorded reply
+   * was unclear ('ambiguous'), with its ORIGINAL event_id so Meta de-duplicates
+   * it. Never for an event Meta accepted or rejected, never after the third
+   * attempt or 46 hours after the first dispatch, never in Test / Dry run.
+   * Google staging and GA4 are not repeated.
+   */
+  opts: { retryAmbiguous?: boolean } = {},
 ): Promise<void> {
   try {
     // Production gate (utils/trackingEnv.ts). Placed BEFORE the guard column
@@ -117,7 +125,26 @@ export async function reportOrderConversion(
     if (!conversionTime) return
 
     const alreadySent = (order as Record<string, unknown>)[sentColumn]
-    if (alreadySent) return
+    const retry = Boolean(opts.retryAmbiguous)
+    if (alreadySent && !retry) return
+    let attemptNo = 1
+    if (retry) {
+      if (!alreadySent || !live) return
+      const { data: prior } = await admin.from('conversion_events')
+        .select('created_at, response_metadata')
+        .eq('order_id', orderId).eq('platform', 'meta')
+        .eq('event_name', kind === 'purchase' ? 'Purchase' : 'OrderDelivered')
+        .order('created_at', { ascending: true })
+      const rows = (prior ?? []) as { created_at: string; response_metadata: { outcome?: string } | null }[]
+      const outcomes = rows.map(r => r.response_metadata?.outcome)
+      if (
+        !rows.length || rows.length >= 3 ||
+        outcomes[outcomes.length - 1] !== 'ambiguous' ||
+        outcomes.includes('accepted') || outcomes.includes('rejected') ||
+        Date.now() - Date.parse(rows[0].created_at) > 46 * 3600 * 1000
+      ) return
+      attemptNo = rows.length + 1
+    }
 
     const value = Number(order.total_amount)
     const shortCode = orderId.substring(0, 8).toUpperCase()
@@ -131,7 +158,8 @@ export async function reportOrderConversion(
     const postcode = order.shipping_address?.split(',').pop()?.trim() ?? null
     const conversionStage = kind === 'purchase' ? 'confirmed' : 'delivered'
     // Live only: a staged row is a real Google conversion once the Sheet sync runs.
-    if (live) {
+    // A Meta retry never re-stages: the first attempt already did.
+    if (live && !retry) {
       const { data: staged, error: stagingError } = await admin
         .from('google_offline_conversions')
         .upsert(
@@ -195,7 +223,7 @@ export async function reportOrderConversion(
     // requests cannot both win, so a double-click in the admin panel reports
     // one conversion rather than two.
     // Test and Dry run claim nothing: the order stays waiting for the real send.
-    if (live) {
+    if (live && !retry) {
       const { data: claimed } = await admin
         .from('orders')
         .update({ [sentColumn]: new Date().toISOString() })
@@ -284,7 +312,7 @@ export async function reportOrderConversion(
 
       // GA4 only gets a purchase. A second monetary event for the same order
       // would double the revenue in the Monetisation reports.
-      !GOOGLE_GTM_ENABLED && kind === 'purchase' && order.ga_client_id
+      !GOOGLE_GTM_ENABLED && !retry && kind === 'purchase' && order.ga_client_id
         ? sendGa4Event({
             clientId: clientIdFromGaCookie(order.ga_client_id) ?? order.ga_client_id,
             name: 'purchase',
@@ -329,9 +357,9 @@ export async function reportOrderConversion(
         event_id: kind === 'purchase' ? order.purchase_event_id : `${order.purchase_event_id}-delivered`,
         sent_at: metaDelivery.outcome === 'skipped' ? null : dispatchAt,
         status: metaDelivery.outcome === 'skipped' ? 'skipped' as const : 'sent' as const,
-        response_metadata: { ...metaDelivery, dispatch_at: dispatchAt, business_event_time: conversionTime },
+        response_metadata: { ...metaDelivery, dispatch_at: dispatchAt, business_event_time: conversionTime, attempt: attemptNo, ...(retry ? { retry_of_ambiguous: true } : {}) },
       },
-      ...(!GOOGLE_GTM_ENABLED && kind === 'purchase' && order.ga_client_id
+      ...(!GOOGLE_GTM_ENABLED && !retry && kind === 'purchase' && order.ga_client_id
         ? [{
             order_id: orderId,
             platform: 'ga4' as const,

@@ -17,6 +17,7 @@ import { claimJobTicket, finishJobRun, type JobOutcome } from '@/utils/jobRuns'
 import { runReviewRequests } from '@/utils/jobs/reviewRequests'
 import { runWeeklyDigest } from '@/utils/jobs/weeklyDigest'
 import { runHealthCheck } from '@/utils/jobs/healthCheck'
+import { runMetaConversions } from '@/utils/jobs/metaConversions'
 import { rateLimit, callerKey } from '@/utils/rateLimit'
 
 export const dynamic = 'force-dynamic'
@@ -27,6 +28,8 @@ const JOBS: Record<string, () => Promise<JobOutcome>> = {
   'review-requests': runReviewRequests,
   'weekly-digest': runWeeklyDigest,
   'health-check': runHealthCheck,
+  // Run 14: sends nothing unless shop_settings.meta_auto_send is on.
+  'meta-conversions': runMetaConversions,
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ job: string }> }) {
