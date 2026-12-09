@@ -640,8 +640,6 @@ export default function ProductPageClient({
                     )}
                   </>
                 }
-                madeToOrder={madeToOrder}
-                fabricCount={madeToOrder ? fabrics.reduce((n, c) => n + c.fabrics.length, 0) : 0}
                 added={added}
                 onAdd={() => handleAdd('primary')}
                 inWishlist={inWishlist}

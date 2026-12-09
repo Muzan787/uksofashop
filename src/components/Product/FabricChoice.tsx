@@ -43,10 +43,19 @@ export default function FabricChoice({ collections, selected, onOpen, onClear }:
 
   const total = collections.reduce((n, c) => n + c.fabrics.length, 0);
 
-  // Run 16: real swatches from the chooser instead of a palette icon - the
-  // first fabric of each collection, so the strip shows the range (chenille,
-  // velvet, leather...) rather than five greys. The badge is what is left.
-  const preview = collections.map(c => c.fabrics[0]).filter(Boolean).slice(0, 5);
+  // Run 16/17: real swatches from the chooser instead of a palette icon. One
+  // from each collection first, so the strip shows the range (chenille,
+  // velvet, leather...) rather than five greys; a library with fewer than five
+  // collections tops up from the next fabrics so there are always five when
+  // five exist. The badge is the real remainder (70 fabrics -> +65).
+  const PREVIEW = 5;
+  const preview: Fabric[] = collections.map(c => c.fabrics[0]).filter(Boolean).slice(0, PREVIEW);
+  for (const c of collections) {
+    for (const f of c.fabrics) {
+      if (preview.length >= PREVIEW) break;
+      if (!preview.some(p => p.id === f.id)) preview.push(f);
+    }
+  }
   const remaining = total - preview.length;
 
   return (
@@ -79,24 +88,33 @@ export default function FabricChoice({ collections, selected, onOpen, onClear }:
             )}
           </span>
         ) : preview.length > 0 ? (
-          <span aria-hidden="true" data-testid="fabric-preview" className="flex shrink-0 items-center">
-            {preview.map((f, i) => (
-              <span
-                key={f.id}
-                className={`relative block h-8 w-8 overflow-hidden rounded-pill bg-calico-200 shadow-[0_0_0_2px_var(--color-calico-50)] ${i ? '-ml-2.5' : ''}`}
-                style={f.hex ? { background: f.hex } : undefined}
-              >
-                {f.image && (
-                  <Image src={f.image} alt="" fill sizes="32px" loading="lazy" className="object-cover" />
-                )}
-              </span>
-            ))}
-            {remaining > 0 && (
-              <span className="-ml-2.5 grid h-8 min-w-8 place-items-center rounded-pill bg-ink-900 px-1.5 font-data text-[11px] font-semibold tabular-nums text-calico-50 shadow-[0_0_0_2px_var(--color-calico-50)]">
-                +{remaining}
-              </span>
-            )}
-          </span>
+          // Run 17: compact on purpose. Below 1024px the five real swatches and
+          // the exact remainder sit in a 40px cluster, the same slot the old
+          // palette icon used, so the heading and the sample terms keep the
+          // lines they had (measured against the live layout at 320-1440px).
+          // From 1024px, where the column has room, they sit in a short strip.
+          <>
+            <span aria-hidden="true" data-testid="fabric-preview" className="grid h-10 w-10 shrink-0 grid-cols-[repeat(3,11px)] content-center gap-y-0.5 lg:hidden">
+              {preview.map(f => (
+                <Swatch key={f.id} fabric={f} className="h-[18px] w-[18px]" />
+              ))}
+              {remaining > 0 && (
+                <span className="relative grid h-[18px] min-w-[18px] place-items-center rounded-pill px-[2px] bg-ink-900 font-data text-[8px] font-semibold leading-none tabular-nums text-calico-50 shadow-[0_0_0_1.5px_var(--color-calico-50)]">
+                  +{remaining}
+                </span>
+              )}
+            </span>
+            <span aria-hidden="true" className="hidden shrink-0 items-center lg:flex">
+              {preview.map((f, i) => (
+                <Swatch key={f.id} fabric={f} className={`h-8 w-8 ${i ? '-ml-2.5' : ''}`} />
+              ))}
+              {remaining > 0 && (
+                <span className="relative -ml-2.5 grid h-8 min-w-8 place-items-center rounded-pill bg-ink-900 px-2 font-data text-[11px] font-semibold tabular-nums text-calico-50 shadow-[0_0_0_2px_var(--color-calico-50)]">
+                  +{remaining}
+                </span>
+              )}
+            </span>
+          </>
         ) : (
           <span
             aria-hidden="true"
@@ -141,4 +159,16 @@ export default function FabricChoice({ collections, selected, onOpen, onClear }:
       )}
     </div>
   );
+}
+
+/** One round fabric swatch: the real swatch photo, or its colour. */
+function Swatch({ fabric, className }: { fabric: Fabric; className: string }) {
+  return (
+    <span
+      className={`relative block overflow-hidden rounded-pill bg-calico-200 shadow-[0_0_0_1.5px_var(--color-calico-50)] ${className}`}
+      style={fabric.hex ? { background: fabric.hex } : undefined}
+    >
+      {fabric.image && <Image src={fabric.image} alt="" fill sizes="32px" loading="lazy" className="object-cover" />}
+    </span>
+  )
 }

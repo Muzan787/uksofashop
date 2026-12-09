@@ -30,37 +30,60 @@ test('real colour names pass through unchanged', () => {
   assert.equal(isRgbColourValue('Tan Faux Leather'), false)
   assert.equal(isRgbColourValue('3+2'), false)
 })
-test('"More pictures & videos" is no longer drawn on the phone photograph', () => {
+// Run 17 (owner direction, 9 Dec): shorter product page. The Run 16 chips
+// under the price, the boxed photo-request row and the collection style chips
+// are removed; the original compact treatments are restored. These tests
+// replace the Run 16 ones that asserted the removed pieces existed.
+test('Run 17: "More pictures & videos" is back in its original place (on the phone photo, link under it on desktop)', () => {
   const g = src('src/components/Product/Gallery.tsx')
-  const overlay = g.slice(g.indexOf('justify-end gap-2 px-3 pb-2'), g.indexOf('aria-label="Open the full-size photograph"'))
-  assert.ok(overlay.length > 0)
-  assert.ok(!overlay.includes('photoRequest'), 'no photo request inside the on-image controls')
-  assert.ok(g.includes('data-testid="photo-request"'))
+  const overlay = g.slice(g.indexOf('justify-between gap-2 px-3 pb-2'), g.indexOf('aria-label="Open the full-size photograph"'))
+  assert.ok(overlay.includes('photoRequest.href'), 'phone pill on the photograph, as before Run 16')
   assert.ok(g.includes('More pictures &amp; videos'), "owner's wording kept")
+  assert.match(g, /Want more pictures or videos of this \{noun\}\? Ask on WhatsApp/)
+  assert.ok(!g.includes('data-testid="photo-request"'), 'no extra boxed row under the gallery')
+  // Same href and prefilled message: both links use photoRequest.href.
+  assert.equal((g.match(/href=\{photoRequest\.href\}/g) || []).length, 2)
 })
-test('made-to-order chips only on made-to-order lines; fabric count is the live total', () => {
+test('Run 17: no extra chips under the price; the original one-line payment / UK-made note is back', () => {
   const b = src('src/components/Product/BuyBox.tsx')
-  assert.match(b, /madeToOrder && product\.origin !== 'uk' && <TrustChip/)
-  assert.match(b, /\{madeToOrder && fabricCount > 0 && \(/)
+  assert.ok(!/TrustChip/.test(b), 'no trust chips')
+  assert.ok(!/returns\.short/.test(b), 'no blanket returns badge')
+  assert.ok(!/fabricCount/.test(b))
+  assert.match(b, /\{PROMISES\.payment\.label\}, no card needed/)
+  assert.match(b, /product\.origin === 'uk' && \(/)
   assert.ok(!/70\+/.test(b), 'no "70+"')
   const p = src('src/components/Product/ProductPageClient.tsx')
-  assert.match(p, /fabricCount=\{madeToOrder \? fabrics\.reduce/)
+  assert.ok(!/fabricCount=/.test(p))
 })
-test('no new free-delivery, "usually" or urgency wording in the Run 16 pieces', () => {
+test('no new free-delivery, "usually" or urgency wording in the product pieces', () => {
   for (const f of ['src/components/Product/BuyBox.tsx', 'src/components/Product/FabricChoice.tsx', 'src/components/Category/FilterSidebar.tsx']) {
-    const added = src(f).split('Run 16')[1] || ''
-    assert.ok(!/usually £|only \d+ left|ends tonight|hurry/i.test(added), f)
+    assert.ok(!/usually £|only \d+ left|ends tonight|hurry|free delivery/i.test(src(f)), f)
   }
 })
-test('fabric preview shows real chooser fabrics and the accurate remainder', () => {
+test('fabric preview: real chooser fabrics, five when five exist, accurate remainder', () => {
   const f = src('src/components/Product/FabricChoice.tsx')
   assert.match(f, /collections\.map\(c => c\.fabrics\[0\]\)/)
+  assert.match(f, /const PREVIEW = 5/)
   assert.match(f, /const remaining = total - preview\.length/)
+  assert.match(f, /loading="lazy"/)
+  // Mirror of the component's selection, run on real shapes.
+  const pick = (collections) => {
+    const preview = collections.map(c => c.fabrics[0]).filter(Boolean).slice(0, 5)
+    for (const c of collections) for (const x of c.fabrics) { if (preview.length >= 5) break; if (!preview.some(p => p.id === x.id)) preview.push(x) }
+    return preview
+  }
+  const lib = (sizes) => sizes.map((n, ci) => ({ fabrics: Array.from({ length: n }, (_, i) => ({ id: `${ci}-${i}` })) }))
+  const seven = lib([10, 10, 10, 10, 10, 10, 10]) // 70 fabrics, 7 ranges
+  assert.equal(pick(seven).length, 5); assert.equal(70 - pick(seven).length, 65)
+  assert.deepEqual(pick(seven).map(x => x.id), ['0-0', '1-0', '2-0', '3-0', '4-0'])
+  const two = lib([3, 40])
+  assert.equal(pick(two).length, 5)
+  assert.equal(new Set(pick(two).map(x => x.id)).size, 5, 'no repeats')
+  assert.equal(pick(lib([2])).length, 2, 'never more than exist')
 })
-test('quick style chips come from the facet tally and need a real choice', () => {
+test('Run 17: the collection page has no quick style chips; the original filter sheet is unchanged', () => {
   const f = src('src/components/Category/FilterSidebar.tsx')
-  assert.match(f, /styles\.filter\(o => o\.count > 0\)\.length >= 2/)
-  assert.match(f, /onClick=\{\(\) => toggle\('style', o\.value\)\}/)
+  assert.ok(!/quick-style-chips/.test(f))
 })
 test('Meta sender writes the pending receipt BEFORE calling Meta, and finalises it after', () => {
   const s = src('src/utils/orderConversions.ts')
@@ -83,4 +106,14 @@ test('session capture is built lazily (it sits inside the googleMeasurement/cons
   const s = src('src/utils/googleSessionClient.ts')
   assert.ok(!/export const googleSessionCapture = createSessionCapture\(/.test(s), 'no construction at import time')
   assert.match(s, /instance \?\?= createSessionCapture\(/)
+})
+test('Run 17: a stale pending receipt is retried, and closed before the retry opens its own', () => {
+  const s = src('src/utils/orderConversions.ts')
+  assert.match(s, /import \{ attemptOutcome, MAX_ATTEMPTS, PENDING_STALE_MS, RETRY_WINDOW_MS \} from '\.\/metaDispatch'/)
+  assert.match(s, /const outcomes = rows\.map\(r => attemptOutcome\(r as never, now\)\)/)
+  const close = s.indexOf("reason: 'reply_lost_stale_pending'")
+  const openPending = s.indexOf("status: 'pending' as const")
+  assert.ok(close > 0 && openPending > 0 && close < openPending, 'stale pending closed before the new pending row')
+  assert.match(s, /\.eq\('id', r\.id\)\.eq\('status', 'pending'\)\.lt\('created_at', staleBefore\)/)
+  assert.ok(!/from\('conversion_events'\)\s*\.delete/.test(s), 'receipts are never deleted')
 })

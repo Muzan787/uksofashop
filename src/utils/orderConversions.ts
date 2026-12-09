@@ -34,6 +34,7 @@ import { reportGooglePurchase } from './googleServer'
 import { GOOGLE_GTM_ENABLED } from './googleMeasurement'
 import { orderAdvertisingConsent } from './metaOrderConsent'
 import { isGoogleOnlyAcquisition } from './metaSignals'
+import { attemptOutcome, MAX_ATTEMPTS, PENDING_STALE_MS, RETRY_WINDOW_MS } from './metaDispatch'
 
 type ConversionKind = 'purchase' | 'delivered'
 
@@ -131,18 +132,35 @@ export async function reportOrderConversion(
     if (retry) {
       if (!alreadySent || !live) return
       const { data: prior } = await admin.from('conversion_events')
-        .select('created_at, response_metadata')
+        .select('id, status, created_at, response_metadata')
         .eq('order_id', orderId).eq('platform', 'meta')
         .eq('event_name', kind === 'purchase' ? 'Purchase' : 'OrderDelivered')
         .order('created_at', { ascending: true })
-      const rows = (prior ?? []) as { created_at: string; response_metadata: { outcome?: string } | null }[]
-      const outcomes = rows.map(r => r.response_metadata?.outcome)
+      const rows = (prior ?? []) as { id: string; status: string; created_at: string; response_metadata: Record<string, unknown> | null }[]
+      // Run 17: judged exactly as utils/metaDispatch.ts judges it - a 'pending'
+      // receipt older than PENDING_STALE_MS had its reply lost and counts as
+      // ambiguous; a fresh one means another attempt may still be in flight.
+      const now = Date.now()
+      const outcomes = rows.map(r => attemptOutcome(r as never, now))
       if (
-        !rows.length || rows.length >= 3 ||
+        !rows.length || rows.length >= MAX_ATTEMPTS ||
         outcomes[outcomes.length - 1] !== 'ambiguous' ||
         outcomes.includes('accepted') || outcomes.includes('rejected') ||
-        Date.now() - Date.parse(rows[0].created_at) > 46 * 3600 * 1000
+        now - Date.parse(rows[0].created_at) > RETRY_WINDOW_MS
       ) return
+      // Run 17: close any stale pending receipt BEFORE opening the retry's own.
+      // Otherwise the one-pending-per-event index (Run 16 migration) would
+      // refuse the retry's pending row forever and the event could never be
+      // recovered. Conditional on still being pending and still stale, so a
+      // late finalise from the original attempt always wins. Nothing is
+      // deleted; the row keeps its history and says the reply was lost.
+      const staleBefore = new Date(now - PENDING_STALE_MS).toISOString()
+      for (const r of rows) {
+        if (r.status !== 'pending') continue
+        await admin.from('conversion_events')
+          .update({ status: 'failed' as const, response_metadata: { ...(r.response_metadata ?? {}), outcome: 'ambiguous', reason: 'reply_lost_stale_pending', closed_at: new Date(now).toISOString() } })
+          .eq('id', r.id).eq('status', 'pending').lt('created_at', staleBefore)
+      }
       attemptNo = rows.length + 1
     }
 

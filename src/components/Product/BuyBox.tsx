@@ -2,7 +2,7 @@
 // src/components/Product/BuyBox.tsx
 
 import Link from 'next/link';
-import { Gem, Hammer, MapPin, Palette, Ruler, ShieldCheck, Sparkles, Truck, Undo2, Wallet } from 'lucide-react';
+import { Gem, MapPin, Ruler, ShieldCheck, Sparkles, Truck, Wallet } from 'lucide-react';
 import { PROMISES } from '@/constants/promises';
 import type { DeliveryWindow } from '@/utils/delivery';
 import { percentOff, pounds } from '@/utils/pricing';
@@ -52,9 +52,6 @@ interface Props {
   offerAmount?: number;
   /** Run 11: the colour / fabric choice, drawn after the price with the other choices. */
   colourSlot?: React.ReactNode;
-  /** Run 16: made-to-order line with the fabric chooser, and how many fabrics it holds. */
-  madeToOrder?: boolean;
-  fabricCount?: number;
 
   added: boolean;
   onAdd: () => void;
@@ -141,7 +138,7 @@ export default function BuyBox({
   subgroups, subgroupTitle, currentSubgroup, hrefForSubgroup,
   sizes, onCustomSize, onPickOption,
   materials, selectedMaterial, onSelectMaterial,
-  offerTier = null, offerAmount = 0, colourSlot, madeToOrder = false, fabricCount = 0,
+  offerTier = null, offerAmount = 0, colourSlot,
   added, onAdd, inWishlist, wishlistBusy, onWishlist,
 }: Props) {
   // Run 11: the visitor's open offer on this sofa (0 = none). The price row
@@ -258,32 +255,22 @@ export default function BuyBox({
           </p>
         )}
 
-        {/* Run 16: factual chips under the price. Every chip repeats a promise
-            the site already makes (constants/promises.ts) or a count read
-            from the catalogue - nothing new is claimed here.
-            - Made to order / N fabric choices: made-to-order lines ONLY, and
-              N is the live count of fabrics in the chooser (70 today).
-            - 14-day returns: stocked lines only, because a sofa built in a
-              fabric the customer chose is exempt (PROMISES.returns.long).
-            - Made in the UK: only where product.origin is 'uk', as before. */}
-        <ul aria-label="What comes with this sofa" className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
-          <TrustChip icon={<Wallet aria-hidden="true" className="h-3.5 w-3.5" />}>
+        {/* Only where the product's own origin is 'uk'. Anything else renders
+            nothing rather than making a claim we cannot evidence. */}
+        {/* Run 11 (owner rules 17, 27): one short line under the price -
+            how you pay and where it is made - instead of a pill and a badge. */}
+        <p className="m-0 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-ink-700">
+          <span className="inline-flex items-center gap-1.5">
+            <Wallet aria-hidden="true" className="h-4 w-4 text-[var(--pdp-accent-text)]" />
             {PROMISES.payment.label}, no card needed
-          </TrustChip>
-          {/* "Made to order in the UK" below already says it where origin is UK. */}
-          {madeToOrder && product.origin !== 'uk' && <TrustChip icon={<Hammer aria-hidden="true" className="h-3.5 w-3.5" />}>Made to order</TrustChip>}
-          {madeToOrder && fabricCount > 0 && (
-            <TrustChip icon={<Palette aria-hidden="true" className="h-3.5 w-3.5" />}>{fabricCount} fabric choices</TrustChip>
-          )}
-          {!product.custom_made && (
-            <TrustChip icon={<Undo2 aria-hidden="true" className="h-3.5 w-3.5" />}>{PROMISES.returns.short}</TrustChip>
-          )}
+          </span>
           {product.origin === 'uk' && (
-            <TrustChip icon={<MapPin aria-hidden="true" className="h-3.5 w-3.5" />}>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-1 w-1 rounded-pill bg-ink-400" />
               {product.custom_made ? 'Made to order in the UK' : 'Made in the UK'}
-            </TrustChip>
+            </span>
           )}
-        </ul>
+        </p>
 
         {/* The paid-traffic offer, as a line rather than a dialog. Only a
             visitor holding an entitlement sees it, and only for a product
@@ -441,15 +428,5 @@ export default function BuyBox({
       {/* ── What happens next: closed until tapped (Run 11, owner) ──────── */}
       <HowItWorks estimate={estimate} madeToOrder={Boolean(product.custom_made)} />
     </div>
-  );
-}
-
-/** One factual promise under the price. Quiet on purpose: the price leads. */
-function TrustChip({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <li className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-calico-300 bg-white/70 px-2.5 py-1 text-caption font-medium text-ink-700">
-      <span className="text-[var(--pdp-accent-text)]">{icon}</span>
-      {children}
-    </li>
   );
 }
