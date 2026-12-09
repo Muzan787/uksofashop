@@ -27,7 +27,7 @@ function load(file) {
   return module.exports
 }
 
-const { runMetaDispatch, retryable, MAX_PER_RUN, MAX_ATTEMPTS } = load('src/utils/metaDispatch.ts')
+const { runMetaDispatch, retryable, MAX_PER_RUN, MAX_ATTEMPTS, attemptOutcome, metaCandidateFilter, PENDING_STALE_MS, BACKOFF_MS } = load('src/utils/metaDispatch.ts')
 const NOW = Date.parse('2026-12-08T12:00:00Z')
 const H = 3600e3
 const ago = h => new Date(NOW - h * H).toISOString()
@@ -180,7 +180,8 @@ test('restart: a lease left by a crashed run expires and the next run carries on
 
 test('timeout after Meta accepted: retried with the SAME event_id, Meta counts it once, retries stop at 3 attempts', async () => {
   const s = shop([order('a')], { metaScript: () => 'ambiguous' })
-  for (let i = 0; i < 5; i++) await runMetaDispatch(s.deps)
+  // Run 16: retries back off (10 min, then 60 min), so the clock moves 2 h a run.
+  for (let i = 0; i < 5; i++) { s.setNow(NOW + i * 2 * H); await runMetaDispatch(s.deps) }
   const mine = s.attempts.filter(a => a.order_id === 'a')
   assert.equal(mine.length, MAX_ATTEMPTS)
   assert.ok(mine.every(a => a.response_metadata.event_id === 'a-purchase'))
@@ -189,7 +190,7 @@ test('timeout after Meta accepted: retried with the SAME event_id, Meta counts i
 
 test('unclear reply then accepted on retry: retrying stops', async () => {
   const s = shop([order('a')], { metaScript: (_id, n) => (n === 0 ? 'ambiguous' : 'accepted') })
-  for (let i = 0; i < 4; i++) await runMetaDispatch(s.deps)
+  for (let i = 0; i < 4; i++) { s.setNow(NOW + i * 2 * H); await runMetaDispatch(s.deps) }
   assert.equal(s.attempts.length, 2)
 })
 
@@ -262,4 +263,48 @@ test('the production sender’s retry path re-uses the event and never re-claims
   assert.match(s, /retryAmbiguous/)
   assert.match(s, /if \(alreadySent && !retry\) return/)
   assert.match(s, /retry_of_ambiguous/)
+})
+
+// ── Run 16 hardening ─────────────────────────────────────────────────────
+const att = (over) => ({ order_id: 'a', event_name: 'Purchase', status: 'sent', created_at: ago(1), response_metadata: { outcome: 'ambiguous' }, ...over })
+
+test('Run 16 backoff: an ambiguous attempt is not retried inside 10 minutes, then is', () => {
+  const o = order('a', { confirmed_at: ago(5), purchase_event_sent_at: ago(1) })
+  assert.equal(retryable([att({ created_at: new Date(NOW - 5 * 60e3).toISOString() })], 'purchase', o, NOW), false)
+  assert.equal(retryable([att({ created_at: new Date(NOW - 11 * 60e3).toISOString() })], 'purchase', o, NOW), true)
+})
+
+test('Run 16 backoff: the second retry waits 60 minutes after the second attempt', () => {
+  const o = order('a', { confirmed_at: ago(5), purchase_event_sent_at: ago(3) })
+  const first = att({ created_at: ago(3) })
+  assert.equal(retryable([first, att({ created_at: new Date(NOW - 30 * 60e3).toISOString() })], 'purchase', o, NOW), false)
+  assert.equal(retryable([first, att({ created_at: new Date(NOW - 61 * 60e3).toISOString() })], 'purchase', o, NOW), true)
+  assert.deepEqual([...BACKOFF_MS], [600000, 3600000])
+})
+
+test('Run 16 durable receipt: a fresh pending attempt is never retried', () => {
+  const o = order('a', { confirmed_at: ago(5), purchase_event_sent_at: ago(0.05) })
+  const pending = att({ status: 'pending', created_at: new Date(NOW - 2 * 60e3).toISOString(), response_metadata: { outcome: 'pending' } })
+  assert.equal(attemptOutcome(pending, NOW), 'pending')
+  assert.equal(retryable([pending], 'purchase', o, NOW), false)
+})
+
+test('Run 16 durable receipt: a stale pending attempt (reply lost) counts as ambiguous and is retried', () => {
+  const o = order('a', { confirmed_at: ago(5), purchase_event_sent_at: ago(1) })
+  const stale = att({ status: 'pending', created_at: ago(1), response_metadata: { outcome: 'pending' } })
+  assert.equal(attemptOutcome(stale, NOW), 'ambiguous')
+  assert.ok(PENDING_STALE_MS === 600000)
+  assert.equal(retryable([stale], 'purchase', o, NOW), true)
+})
+
+test('Run 16 candidates: fully-sent orders are filtered out before the 200-row limit', () => {
+  const f = metaCandidateFilter('2026-12-06T14:00:00.000Z')
+  assert.match(f, /^purchase_event_sent_at\.is\.null,/)
+  assert.match(f, /and\(delivered_at\.not\.is\.null,delivered_event_sent_at\.is\.null\)/)
+  assert.match(f, /purchase_event_sent_at\.gte\.2026-12-06T14:00:00\.000Z/)
+  assert.match(f, /delivered_event_sent_at\.gte\.2026-12-06T14:00:00\.000Z/)
+  // An order sent long ago in both events matches none of the four clauses.
+  const old = { purchase_event_sent_at: '2026-12-01', delivered_at: '2026-12-02', delivered_event_sent_at: '2026-12-02' }
+  const keep = !old.purchase_event_sent_at || (old.delivered_at && !old.delivered_event_sent_at) || old.purchase_event_sent_at >= '2026-12-06' || old.delivered_event_sent_at >= '2026-12-06'
+  assert.equal(keep, false)
 })

@@ -1028,12 +1028,19 @@ html.entrance .brand-entrance__rule {
      point moved whenever the hero grew after hydration (Chrome counted it as a
      layout shift, ~0.16 on phones). Transforms are not layout shifts, and the
      top-left anchor no longer moves. Visual result is the same 160% box. */
+  /* Run 16: the vertical offset is now a fixed length. translate(-18.75%) of
+     the box's own height still moved its top edge whenever the section grew
+     while the page streamed in on a slow phone (aurora__deep: lab CLS 0.11-0.27
+     at 390px). A fixed top never moves; the box only grows downwards, and
+     growing is not a layout shift. Horizontal stays a percentage: the section's
+     width does not change after load. Same visual: ~30% of a phone-height
+     section above and below, as before. */
   position: absolute;
-  top: 0;
+  top: -15rem;
   left: 0;
   width: 160%;
-  height: 160%;
-  transform: translate(-18.75%, -18.75%);
+  height: calc(100% + 30rem);
+  transform: translateX(-18.75%);
   pointer-events: none;
 }
 
@@ -1713,3 +1720,15 @@ html.entrance .brand-entrance__rule {
   html:has([data-desk-buybar]) [data-fab-whatsapp] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .desk-buybar { animation: none; } }
+
+/* Run 16: measured reserved space under the non-blocking cookie sheet
+   (checkout only - everywhere else asks in a centred dialog). The sheet
+   publishes the height it occupies as --consent-h; this spacer gives the page
+   exactly that much extra room at its foot, so at 1024 x 700 or 1366 x 650 the
+   last field and the Place order button can always be scrolled clear of it.
+   Zero when the sheet is closed, so nothing moves for anyone who has answered. */
+body::after {
+  content: '';
+  display: block;
+  height: var(--consent-h, 0px);
+}

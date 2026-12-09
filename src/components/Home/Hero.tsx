@@ -150,9 +150,14 @@ export default function Hero({ image, productTitle, productHref, fromPrice, wasP
 
       {/* Deepened at the foot so the section hands over to the ember band
           below it out of shadow rather than out of a bright patch of aurora. */}
+      {/* Run 16: the box covers the whole section from its fixed top-left and
+          the gradient is drawn into its lower half as a background. A box
+          anchored at bottom-0 moved every time the section grew during a slow
+          load (lab CLS 0.06-0.10); a background inside a box whose top-left
+          never moves is not a layout shift. Pixels are the same. */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-ink-900 via-ink-900/55 to-transparent"
+        className="absolute inset-0 bg-gradient-to-t from-ink-900 via-ink-900/55 to-transparent bg-[length:100%_50%] bg-bottom bg-no-repeat"
       />
 
       {/* Quiet seasonal snow (14 Nov to 25 Dec), behind the copy and the sofa. */}

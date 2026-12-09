@@ -43,6 +43,12 @@ export default function FabricChoice({ collections, selected, onOpen, onClear }:
 
   const total = collections.reduce((n, c) => n + c.fabrics.length, 0);
 
+  // Run 16: real swatches from the chooser instead of a palette icon - the
+  // first fabric of each collection, so the strip shows the range (chenille,
+  // velvet, leather...) rather than five greys. The badge is what is left.
+  const preview = collections.map(c => c.fabrics[0]).filter(Boolean).slice(0, 5);
+  const remaining = total - preview.length;
+
   return (
     <div className="mt-3">
       <button
@@ -70,6 +76,25 @@ export default function FabricChoice({ collections, selected, onOpen, onClear }:
                 blurDataURL={blurDataURL(selected.image)}
                 className="object-cover"
               />
+            )}
+          </span>
+        ) : preview.length > 0 ? (
+          <span aria-hidden="true" data-testid="fabric-preview" className="flex shrink-0 items-center">
+            {preview.map((f, i) => (
+              <span
+                key={f.id}
+                className={`relative block h-8 w-8 overflow-hidden rounded-pill bg-calico-200 shadow-[0_0_0_2px_var(--color-calico-50)] ${i ? '-ml-2.5' : ''}`}
+                style={f.hex ? { background: f.hex } : undefined}
+              >
+                {f.image && (
+                  <Image src={f.image} alt="" fill sizes="32px" loading="lazy" className="object-cover" />
+                )}
+              </span>
+            ))}
+            {remaining > 0 && (
+              <span className="-ml-2.5 grid h-8 min-w-8 place-items-center rounded-pill bg-ink-900 px-1.5 font-data text-[11px] font-semibold tabular-nums text-calico-50 shadow-[0_0_0_2px_var(--color-calico-50)]">
+                +{remaining}
+              </span>
             )}
           </span>
         ) : (

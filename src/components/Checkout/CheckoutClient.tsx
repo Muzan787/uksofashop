@@ -2,6 +2,7 @@
 import { trackJourney } from '@/utils/journey'
 
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { googleSessionCapture } from '@/utils/googleSessionClient'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -712,6 +713,11 @@ function DetailsStep({
     const fd = new FormData()
     Object.entries(form).forEach(([k, v]) => fd.append(k, v))
 
+    // Run 16 order backstop: give the GA4 session one last chance to reach
+    // the consent receipt before the order (and its server-side purchase)
+    // exists. Consented visitors only; capped at 1.2 s so checkout never waits.
+    await Promise.race([googleSessionCapture.attempt('order'), new Promise(r => setTimeout(r, 1200))]).catch(() => {})
+
     const items = toOrderItems(cartItems)
     try {
       const res = await placeOrder(fd, items, expectedTotal, extras, appliedPromotionCode)
@@ -1235,6 +1241,8 @@ function DetailsStep({
 }
 
 export default function CheckoutClient() {
+  // Run 16: checkout opening is a capture point for the GA4 session.
+  useEffect(() => { void googleSessionCapture.attempt('checkout') }, [])
   const [step, setStep] = useState<Step>('cart')
   const [orderId, setOrderId] = useState('')
   const [orderPostcode, setOrderPostcode] = useState('')

@@ -15,3 +15,25 @@ export function googlePurchaseSession(id: unknown, recordedClient: unknown, clie
   if (!Number.isFinite(conversion) || conversion < start || conversion > now || now < start || now - start > 86400_000) return {}
   return { session_id: Number(id) }
 }
+
+export type SessionCaptureOutcome = 'already' | 'store' | 'not_consented' | 'no_cookie'
+
+/**
+ * Run 16: what /api/google/session may do for one request.
+ *
+ * The receipt is the visitor's LATEST consent receipt (the cookie is rewritten
+ * on every decision, so a withdrawal points at a denied receipt). Nothing is
+ * stored unless that receipt is an explicit grant, and an existing pair is
+ * never replaced - the first real session wins, which makes every retry,
+ * every SPA navigation and the checkout/order backstops idempotent.
+ */
+export function sessionCaptureDecision(
+  receipt: { analytics_storage?: string | null; ad_user_data?: string | null; reason?: string | null; ga_session_id?: string | null } | null,
+  sessionId: string | null,
+  clientId: string | null,
+): SessionCaptureOutcome {
+  if (!receipt || receipt.analytics_storage !== 'granted' || receipt.ad_user_data !== 'granted' || receipt.reason === 'revoked') return 'not_consented'
+  if (receipt.ga_session_id) return 'already'
+  if (!sessionId || !clientId) return 'no_cookie'
+  return 'store'
+}

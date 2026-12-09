@@ -44,6 +44,15 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: "swap",
+  // Run 16 CLS fix. The generated fallback was Arial scaled to 134.59%, which
+  // matches Geist Mono's AVERAGE width but not its fixed 0.6em advance: the
+  // hero badge measured 433px in the fallback against 352px in Geist Mono, so
+  // it wrapped to two lines on a 390-430px phone and snapped back to one when
+  // the font arrived, moving the whole hero (lab CLS 0.15). Courier New and
+  // Menlo are true monospace faces on the same 0.6em grid: the badge measures
+  // 352px in Courier New, identical to Geist Mono, so nothing reflows.
+  adjustFontFallback: false,
+  fallback: ["Courier New", "Menlo", "ui-monospace", "monospace"],
 });
 
 // Fraunces replaces Playfair Display. Loaded as a variable font so the whole

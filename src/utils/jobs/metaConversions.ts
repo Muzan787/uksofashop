@@ -20,7 +20,7 @@ import { orderAdvertisingConsent } from '@/utils/metaOrderConsent'
 import { getTrackingMode } from '@/utils/trackingMode'
 import { isServerTrackingEnabled } from '@/utils/trackingEnv'
 import { META_SIGNAL_COLUMNS } from '@/utils/metaSignals'
-import { runMetaDispatch, type DispatchDeps, type DispatchOrder } from '@/utils/metaDispatch'
+import { metaCandidateFilter, RETRY_WINDOW_MS, runMetaDispatch, type DispatchDeps, type DispatchOrder } from '@/utils/metaDispatch'
 import type { ConversionAttempt } from '@/utils/metaReply'
 import type { JobOutcome } from '@/utils/jobRuns'
 
@@ -44,6 +44,11 @@ export function metaDispatchDeps(): DispatchDeps {
       const since = new Date(Date.now() - WINDOW_MS).toISOString()
       const { data, error } = await db.from('orders').select(ORDER_COLUMNS)
         .or(`confirmed_at.gte.${since},delivered_at.gte.${since}`)
+        // Run 16: fully-sent orders out BEFORE the bounded selection, so a busy
+        // week of already-sent orders can never push a waiting one past the
+        // 200-row limit. Kept: anything with an event still unsent, and recent
+        // sends still inside the ambiguous-retry window.
+        .or(metaCandidateFilter(new Date(Date.now() - RETRY_WINDOW_MS).toISOString()))
         .order('confirmed_at', { ascending: true }).limit(200)
       if (error) throw new Error(`Could not read orders: ${error.message}`)
       return (data ?? []) as unknown as Row[]
@@ -67,7 +72,11 @@ export function metaDispatchDeps(): DispatchDeps {
       return data === true
     },
     async release(orderId, kind) {
-      await db.from('meta_dispatch_leases').delete().eq('order_id', orderId).eq('kind', kind).eq('holder', holder)
+      // Run 16 RPC frees only this holder's lease; the direct delete is the
+      // fallback while only the Run 14 migration is applied. Either way an
+      // unreleased lease expires on its own.
+      const { error } = await db.rpc('release_meta_dispatch_lease', { p_order_id: orderId, p_kind: kind, p_holder: holder })
+      if (error) await db.from('meta_dispatch_leases').delete().eq('order_id', orderId).eq('kind', kind).eq('holder', holder)
     },
     send: (orderId, kind) => reportOrderConversion(orderId, kind),
     resend: (orderId, kind) => reportOrderConversion(orderId, kind, { retryAmbiguous: true }),

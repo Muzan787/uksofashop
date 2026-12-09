@@ -266,6 +266,28 @@ export async function reportOrderConversion(
     const fromChat = order.source === 'whatsapp'
 
     const dispatchAt = new Date().toISOString()
+    const metaEventId = kind === 'purchase' ? (order.purchase_event_id as string) : `${order.purchase_event_id as string}-delivered`
+    const metaEventName = kind === 'purchase' ? 'Purchase' : 'OrderDelivered'
+
+    // Run 16: durable receipt FIRST. A 'pending' attempt row is written before
+    // Meta is called, so a crash, timeout or killed function between the call
+    // and the write can no longer leave a sent event with no record of it. The
+    // row is finalised below; one still 'pending' after PENDING_STALE_MS is
+    // treated as an ambiguous outcome (utils/metaDispatch.ts) and retried with
+    // the SAME event_id, which Meta de-duplicates. With the Run 16 migration a
+    // partial unique index allows one pending row per order+event, so a second
+    // concurrent sender fails this insert and stops before calling Meta.
+    let pendingId: string | null = null
+    if (live) {
+      const { data: pending, error: pendingError } = await admin.from('conversion_events').insert({
+        order_id: orderId, platform: 'meta' as const, event_name: metaEventName, event_id: metaEventId,
+        sent_at: null, status: 'pending' as const,
+        response_metadata: { outcome: 'pending', dispatch_at: dispatchAt, business_event_time: conversionTime, attempt: attemptNo, ...(retry ? { retry_of_ambiguous: true } : {}) },
+      }).select('id').maybeSingle()
+      if (pendingError?.code === '23505') return // another sender holds this attempt
+      pendingId = (pending as { id?: string } | null)?.id ?? null
+    }
+
     const [metaDelivery] = await Promise.all([
       sendCapiEvent({
         eventTime,
@@ -349,16 +371,23 @@ export async function reportOrderConversion(
     // utils/metaCapi.ts and utils/ga4Server.ts for the actual acceptance
     // logging. Live only: Test and Dry run are in the tracking log (N7)
     // instead, so this table stays a record of real sends.
-    if (live) await admin.from('conversion_events').insert([
-      {
-        order_id: orderId,
-        platform: 'meta' as const,
-        event_name: kind === 'purchase' ? 'Purchase' : 'OrderDelivered',
-        event_id: kind === 'purchase' ? order.purchase_event_id : `${order.purchase_event_id}-delivered`,
-        sent_at: metaDelivery.outcome === 'skipped' ? null : dispatchAt,
-        status: metaDelivery.outcome === 'skipped' ? 'skipped' as const : 'sent' as const,
-        response_metadata: { ...metaDelivery, dispatch_at: dispatchAt, business_event_time: conversionTime, attempt: attemptNo, ...(retry ? { retry_of_ambiguous: true } : {}) },
-      },
+    const metaRow = {
+      order_id: orderId,
+      platform: 'meta' as const,
+      event_name: metaEventName,
+      event_id: metaEventId,
+      sent_at: metaDelivery.outcome === 'skipped' ? null : dispatchAt,
+      status: metaDelivery.outcome === 'skipped' ? 'skipped' as const : 'sent' as const,
+      response_metadata: { ...metaDelivery, dispatch_at: dispatchAt, business_event_time: conversionTime, attempt: attemptNo, ...(retry ? { retry_of_ambiguous: true } : {}) },
+    }
+    // Finalise the pending receipt in place; insert only if it could not be opened.
+    let metaRecorded = false
+    if (live && pendingId) {
+      const { error: finError } = await admin.from('conversion_events').update(metaRow).eq('id', pendingId)
+      metaRecorded = !finError
+    }
+    const auditRows = [
+      ...(metaRecorded ? [] : [metaRow]),
       ...(!GOOGLE_GTM_ENABLED && !retry && kind === 'purchase' && order.ga_client_id
         ? [{
             order_id: orderId,
@@ -369,7 +398,8 @@ export async function reportOrderConversion(
             status: 'sent' as const,
           }]
         : []),
-    ])
+    ]
+    if (live && auditRows.length) await admin.from('conversion_events').insert(auditRows)
 
 
   } catch (err) {

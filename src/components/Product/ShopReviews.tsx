@@ -34,8 +34,14 @@ export default function ShopReviews() {
       />
 
       {/* scroll-px matches px, or the snap lines the first card up with the
-          screen edge instead of the page margin. */}
-      <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0">
+          screen edge instead of the page margin.
+          Run 16: focusable (tabIndex 0) so a keyboard user can scroll the
+          phone carousel with the arrow keys - axe "scrollable-region-focusable". */}
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label="Customer reviews, scroll sideways for more"
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:pb-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ember-500">
         {PRODUCT_PAGE_REVIEWS.map(review => (
           <ReviewCard
             key={review.id}

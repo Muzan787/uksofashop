@@ -56,7 +56,7 @@ export default function ColourSwatches({ swatches, selected, onSelect, onPreview
       <div role="group" aria-label="Colour" className="flex flex-wrap gap-2.5">
         {swatches.map(sw => {
           const active = sw.color === selected;
-          const name = sw.color || 'This colour';
+          const name = sw.label || sw.color || 'This colour';
 
           return (
             <button
@@ -107,7 +107,7 @@ export default function ColourSwatches({ swatches, selected, onSelect, onPreview
       </div>
 
       <p aria-live="polite" className="m-0 mt-3 text-body-sm text-ink-500">
-        Colour — <span className="font-semibold text-ink-900">{caption || selected || '—'}</span>
+        Colour — <span className="font-semibold text-ink-900">{caption || swatches.find(sw => sw.color === selected)?.label || selected || '—'}</span>
       </p>
     </div>
   );

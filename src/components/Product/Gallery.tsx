@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Play, X, ZoomIn } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Play, X, ZoomIn } from 'lucide-react';
 import { productTransitionName } from '@/components/Motion/productTransition';
 import { usePointerFine } from '@/components/Motion/usePointerFine';
 import { blurDataURL, sized, videoSource } from '@/utils/cloudinary';
@@ -14,6 +14,7 @@ import type { WhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA';
 import VideoPlayer from '@/components/UI/VideoPlayer';
 import ColourSwatches from './ColourSwatches';
 import WhatsAppIcon from './WhatsAppIcon';
+import { isRgbColourValue } from '@/utils/colourLabel';
 import { useDialog } from '@/components/UI/useDialog';
 import type { GalleryImage, Swatch } from './types';
 import { useReducedMotionSafe } from '@/components/Motion/useReducedMotionSafe';
@@ -41,8 +42,8 @@ interface Props {
   noun?: string;
 }
 
-/** More photographs than this and the dots become a "2 / 6" count - six
- *  dots would reach the "More pictures & videos" button on a 375px phone. */
+/** More photographs than this and the dots become a "2 / 6" count. Dots are
+ *  drawn only for photographs that exist (count > 1); one photo, no dots. */
 const MAX_DOTS = 5;
 
 /**
@@ -154,7 +155,7 @@ export default function Gallery({
       const label = images[i]?.label;
       const shown = label
         ? ` in ${label}`
-        : `${selectedColor ? ` in ${selectedColor}` : ''}${material ? ` ${material}` : ''}`;
+        : `${selectedColor && !isRgbColourValue(selectedColor) ? ` in ${selectedColor}` : ''}${material ? ` ${material}` : ''}`;
       const what = images[i]?.video ? 'video' : 'photo';
       return `${title}${shown}${count > 1 ? ` — ${what} ${i + 1} of ${count}` : ''}`;
     },
@@ -381,20 +382,11 @@ export default function Gallery({
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 z-raised h-20 bg-gradient-to-t from-ink-900/60 to-transparent"
         />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-raised flex items-end justify-between gap-2 px-3 pb-2">
-          {photoRequest ? (
-            <a
-              href={photoRequest.href}
-              onClick={photoRequest.onClick}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover-btn pointer-events-auto mb-0.5 inline-flex min-h-11 items-center gap-2 rounded-pill bg-calico-50/95 px-3.5 text-caption font-semibold text-ink-900 no-underline shadow-e2"
-            >
-              <WhatsAppIcon className="h-4 w-4 shrink-0 text-whatsapp-dark" />
-              <span className="whitespace-nowrap">More pictures &amp; videos</span>
-            </a>
-          ) : <span />}
-
+        {/* Run 16: the photo request moved OFF the photograph (see the
+            link under the stage). On the image it competed with the dots and
+            covered the sofa; under it, it reads as its own action and cannot
+            be mistaken for "Order on WhatsApp". */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-raised flex items-end justify-end gap-2 px-3 pb-2">
           <div className="pointer-events-auto flex items-center gap-1">
             {/* The first dot is the selected variant, drawn in its own colour. */}
             {count > 1 && count <= MAX_DOTS && images.map((img, i) => {
@@ -406,7 +398,7 @@ export default function Gallery({
                   type="button"
                   aria-label={
                     isVariant
-                      ? `Show photo 1 of ${count}${selectedColor ? `, the ${selectedColor} variant` : ''}`
+                      ? `Show photo 1 of ${count}${selectedColor && !isRgbColourValue(selectedColor) ? `, the ${selectedColor} variant` : ''}`
                       : `Show ${img.video ? 'video' : 'photo'} ${i + 1} of ${count}`
                   }
                   aria-current={active ? 'true' : undefined}
@@ -474,7 +466,7 @@ export default function Gallery({
                 aria-current={i === index ? 'true' : undefined}
                 aria-label={
                   i === 0
-                    ? `Show photo 1 of ${count}${selectedColor ? `, the ${selectedColor} variant` : ''}`
+                    ? `Show photo 1 of ${count}${selectedColor && !isRgbColourValue(selectedColor) ? `, the ${selectedColor} variant` : ''}`
                     : `Show ${img.video ? 'video' : 'photo'} ${i + 1} of ${count}`
                 }
                 onClick={() => setIndex(i)}
@@ -532,18 +524,28 @@ export default function Gallery({
       </div>
       </div>
 
-      {/* The desktop's copy of the photograph button. Under the stage rather
-          than on it: the stage is a zoom target from edge to edge. */}
+      {/* "More pictures & videos" (Muaz's wording), at every width, under the
+          stage. Run 16 moved it off the phone photograph. It is styled as a
+          quiet outlined link with a camera, so it never looks like the green
+          "Order on WhatsApp" button: this one asks for photos, that one buys. */}
       {photoRequest && (
         <a
           href={photoRequest.href}
           onClick={photoRequest.onClick}
           target="_blank"
           rel="noopener noreferrer"
-          className="hover-link mt-3 hidden min-h-11 items-center gap-2 text-body-sm font-semibold text-ink-900 no-underline md:inline-flex"
+          data-testid="photo-request"
+          className="hover-btn mt-3 flex min-h-11 items-center gap-2.5 rounded-md border border-calico-300 bg-calico-50 px-3.5 py-2 text-body-sm font-semibold text-ink-900 no-underline md:inline-flex"
         >
-          <WhatsAppIcon className="h-4 w-4 text-whatsapp-dark" />
-          Want more pictures or videos of this {noun}? Ask on WhatsApp
+          <Camera aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-700" />
+          <span className="min-w-0 flex-1 whitespace-nowrap">
+            More pictures &amp; videos
+            <span className="sr-only"> of this {noun}</span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-caption font-medium text-ink-500">
+            <WhatsAppIcon className="h-3.5 w-3.5 text-whatsapp-dark" />
+            Ask on WhatsApp
+          </span>
         </a>
       )}
 

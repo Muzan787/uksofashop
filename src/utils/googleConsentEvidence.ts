@@ -1,8 +1,11 @@
+import { googleSessionCapture } from './googleSessionClient'
 import { GOOGLE_POLICY_VERSION, googleConsent, GOOGLE_DATALAYER_ENABLED, GOOGLE_GTM_QA_ENABLED } from './googleMeasurement'
 const GOOGLE_CONSENT_DETAILS = 'ukss_google_consent_v1'
 export function recordGoogleChoice(value: 'granted'|'denied', reason: 'granted'|'denied'|'revoked') {
   try { localStorage.setItem(GOOGLE_CONSENT_DETAILS,JSON.stringify({id:crypto.randomUUID(),value,reason,
     captured_at:new Date().toISOString(),policy_version:GOOGLE_POLICY_VERSION,surface:'cookie_banner'})) } catch { /* no export evidence */ }
+  // Run 16: a denial or withdrawal stops any pending session capture.
+  if (value !== 'granted') googleSessionCapture.cancel()
   persistGoogleConsent()
 }
 /** Restoring an old answer never fabricates its timestamp or policy. */
@@ -20,5 +23,7 @@ export function persistGoogleConsent() {
     if (GOOGLE_GTM_QA_ENABLED) return // QA never writes a production consent receipt.
     const send=()=>{ void fetch('/api/google/consent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true}).catch(()=>{}) }
     send(); window.setTimeout(send,1000)
+    // Run 16: also on a restored grant (a new session gets its own receipt).
+    if (details.value === 'granted') googleSessionCapture.schedule()
   } catch { /* consent persistence cannot interrupt checkout */ }
 }

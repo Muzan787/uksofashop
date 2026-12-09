@@ -65,6 +65,19 @@ export const MAX_ATTEMPTS = 3
 /** Meta de-duplicates a repeated event_id for 48 hours; stay well inside it. */
 export const RETRY_WINDOW_MS = 46 * 3600 * 1000
 export const LEASE_SECONDS = 300
+/** Run 16: a 'pending' receipt older than this had its reply lost: treat it as ambiguous. */
+export const PENDING_STALE_MS = 10 * 60 * 1000
+/** Run 16: wait at least this long after attempt n before attempt n+1. */
+export const BACKOFF_MS = [10 * 60 * 1000, 60 * 60 * 1000] as const
+
+/** The outcome an attempt stands for, with a stale pending receipt read as ambiguous. */
+export function attemptOutcome(a: ConversionAttempt, now: number): string | undefined {
+  const o = a.response_metadata?.outcome
+  if (a.status === 'pending' || o === 'pending') {
+    return now - Date.parse(a.created_at) > PENDING_STALE_MS ? 'ambiguous' : 'pending'
+  }
+  return o
+}
 
 const EVENT_NAME: Record<DispatchKind, string> = { purchase: 'Purchase', delivered: 'OrderDelivered' }
 
@@ -99,8 +112,11 @@ export function retryable(attempts: ConversionAttempt[], kind: DispatchKind, ord
   const mine = eventAttempts(attempts, kind)
   if (!mine.length || mine.length >= MAX_ATTEMPTS) return false
   const last = mine[mine.length - 1]
-  if (last.response_metadata?.outcome !== 'ambiguous') return false
+  if (attemptOutcome(last, now) !== 'ambiguous') return false
   if (mine.some(a => a.response_metadata?.outcome === 'accepted' || a.response_metadata?.outcome === 'rejected')) return false
+  // Backoff: not again until the gap after this attempt number has passed.
+  const gap = BACKOFF_MS[Math.min(mine.length, BACKOFF_MS.length) - 1]
+  if (now - Date.parse(last.created_at) < gap) return false
   const first = Date.parse(mine[0].created_at)
   if (!Number.isFinite(first) || now - first > RETRY_WINDOW_MS) return false
   const eventAt = Date.parse((kind === 'purchase' ? order.confirmed_at : order.delivered_at) ?? '')
@@ -185,4 +201,19 @@ export async function runMetaDispatch(deps: DispatchDeps): Promise<DispatchSumma
   }
   if (waiting.length) s.nextDeadline = new Date(Math.min(...waiting)).toISOString()
   return s
+}
+
+/**
+ * Run 16: PostgREST or() filter for the job's candidate query. An order stays
+ * a candidate while Purchase is unsent, while it is delivered with
+ * OrderDelivered unsent, or while either event was sent recently enough to
+ * still be retried.
+ */
+export function metaCandidateFilter(retrySinceIso: string): string {
+  return [
+    'purchase_event_sent_at.is.null',
+    'and(delivered_at.not.is.null,delivered_event_sent_at.is.null)',
+    `purchase_event_sent_at.gte.${retrySinceIso}`,
+    `delivered_event_sent_at.gte.${retrySinceIso}`,
+  ].join(',')
 }

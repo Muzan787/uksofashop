@@ -149,6 +149,38 @@ export default function FilterSidebar({
         )}
       </button>
 
+      {/* ── Run 16: quick style chips, phones only ───────────────────────
+          Straight from the same tally the sheet uses: only styles this
+          listing actually has, with their real counts, and only when there
+          is a choice to make (two or more). A tap is the same toggle as the
+          sheet's, so the URL, the noindex rule and the counts all agree. */}
+      {styles.filter(o => o.count > 0).length >= 2 && (
+        <div
+          role="group"
+          aria-label="Quick filter by style"
+          data-testid="quick-style-chips"
+          className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden [&::-webkit-scrollbar]:hidden"
+        >
+          {styles.filter(o => o.count > 0).slice(0, 6).map(o => {
+            const on = sp.get('style') === o.value
+            return (
+              <button
+                key={o.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggle('style', o.value)}
+                className={`hover-btn inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-3.5 text-caption font-semibold ${
+                  on ? 'border-ink-900 bg-ink-900 text-calico-50' : 'border-calico-300 bg-calico-50 text-ink-700'
+                }`}
+              >
+                {o.value}
+                <span className={`font-data tabular-nums ${on ? 'text-calico-300' : 'text-ink-500'}`}>{o.count}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       {/* ── The sheet ─────────────────────────────────────────────────────
           A bottom sheet, not a 290px side drawer. A drawer that narrow put
           the controls in a column too tight for a 44px row, and it arrived

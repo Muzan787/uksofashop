@@ -36,6 +36,7 @@ import type { JourneySurface } from '@/utils/journeyContract';
 import { useSmartSticky } from '@/components/UI/useSmartSticky';
 import ProductQuestions from './ProductQuestions';
 import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA';
+import { colourName, variantDisplayLabel } from '@/utils/colourLabel';
 import { customEnquiryMessage, photoRequestMessage, productEnquiryMessage } from '@/utils/enquiryMessage';
 import { usePhoneClick } from '@/utils/attribution/usePhoneClick';
 import type { DeliveryWindow } from '@/utils/delivery';
@@ -211,7 +212,7 @@ export default function ProductPageClient({
       const key = v.color ?? '';
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ id: v.id, color: key, hex: v.color_hex, image: v.image_url });
+      out.push({ id: v.id, color: key, hex: v.color_hex, image: v.image_url, label: colourName(v.color, v.material) });
     }
     return out;
   }, [inMaterial]);
@@ -340,7 +341,7 @@ export default function ProductPageClient({
 
     const choice = inFabric
       ? `${inFabric.collectionName} ${inFabric.name}`
-      : `${selVariant.color ?? ''} ${selVariant.material ?? ''}`.trim();
+      : variantDisplayLabel(selVariant.color, selVariant.material);
     addToCart({
       variant_id: selVariant.id,
       quantity: 1,
@@ -387,7 +388,7 @@ export default function ProductPageClient({
     trackJourney('colour_selected', {option_code:colour.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,40)}, {productId:product.id});
   }, [product.id]);
 
-  const variantLabel = `${selVariant?.color ?? ''} ${selVariant?.material ?? ''}`.trim();
+  const variantLabel = variantDisplayLabel(selVariant?.color, selVariant?.material);
 
   // ── Wishlist ─────────────────────────────────────────────────────────────
   const [inWishlist, setInWishlist] = useState(initialWishlistState);
@@ -639,6 +640,8 @@ export default function ProductPageClient({
                     )}
                   </>
                 }
+                madeToOrder={madeToOrder}
+                fabricCount={madeToOrder ? fabrics.reduce((n, c) => n + c.fabrics.length, 0) : 0}
                 added={added}
                 onAdd={() => handleAdd('primary')}
                 inWishlist={inWishlist}

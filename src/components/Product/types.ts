@@ -131,6 +131,8 @@ export interface Swatch {
   color: string
   hex: string | null
   image: string | null
+  /** Run 16: what to call it on screen (an RGB triple falls back to the material). */
+  label?: string
 }
 
 // ─── The made-to-order fabric library ─────────────────────────────────────────

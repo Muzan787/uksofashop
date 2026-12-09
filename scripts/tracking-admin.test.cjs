@@ -222,7 +222,11 @@ test('Test and Dry run never claim the order, stage Google or write the send led
   const src = read('src/utils/orderConversions.ts')
   assert.match(src, /if \(live(?: && !retry)?\) \{\s+const \{ data: staged/, 'Google staging is Live only (and never repeated on a Run 14 retry)')
   assert.match(src, /if \(live(?: && !retry)?\) \{\s+const \{ data: claimed \}/, 'the claim is Live only')
-  assert.match(src, /if \(live\) await admin\.from\('conversion_events'\)\.insert\(\[/, 'the ledger is Live only')
+  // Run 16: the ledger is now a pending receipt opened before the call and
+  // finalised after; every write is still behind `live`.
+  assert.match(src, /if \(live\) \{\s+const \{ data: pending, error: pendingError \} = await admin\.from\('conversion_events'\)\.insert\(/, 'the pending receipt is Live only')
+  assert.match(src, /if \(live && pendingId\) \{\s+const \{ error: finError \} = await admin\.from\('conversion_events'\)\.update\(metaRow\)/, 'finalising is Live only')
+  assert.match(src, /if \(live && auditRows\.length\) await admin\.from\('conversion_events'\)\.insert\(auditRows\)/, 'the ledger is Live only')
   assert.match(src, /from\('meta_signal_holds'\)[\s\S]{0,120}if \(hold\) return/, 'a held order sends nothing')
   assert.match(read('src/utils/googleServer.ts'), /if \(\(await getTrackingMode\(\)\) !== 'live'\) return/)
   const action = read('src/app/actions/orders.ts')
