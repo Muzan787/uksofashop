@@ -13,10 +13,11 @@ const STATUS_STYLES: Record<string, string> = {
   cancelled: 'bg-red-100 text-red-800 border-red-200',
 }
 
-export function StatusBadge({ status }: { status: string | null }) {
+/** `compact` is for a narrow column, where "Waiting to confirm" has to fit. */
+export function StatusBadge({ status, compact = false }: { status: string | null; compact?: boolean }) {
   const key = status ?? 'pending_cod'
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-pill border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${STATUS_STYLES[key] ?? STATUS_STYLES.pending_cod}`}>
+    <span className={`inline-flex shrink-0 items-center rounded-pill border font-bold uppercase ${compact ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-[11px] tracking-wider'} ${STATUS_STYLES[key] ?? STATUS_STYLES.pending_cod}`}>
       {adminStatusLabel(key)}
     </span>
   )

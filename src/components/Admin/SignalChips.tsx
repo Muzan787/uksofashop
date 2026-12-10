@@ -2,7 +2,8 @@
 //
 // Run 11: one line of chips per order in Admin -> Orders - Meta Purchase, Meta
 // Delivered and GA4 - in the Meta queue's own words, with the send-by time for
-// an event that is ready. Tone only, never a new rule (see utils/orderSignals).
+// an event that is ready. The chips flow into the row of tags they are put in.
+// Tone only, never a new rule (see utils/orderSignals).
 
 import type { OrderSignals } from '@/utils/orderSignals'
 import type { QueueItem } from '@/utils/metaQueue'
@@ -29,9 +30,9 @@ const sendBy = (iso: string | null) => {
 }
 
 export default function SignalChips({ signals }: { signals: OrderSignals }) {
-  const chip = 'inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-semibold'
+  const chip = 'inline-flex items-center rounded-sm border px-2 py-0.5 text-[11px] font-semibold'
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Conversion signals">
+    <div className="contents">
       <span className={`${chip} ${TONE[metaTone(signals.purchase)]}`} title={signals.purchase.note}>
         Meta Purchase: {signals.purchase.label}{sendBy(signals.purchase.sendBy)}
       </span>

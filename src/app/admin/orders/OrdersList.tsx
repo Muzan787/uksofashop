@@ -1,19 +1,25 @@
 // src/app/admin/orders/OrdersList.tsx
 //
 // The orders list (admin upgrade D1-D6), given what page.tsx loaded: the four
-// tiles, search, filters with counts, and one slim card per order that opens
-// the order's own page, where everything else now lives.
+// tiles, search, filters with counts, and one row per order: who, what they
+// ordered, the delivery day and the money, so most orders need no opening.
+// The row opens the order's own page, where everything else lives.
 import Link from 'next/link'
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock3, Inbox, Search } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CheckCircle2, Inbox, Search } from 'lucide-react'
 import NewWhatsAppOrder, { type PickerFabric, type PickerVariant } from './NewWhatsAppOrder'
 import LegacyHashRedirect from './LegacyHashRedirect'
 import { OrderTags, StatusBadge, WhatsAppMark, money, shortCode } from './OrderBits'
 import SignalChips from '@/components/Admin/SignalChips'
 import type { OrderSignals } from '@/utils/orderSignals'
-import { whatsAppLink } from '@/utils/phone'
-import { formatPreferredDeliveryDate } from '@/utils/delivery'
+import type { AdminOrderItemDisplay } from '@/types/adminOrders'
+import { formatUkMobile, whatsAppLink } from '@/utils/phone'
+import { orderDeliveryDay, type DeliveryDay } from '@/utils/orderDeliveryDay'
 import { dualTime } from '@/utils/adminTime'
-import { firstName, postcodeOf } from '@/utils/orderWhatsApp'
+import { firstName } from '@/utils/orderWhatsApp'
+import { itemTitle } from '@/utils/orderItemTitle'
+import { describeFinish } from '@/utils/orderFinish'
+import { describeCustomisation } from '@/utils/productOptions'
+import { depositFigures } from '@/utils/orderDeposit'
 
 export const FILTERS = [
   { key: 'attention', label: 'Needs attention' },
@@ -46,7 +52,14 @@ export interface ListOrder {
   total_amount: number
   created_at: string | null
   preferred_delivery_date: string | null
-  order_items: { quantity: number }[]
+  delivered_at: string | null
+  special_instructions: string | null
+  wants_assembly: boolean | null
+  wants_sofa_removal: boolean | null
+  sofa_removal_seats: number | null
+  delivery_floor: number | null
+  delivery_has_lift: boolean | null
+  order_items: AdminOrderItemDisplay[]
 }
 
 export interface OrdersListProps {
@@ -88,7 +101,7 @@ export default function OrdersList({
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 animate-in fade-in duration-500 lg:space-y-6">
+    <div className="space-y-5 animate-in fade-in duration-500 lg:space-y-6">
       <LegacyHashRedirect />
 
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -185,68 +198,28 @@ export default function OrdersList({
         ))}
       </nav>
 
-      {/* D5: one slim card per order. */}
+      {/* D5: one row per order. The rows lay themselves out by the width they
+          are given: columns when there is room, stacked on a phone. */}
       {orders.length > 0 && (
-        <ul className="m-0 list-none space-y-3 p-0">
-          {orders.map(order => {
-            const items = order.order_items.reduce((sum, line) => sum + line.quantity, 0)
-            const postcode = postcodeOf(order.shipping_address)
-            const placed = dualTime(order.created_at)
-            const chat = whatsAppLink(order.customer_phone)
-            return (
-              <li key={order.id} className="overflow-hidden rounded-md border border-calico-300 bg-white shadow-sm transition hover:border-calico-300">
-                <Link href={`/admin/orders/${order.id}`} className="block p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-bold text-ink-900">#{shortCode(order.id)}</span>
-                    <StatusBadge status={order.status} />
-                    <OrderTags order={order} />
-                  </div>
+        <div className="@container">
+          <div className="overflow-hidden rounded-md border border-calico-300 bg-white shadow-sm">
+            <div aria-hidden="true" className={`hidden border-b border-calico-300 bg-calico-100 px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-500 @4xl:grid ${COLUMNS}`}>
+              <span>Order</span>
+              <span>Customer</span>
+              <span>What they ordered</span>
+              <span>Delivery date</span>
+              <span className="text-right">Price</span>
+              <span />
+            </div>
+            <ul className="m-0 list-none divide-y divide-calico-300 p-0">
+              {orders.map(order => (
+                <OrderRow key={order.id} order={order} deposit={deposits[order.id] ?? 0}>
                   {signals?.[order.id] && <SignalChips signals={signals[order.id]} />}
-                  <div className="mt-2 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="m-0 truncate text-base font-semibold text-ink-900">{order.customer_name}</p>
-                      <p className="m-0 text-sm text-ink-500">
-                        {[postcode, `${items} ${items === 1 ? 'item' : 'items'}`].filter(Boolean).join(' · ')}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="m-0 text-lg font-bold tabular-nums text-ink-900">{money(order.total_amount)}</p>
-                      {deposits[order.id] > 0 && (
-                        <p className="m-0 text-xs font-semibold tabular-nums text-green-700">
-                          {money(deposits[order.id])} deposit paid
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="mt-2 space-y-1 text-xs text-ink-500">
-                    {placed && (
-                      <p className="m-0 flex items-start gap-1.5">
-                        <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{placed.uk} UK <span className="text-calico-300">|</span> {placed.pk} PK</span>
-                      </p>
-                    )}
-                    {order.preferred_delivery_date && (
-                      <p className="m-0 flex items-start gap-1.5 font-semibold text-ink-900">
-                        <CalendarDays className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-                        Wants {formatPreferredDeliveryDate(order.preferred_delivery_date)}
-                      </p>
-                    )}
-                  </div>
-                </Link>
-                {chat && (
-                  <a
-                    href={chat}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-h-11 items-center justify-center gap-2 border-t border-calico-100 bg-[#25D366]/10 px-4 py-2.5 text-sm font-bold text-[#128C7E] transition hover:bg-[#25D366]/20"
-                  >
-                    <WhatsAppMark /> WhatsApp {firstName(order.customer_name)}
-                  </a>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+                </OrderRow>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
 
       {/* D6: the empty state. */}
@@ -279,5 +252,135 @@ export default function OrdersList({
         </div>
       )}
     </div>
+  )
+}
+
+/** The row's columns once there is room for them; the heading strip shares it. */
+const COLUMNS = '@4xl:grid-cols-[9rem_minmax(0,10rem)_minmax(0,1fr)_8rem_6.5rem_2.75rem] @4xl:gap-x-3'
+
+const DAY_TONE: Record<DeliveryDay['tone'], string> = {
+  late: 'text-red-700',
+  soon: 'text-amber-800',
+  set: 'text-ink-900',
+  done: 'text-green-800',
+  none: 'text-ink-500',
+}
+
+/**
+ * One order. The order code is the link and its hit area is stretched over
+ * the whole row; the phone number and WhatsApp sit above it.
+ */
+function OrderRow({ order, deposit, children }: { order: ListOrder; deposit: number; children?: React.ReactNode }) {
+  const placed = dualTime(order.created_at)
+  const chat = whatsAppLink(order.customer_phone)
+  const delivery = orderDeliveryDay(order)
+  const { balance } = depositFigures(order.total_amount, deposit)
+  const floor = Number(order.delivery_floor ?? 0)
+  const extras = [
+    floor > 0 && `Upstairs: floor ${floor}, ${order.delivery_has_lift ? 'lift' : 'no lift'}`,
+    order.wants_assembly && 'Assembly',
+    order.wants_sofa_removal && `Take old sofa${order.sofa_removal_seats ? ` (${order.sofa_removal_seats} seats)` : ''}`,
+  ].filter(Boolean)
+  const note = order.special_instructions?.trim()
+
+  return (
+    <li className={`relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2.5 px-4 py-3.5 transition hover:bg-calico-50 @4xl:grid-rows-[auto_1fr] ${COLUMNS}`}>
+      {/* Order */}
+      <div className="order-1 min-w-0 @4xl:order-none @4xl:row-span-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 @4xl:flex-col @4xl:items-start">
+          <Link
+            href={`/admin/orders/${order.id}`}
+            className="font-mono text-sm font-bold text-ink-900 after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ember-700"
+          >
+            #{shortCode(order.id)}
+          </Link>
+          <StatusBadge status={order.status} compact />
+        </div>
+        {placed && (
+          <p className="m-0 mt-1 text-xs tabular-nums text-ink-500">
+            <span className="whitespace-nowrap">{placed.uk} UK</span><span className="@4xl:hidden"> · </span>
+            <span className="whitespace-nowrap @4xl:block">{placed.pk} PK</span>
+          </p>
+        )}
+      </div>
+
+      {/* Customer */}
+      <div className="order-3 col-span-2 min-w-0 text-xs text-ink-700 @4xl:order-none @4xl:col-span-1">
+        <p className="m-0 break-words text-sm font-semibold text-ink-900">{order.customer_name}</p>
+        <a href={`tel:${order.customer_phone.replace(/\s+/g, '')}`} className="relative z-10 -my-3 inline-flex min-h-11 items-center font-semibold tabular-nums text-ink-700 hover:text-ink-900 hover:underline @4xl:my-0 @4xl:min-h-0 @4xl:py-0.5">
+          {formatUkMobile(order.customer_phone)}
+        </a>
+        <p className="m-0 break-words text-ink-500">{order.shipping_address}</p>
+      </div>
+
+      {/* What they ordered */}
+      <div className="order-4 col-span-2 min-w-0 @4xl:order-none @4xl:col-span-1">
+        {order.order_items.length === 0 && <p className="m-0 text-sm text-ink-500">No items</p>}
+        <ul className="m-0 list-none space-y-1.5 p-0">
+          {order.order_items.map((item, index) => <OrderedItem key={item.id ?? index} item={item} />)}
+        </ul>
+        {extras.length > 0 && <p className="m-0 mt-1.5 text-xs font-semibold text-ink-700">+ {extras.join(' · ')}</p>}
+        {note && <p className="m-0 mt-1.5 line-clamp-3 break-words text-xs text-ink-700"><span className="font-semibold text-ink-900">Note:</span> {note}</p>}
+      </div>
+
+      {/* Delivery date */}
+      <div className={`order-5 min-w-0 self-center @4xl:order-none @4xl:self-start ${DAY_TONE[delivery.tone]}`}>
+        <p className="m-0 flex items-start gap-1.5 text-sm font-bold">
+          <CalendarDays className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span><span className="sr-only">Delivery date: </span>{delivery.day}</span>
+        </p>
+        {delivery.note && <p className="m-0 pl-[1.375rem] text-xs">{delivery.note}</p>}
+      </div>
+
+      {/* Price */}
+      <div className="order-2 text-right tabular-nums @4xl:order-none">
+        <p className="m-0 text-base font-bold text-ink-900">{money(order.total_amount)}</p>
+        {deposit > 0 && (
+          <>
+            <p className="m-0 text-xs font-semibold text-green-700">{money(deposit)} deposit</p>
+            {order.status !== 'delivered' && order.status !== 'cancelled' && (
+              <p className="m-0 text-xs text-ink-700">{money(balance)} to collect</p>
+            )}
+          </>
+        )}
+      </div>
+
+      {chat && (
+        <a
+          href={chat}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`WhatsApp ${firstName(order.customer_name)}`}
+          title={`WhatsApp ${firstName(order.customer_name)}`}
+          className="relative z-10 order-6 flex h-11 w-11 items-center justify-center justify-self-end rounded-sm bg-[#25D366]/10 text-[#128C7E] transition hover:bg-[#25D366]/20 @4xl:order-none"
+        >
+          <WhatsAppMark />
+        </a>
+      )}
+
+      {/* Where it came from, and what has been sent to Meta and Google. Chips
+          with an explanation to hover over sit above the row's link. */}
+      <div className="order-7 col-span-full flex flex-wrap items-center gap-1.5 @4xl:order-none @4xl:col-[2/-1] [&_[title]]:relative [&_[title]]:z-10">
+        <OrderTags order={order} />
+        {children}
+      </div>
+    </li>
+  )
+}
+
+/** One line of an order: how many of what, in which fabric, built how. */
+function OrderedItem({ item }: { item: AdminOrderItemDisplay }) {
+  const finish = describeFinish({ ...item, color: item.product_variants?.color })
+  const details = describeCustomisation(item.customisation).map(line => `${line.label}: ${line.value}`).join(' · ')
+  return (
+    <li className="text-sm">
+      <p className="m-0 break-words font-semibold text-ink-900">{item.quantity} × {itemTitle(item)}</p>
+      {finish.label && (
+        <p className={`m-0 text-xs ${finish.chosen ? 'font-semibold text-amber-800' : 'text-ink-500'}`}>
+          {finish.label}{finish.code && <span className="font-mono font-normal text-ink-500"> {finish.code}</span>}
+        </p>
+      )}
+      {details && <p className="m-0 line-clamp-3 break-words text-xs text-ink-700">{details}</p>}
+    </li>
   )
 }

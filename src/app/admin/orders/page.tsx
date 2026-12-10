@@ -104,7 +104,13 @@ export default async function AdminOrdersPage(props: { searchParams: SearchParam
   let query = supabase
     .from('orders')
     .select(
-      'id, status, source, channel, utm_source, manual_acquisition_source, gclid, gbraid, wbraid, fbclid, has_made_to_order, is_test, test_reason, customer_name, customer_phone, shipping_address, total_amount, created_at, preferred_delivery_date, order_items ( quantity )',
+      `id, status, source, channel, utm_source, manual_acquisition_source, gclid, gbraid, wbraid, fbclid, has_made_to_order, is_test, test_reason,
+       customer_name, customer_phone, shipping_address, total_amount, created_at, preferred_delivery_date, delivered_at,
+       special_instructions, wants_assembly, wants_sofa_removal, sofa_removal_seats, delivery_floor, delivery_has_lift,
+       order_items (
+         id, quantity, price_at_time_of_purchase, fabric_code, fabric_name, fabric_collection, customisation, custom_title,
+         product_variants ( sku, color, products ( title ) )
+       )`,
       { count: 'exact' },
     )
 

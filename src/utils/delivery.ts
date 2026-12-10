@@ -130,6 +130,11 @@ function addDays(from: Date, n: number): Date {
   return d
 }
 
+/** Today in Europe/London, as YYYY-MM-DD. */
+export function londonTodayISO(now: Date = new Date()): string {
+  return isoDate(londonToday(now))
+}
+
 /** Whether a YYYY-MM-DD is a Monday, the day there is no delivery. */
 export function isNoDeliveryDay(value: string): boolean {
   if (!ISO_DATE.test(value)) return false
