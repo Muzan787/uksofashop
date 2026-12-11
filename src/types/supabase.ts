@@ -14,6 +14,20 @@ export type Database = {
   }
   public: {
     Tables: {
+      // Admin -> Website access (20261211163648_site_access.sql). Admins only;
+      // src/proxy.ts asks through site_access_check().
+      site_access: {
+        Row: { id: boolean; uk_ireland_only: boolean; updated_at: string }
+        Insert: { id?: boolean; uk_ireland_only?: boolean; updated_at?: string }
+        Update: { id?: boolean; uk_ireland_only?: boolean; updated_at?: string }
+        Relationships: []
+      }
+      allowed_devices: {
+        Row: { id: string; code: string; name: string; created_at: string }
+        Insert: { id?: string; code: string; name: string; created_at?: string }
+        Update: { id?: string; code?: string; name?: string; created_at?: string }
+        Relationships: []
+      }
       addon_groups: {
         Row: {
           created_at: string
@@ -2056,6 +2070,7 @@ export type Database = {
         }[]
       }
       is_admin: { Args: never; Returns: boolean }
+      site_access_check: { Args: { p_code?: string | null }; Returns: Json }
       claim_admin: { Args: never; Returns: boolean }
       admin_status_snapshot: { Args: never; Returns: Json }
       change_order_status: { Args: { p_order_id: string; p_status: string; p_reason?: string | null }; Returns: Json }

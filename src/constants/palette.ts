@@ -6,7 +6,8 @@
 // Browser chrome (viewport themeColor), the web app manifest and transactional
 // email are all read by something that cannot resolve a CSS custom property —
 // the OS status bar, the installer, and email clients respectively. They need a
-// literal.
+// literal. So does the page shown outside the UK and Ireland
+// (src/utils/geo/blockedPage.ts), which is sent without the stylesheet.
 //
 // These values MUST match src/styles/tokens.css, which stays the source of
 // truth for everything that renders in the page. If a colour changes there,

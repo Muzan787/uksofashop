@@ -1,7 +1,111 @@
+// src/proxy.ts
+//
+// Runs before every page. Two jobs, and a request only ever needs one:
+//   /admin           only admins get in, from anywhere in the world;
+//   everything else  the shop, open in the UK and Ireland, plus the
+//                    exceptions in src/utils/geo/siteAccess.ts.
+
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { blockedPage } from '@/utils/geo/blockedPage'
+import {
+  DEVICE_COOKIE, DEVICE_COOKIE_OPTIONS, deviceCode, isCrawler, isDeviceToken, isOpenPath, newDeviceToken,
+} from '@/utils/geo/siteAccess'
+import { visitorWhereabouts } from '@/utils/geo/ukIe'
 
 export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  return pathname === '/admin' || pathname.startsWith('/admin/') ? guardAdmin(request) : guardShop(request)
+}
+
+// ── The shop ──────────────────────────────────────────────────────────────
+
+interface Access {
+  /** Admin -> Website access is switched on. */
+  restricted: boolean
+  /** This device is on the list. */
+  allowed: boolean
+}
+
+/** How long an answer is reused. Also the longest the switch, or allowing a device, takes to bite. */
+const REMEMBER_MS = 20_000
+const remembered = new Map<string, { access: Access; at: number }>()
+
+/**
+ * Asks the database, at most every 20 seconds per device. Only ever called for
+ * somebody abroad, so it costs customers nothing. If the database can't
+ * answer, the last answer stands, and with none the shop stays open: a fault
+ * here must never shut the shop.
+ */
+async function siteAccess(code: string): Promise<Access> {
+  const last = remembered.get(code)
+  if (last && Date.now() - last.at < REMEMBER_MS) return last.access
+
+  let access = last?.access ?? { restricted: false, allowed: false }
+  try {
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/site_access_check`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_code: code }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const answer = await res.json()
+    access = { restricted: answer?.restricted === true, allowed: answer?.allowed === true }
+  } catch (err) {
+    console.error('[site access] check failed:', err instanceof Error ? err.message : err)
+  }
+
+  if (remembered.size >= 500) remembered.clear()
+  remembered.set(code, { access, at: Date.now() })
+  return access
+}
+
+async function guardShop(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  if (
+    isOpenPath(pathname) ||
+    visitorWhereabouts(request.headers) !== 'outside' ||
+    isCrawler(request.headers.get('user-agent'))
+  ) {
+    return NextResponse.next()
+  }
+
+  const cookie = request.cookies.get(DEVICE_COOKIE)?.value
+  const token = isDeviceToken(cookie) ? cookie : null
+  const access = await siteAccess(token ? deviceCode(token) : '')
+
+  // A person opening a page, rather than a page fetching something behind the
+  // scenes. Only these set the cookie, or several at once could each hand out
+  // a different code.
+  const openingPage = (request.headers.get('sec-fetch-dest') ?? 'document') === 'document'
+
+  if (!access.restricted) return NextResponse.next()
+  if (access.allowed && token) {
+    const response = NextResponse.next()
+    // Renewed on each page opened, so a device in use never expires.
+    if (openingPage) response.cookies.set(DEVICE_COOKIE, token, DEVICE_COOKIE_OPTIONS)
+    return response
+  }
+
+  const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' }
+  if (pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Only available in the UK and Ireland' }, { status: 403, headers })
+  }
+  const mine = token ?? newDeviceToken()
+  const response = new NextResponse(blockedPage(deviceCode(mine)), {
+    status: 403,
+    headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
+  })
+  if (!token && openingPage) response.cookies.set(DEVICE_COOKIE, mine, DEVICE_COOKIE_OPTIONS)
+  return response
+}
+
+// ── The admin ─────────────────────────────────────────────────────────────
+
+async function guardAdmin(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
   const supabase = createServerClient(
@@ -62,5 +166,13 @@ export const config = {
   // Two entries on purpose. The second pattern requires a path segment after
   // /admin, so on its own it would leave the bare /admin dashboard unmatched
   // and reachable without a session.
-  matcher: ['/admin', '/admin/((?!manifest.webmanifest).*)'],
+  //
+  // The third is the shop: every address that isn't a file. Files (scripts,
+  // pictures, robots.txt, the feeds) are left out because the admin and the
+  // open pages need them, and so that customers' pictures skip all this.
+  matcher: [
+    '/admin',
+    '/admin/((?!manifest.webmanifest).*)',
+    '/((?!_next/|.*\\.(?:js|map|css|png|jpe?g|webp|avif|gif|svg|ico|txt|xml|json|webmanifest|woff2?)$).*)',
+  ],
 }

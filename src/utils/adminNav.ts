@@ -12,7 +12,7 @@
 export type AdminSectionKey =
   | 'home' | 'orders' | 'meta' | 'google' | 'leads' | 'journeys'
   | 'catalogue' | 'inventory' | 'categories' | 'reviews' | 'videos' | 'status' | 'settings' | 'adlinks'
-  | 'website' | 'business' | 'sourcereview' | 'workstation' | 'careers'
+  | 'website' | 'business' | 'sourcereview' | 'workstation' | 'careers' | 'access'
 
 export interface AdminSection {
   key: AdminSectionKey
@@ -44,6 +44,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { key: 'videos',     href: '/admin/videos',     label: 'Videos' },
   { key: 'status',     href: '/admin/status',     label: 'Status' },
   { key: 'settings',   href: '/admin/settings',   label: 'Settings' },
+  { key: 'access',     href: '/admin/access',     label: 'Website access' },
   { key: 'adlinks',    href: '/admin/ad-links',   label: 'Advertising links & tests' },
 ]
 
@@ -71,7 +72,7 @@ export const MORE_HREF = '/admin/more'
 
 /** The sections reached through More on a phone, in the More page's order. */
 export const MORE_SECTION_KEYS: AdminSectionKey[] = [
-  'workstation', 'careers', 'website', 'business', 'sourcereview', 'meta', 'google', 'journeys', 'reviews', 'videos', 'status', 'settings', 'adlinks',
+  'workstation', 'careers', 'website', 'business', 'sourcereview', 'meta', 'google', 'journeys', 'reviews', 'videos', 'status', 'settings', 'access', 'adlinks',
 ]
 
 /** The sections the phone's Catalogue tab covers: the hub, products and categories. */
@@ -113,5 +114,5 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   { label: 'Website & business', keys: ['website', 'business', 'journeys'] },
   { label: 'Marketing',          keys: ['meta', 'google', 'adlinks'] },
   { label: 'Shop',               keys: ['catalogue', 'inventory', 'categories', 'reviews', 'videos'] },
-  { label: 'System',             keys: ['status', 'settings'] },
+  { label: 'System',             keys: ['status', 'settings', 'access'] },
 ]
