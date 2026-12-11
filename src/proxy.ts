@@ -63,14 +63,31 @@ async function siteAccess(code: string): Promise<Access> {
   return access
 }
 
+/**
+ * Lets a visitor through to the shop.
+ *
+ * Hostinger's CDN keeps its own copy of any page that says it may be shared,
+ * which Next says of every page it builds ahead, the home page included. One
+ * customer's copy was then handed to the next visitor, wherever they were,
+ * without the request ever reaching this file (seen live 11 Dec 2026). So
+ * every page says it is this visitor's alone. It is word for word what Next
+ * sends on the pages it doesn't build ahead.
+ */
+function welcome(pathname: string): NextResponse {
+  const response = NextResponse.next()
+  if (!pathname.startsWith('/api/')) {
+    response.headers.set('Cache-Control', 'private, no-cache, no-store, max-age=0, must-revalidate')
+    response.headers.set('CDN-Cache-Control', 'no-store')
+  }
+  return response
+}
+
 async function guardShop(request: NextRequest) {
   const { pathname } = request.nextUrl
-  if (
-    isOpenPath(pathname) ||
-    visitorWhereabouts(request.headers) !== 'outside' ||
-    isCrawler(request.headers.get('user-agent'))
-  ) {
-    return NextResponse.next()
+  // The same for everybody, so nothing to keep apart.
+  if (isOpenPath(pathname)) return NextResponse.next()
+  if (visitorWhereabouts(request.headers) !== 'outside' || isCrawler(request.headers.get('user-agent'))) {
+    return welcome(pathname)
   }
 
   const cookie = request.cookies.get(DEVICE_COOKIE)?.value
@@ -82,15 +99,15 @@ async function guardShop(request: NextRequest) {
   // a different code.
   const openingPage = (request.headers.get('sec-fetch-dest') ?? 'document') === 'document'
 
-  if (!access.restricted) return NextResponse.next()
+  if (!access.restricted) return welcome(pathname)
   if (access.allowed && token) {
-    const response = NextResponse.next()
+    const response = welcome(pathname)
     // Renewed on each page opened, so a device in use never expires.
     if (openingPage) response.cookies.set(DEVICE_COOKIE, token, DEVICE_COOKIE_OPTIONS)
     return response
   }
 
-  const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex' }
+  const headers = { 'Cache-Control': 'private, no-store', 'CDN-Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }
   if (pathname.startsWith('/api/')) {
     return NextResponse.json({ error: 'Only available in the UK and Ireland' }, { status: 403, headers })
   }

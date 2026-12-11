@@ -169,6 +169,18 @@ test('an allowed device sees everything; a removed or unknown one does not', asy
   assert.equal((await shop().open('/', { cookie: token })).status, 403)
 })
 
+test('no shop page may be kept and handed to somebody else, whoever it was opened for', async () => {
+  const token = access.newDeviceToken()
+  const s = shop({ allowed: [access.deviceCode(token)] })
+  for (const res of [
+    await s.open('/', { ip: UK }), await s.open('/'), await s.open('/', { cookie: token }),
+    await s.open('/', { ua: 'Googlebot/2.1' }), await shop({ restricted: false }).open('/'),
+  ]) {
+    assert.match(res.headers.get('cache-control'), /private.*no-store/)
+    assert.equal(res.headers.get('cdn-cache-control'), 'no-store')
+  }
+})
+
 test('switched off, the shop opens everywhere', async () => {
   assert.ok(letIn(await shop({ restricted: false }).open('/')))
 })
