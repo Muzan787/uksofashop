@@ -44,6 +44,7 @@ import { useShopSettings } from '@/components/ShopSettingsProvider'
 import { gbpFigure } from '@/utils/shopSettings'
 import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA'
 import CartStep from './CartStep'
+import CartDeliveryCheck from './CartDeliveryCheck'
 import Steps from './Steps'
 import Field from '@/components/UI/Field'
 import CheckoutBar, { BAR_ACTION } from './CheckoutBar'
@@ -537,11 +538,12 @@ function DetailsStep({
 
   const validate = (): boolean => {
     const errs: FieldError = {}
+    // Run 23: in the order the fields now appear, so the first one is the first to fix.
+    if (!isValidUkPostcode(form.postcode)) errs.postcode = 'Please enter a valid UK postcode'
+    if (form.shippingAddress.trim().length < 5) errs.shippingAddress = 'Please enter your full delivery address'
     if (form.customerName.trim().length < 2) errs.customerName = 'Please enter your full name'
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.customerEmail)) errs.customerEmail = 'Please enter a valid email address'
     if (!isValidUkMobile(form.customerPhone)) errs.customerPhone = UK_MOBILE_ERROR
-    if (!isValidUkPostcode(form.postcode)) errs.postcode = 'Please enter a valid UK postcode'
-    if (form.shippingAddress.trim().length < 5) errs.shippingAddress = 'Please enter your full delivery address'
     // "Choose a day" with no day chosen is not an order for as soon as
     // possible - it is a question left unanswered, so it is asked again.
     if (choosingDate && !form.preferredDeliveryDate) errs.preferredDeliveryDate = 'Pick a day, or choose "As soon as possible"'
@@ -761,32 +763,30 @@ function DetailsStep({
         <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" /> Back to Cart
       </button>
 
-      {/* CRO, 14 Nov 2026 (Run 4, see the journey report). In 30 days of
-          mobile sessions, 163 reached this step without placing an order and
-          most never touched a field; only two met a validation error. On a
-          375px phone the first screen was the large WhatsApp panel, with the
-          first field (Full Name) starting below the fold, and the answer to
-          "what am I committing to?" sat at the very bottom beside Place Order.
-          Now, on phones only: the reassurance comes first, in two lines, and
-          the WhatsApp route is the same one-tap link used at the foot of this
-          form (same message, same tracking context), so Full Name is on the
-          first screen. Tablets and desktops keep the full panel. Every word is
-          already true further down this page; the form, totals, fees and
-          Place Order are unchanged. Reversible by restoring the panel. */}
-      <ul
-        data-checkout-reassurance=""
-        className="m-0 mb-4 grid list-none gap-1 rounded-sm border border-sage-300 bg-sage-50 px-3.5 py-2.5 text-caption leading-snug text-ink-900"
-      >
-        <li className="flex items-start gap-2">
-          <ShieldCheck aria-hidden="true" className="mt-px h-4 w-4 shrink-0 text-sage-700" />
-          <span>
-            <strong>No payment on this page.</strong>{' '}
-            {hasDepositLine(cartItems)
-              ? 'The balance is paid by cash or bank transfer when it is in your room.'
-              : 'You pay by cash or bank transfer when it is in your room.'}
-          </span>
-        </li>
-      </ul>
+      {/* Run 23: what is being ordered and what is paid, first. This replaces
+          the separate reassurance strip (the same words now sit in this row)
+          and, on phones, the WhatsApp link at the top: the pinned bar already
+          carries the WhatsApp button, so there is one way out, not two.
+          Tablets and laptops keep the full WhatsApp panel (no pinned bar). */}
+      <div data-checkout-chosen="" className="mb-4 flex items-center gap-3 rounded-sm border border-sage-300 bg-sage-50 px-3 py-2.5">
+        {cartItems[0]?.image_url && (
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-calico-200">
+            <Image src={cartItems[0].image_url} alt="" fill sizes="48px" className="object-cover" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="m-0 truncate text-body-sm font-semibold text-ink-900">
+            {cartItems[0]?.title}{cartItems.length > 1 ? ` + ${cartItems.length - 1} more` : ''}
+          </p>
+          <p className="m-0 truncate text-caption text-ink-500">
+            {[cartItems[0]?.fabric_label?.trim() || cartItems[0]?.color?.trim(), cartItems[0]?.fabric_code].filter(Boolean).join(' · ') || 'Your basket'}
+          </p>
+        </div>
+        <div className="shrink-0 text-right leading-tight">
+          <p className="m-0 font-data text-body font-bold tabular-nums text-ink-900">£{grandTotal.toFixed(Number.isInteger(grandTotal) ? 0 : 2)}{customQuote ? '+' : ''}</p>
+          <p className="m-0 text-caption text-sage-800">{hasDepositLine(cartItems) ? 'balance on delivery' : 'pay on delivery · no card'}</p>
+        </div>
+      </div>
 
       <OrderOnWhatsApp
         variant="panel"
@@ -801,19 +801,9 @@ function DetailsStep({
         deliveryRegion={deliveryCheck?.status === 'mainland' ? deliveryCheck.region : undefined}
         pageContext="checkout_details_whatsapp_order"
       />
-      <OrderOnWhatsApp
-        variant="link"
-        className="mb-4 sm:hidden"
-        items={cartItems}
-        total={Math.max(0, totalAmount - offerDiscount)}
-        discounted={offerDiscount > 0}
-        postcode={form.postcode}
-        extras={extras}
-        pageContext="checkout_details_whatsapp_order"
-      />
 
       <h2 className="m-0 mb-3 text-body font-bold text-ink-900">
-        Your details <span className="font-normal text-caption text-ink-500">· free delivery to most of the UK</span>
+        Delivery address <span className="font-normal text-caption text-ink-500">· free delivery to most of the UK</span>
       </h2>
 
       {serverError && (
@@ -823,16 +813,6 @@ function DetailsStep({
       )}
 
       <div className="mb-4 flex flex-col gap-4">
-        <Field label="Full Name" name="customerName" required autoComplete="name" value={form.customerName} onChange={set('customerName')} error={errors.customerName} />
-        <Field label="Email Address" type="email" name="customerEmail" required autoComplete="email" hint="For your order confirmation" value={form.customerEmail} onChange={set('customerEmail')} error={errors.customerEmail} />
-        <Field label="Mobile Number" type="tel" name="customerPhone" required autoComplete="tel" hint="Our driver calls before delivery" value={form.customerPhone} onChange={set('customerPhone')} error={errors.customerPhone} />
-
-        <CheckoutRecoveryOptIn
-          email={form.customerEmail}
-          phone={form.customerPhone}
-          basket={toOfferItems(cartItems)}
-        />
-
         <div>
           {/* htmlFor/id: the label was sitting beside the input rather than
               attached to it, so the one field the whole delivery check hangs
@@ -883,20 +863,16 @@ function DetailsStep({
               aria-live="polite"
             >
               <div className="overflow-hidden rounded-sm border border-sage-300 bg-sage-50 px-3 py-2">
-                <p className="m-0 flex items-center gap-2 text-body-sm font-semibold text-sage-700">
-                  <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  {deliveryCheck.fee > 0
-                    ? <>Delivery to {confirmed} ({deliveryCheck.region}): £{deliveryCheck.fee.toFixed(0)}, added to your total</>
-                    : <>FREE delivery to {confirmed}</>}
+                {/* Run 23: one line. The day picker below already says "any day but Monday". */}
+                <p className="m-0 flex items-start gap-2 text-body-sm text-sage-800">
+                  <Check aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    <span className="font-semibold">
+                      {deliveryCheck.fee > 0 ? <>£{deliveryCheck.fee.toFixed(0)} delivery to {confirmed}, added to your total</> : <>FREE delivery to {confirmed}</>}
+                    </span>
+                    {!hasRoma && <> · {deliveryCheck.window.label}</>}
+                  </span>
                 </p>
-                {/* Roma models have their own 10-14 days, which the delivery
-                    day field already says; the dates here would contradict it. */}
-                {!hasRoma && (
-                  <p className="m-0 mt-1 pl-6 text-caption text-ink-700">
-                    As soon as possible: {deliveryCheck.fee > 0 ? `${shop.farWindowFromDays}–${shop.farWindowToDays}` : `${shop.deliveryWindowFromDays}–${shop.deliveryWindowToDays}`} days,{' '}
-                    <span className="font-semibold text-ink-900">{deliveryCheck.window.label}</span>. No deliveries on Mondays.
-                  </p>
-                )}
               </div>
             </div>
           )}
@@ -962,7 +938,13 @@ function DetailsStep({
           </div>
         )}
 
-        <Field label="Full Address" name="shippingAddress" type="textarea" required autoComplete="street-address" value={form.shippingAddress} onChange={set('shippingAddress')} error={errors.shippingAddress} />
+        <Field label="Full Address" name="shippingAddress" type="textarea" rows={3} required autoComplete="street-address" value={form.shippingAddress} onChange={set('shippingAddress')} error={errors.shippingAddress} />
+
+        <h2 className="m-0 mt-2 text-body font-bold text-ink-900">Your details</h2>
+        <Field label="Full Name" name="customerName" required autoComplete="name" value={form.customerName} onChange={set('customerName')} error={errors.customerName} />
+        <Field label="Email Address" type="email" name="customerEmail" required autoComplete="email" hint="For your order confirmation" value={form.customerEmail} onChange={set('customerEmail')} error={errors.customerEmail} />
+        <Field label="Mobile Number" type="tel" name="customerPhone" required autoComplete="tel" hint="Our driver calls before delivery" value={form.customerPhone} onChange={set('customerPhone')} error={errors.customerPhone} />
+
 
         <DeliveryDateField
           value={form.preferredDeliveryDate}
@@ -987,6 +969,15 @@ function DetailsStep({
             <Field label="Special Instructions" name="specialInstructions" required={false} type="textarea" value={form.specialInstructions} onChange={set('specialInstructions')} />
           </div>
         </details>
+
+        {/* Run 23: the optional reminder choices sit after the address and
+            details, out of the first screen. Still optional and unticked. */}
+        <CheckoutRecoveryOptIn
+          email={form.customerEmail}
+          phone={form.customerPhone}
+          basket={toOfferItems(cartItems)}
+        />
+
       </div>
 
       {offer?.valid && offerDiscount > 0 ? (
@@ -1266,6 +1257,9 @@ export default function CheckoutClient() {
   const [offerPending, setOfferPending] = useState(false)
   const [offerError, setOfferError] = useState('')
   const [busy, setBusy] = useState<'placing' | 'checking' | null>(null)
+  // Run 23: the postcode check on the basket step.
+  const [cartChecking, setCartChecking] = useState(false)
+  const [cartPostcodeError, setCartPostcodeError] = useState('')
   const phase = useSeasonPhase()
   const seasonLabel = phase === 'new_year' ? 'New Year offer' : phase === 'off' ? 'Online offer' : 'Christmas offer'
 
@@ -1357,6 +1351,45 @@ export default function CheckoutClient() {
     transition('details', 'forward')
   }
   const goBack = () => transition('cart', 'back')
+
+  // Run 23: one way on from the basket, for the laptop button and the pinned
+  // bar. A postcode typed on the basket is checked with the server first (the
+  // same check the delivery form makes); a blank one moves on as before.
+  const cartPostcode = form.postcode.trim()
+  const setCartPostcode = useCallback((value: string) => {
+    setForm(f => ({ ...f, postcode: value }))
+    setDeliveryCheck(null)
+    setCartPostcodeError('')
+  }, [])
+  const continueFromCart = async () => {
+    if (cartChecking) return
+    if (cartPostcode && !isValidUkPostcode(cartPostcode)) {
+      setCartPostcodeError('Enter a full UK postcode, like BB1 1AA, or leave it blank for now.')
+      document.getElementById('cart-postcode')?.focus()
+      return
+    }
+    let decision = deliveryCheck
+    if (cartPostcode && decision?.postcode !== normalisePostcode(cartPostcode)) {
+      setCartChecking(true)
+      try {
+        decision = await checkDeliveryPostcode(cartPostcode)
+        setDeliveryCheck(decision)
+      } catch {
+        decision = null
+      } finally {
+        setCartChecking(false)
+      }
+    }
+    if (decision?.status === 'invalid') {
+      setCartPostcodeError(decision.message)
+      document.getElementById('cart-postcode')?.focus()
+      return
+    }
+    trackJourney('cart_continue', { surface: 'checkout', step: 'delivery' })
+    goNext()
+  }
+  const cartContinueLabel = cartChecking ? 'Checking delivery…' : cartPostcode ? 'Check delivery & continue' : 'Continue to delivery'
+  const cartDeliveryFee = deliveryCheck?.status === 'mainland' && deliveryCheck.postcode === normalisePostcode(cartPostcode) ? deliveryCheck.fee : 0
   const goSuccess = (id: string, postcode: string, amount: number, preferredDeliveryDate: string | null) => {
     setOrderId(id)
     setOrderPostcode(postcode)
@@ -1410,7 +1443,22 @@ export default function CheckoutClient() {
           >
             {step === 'cart' && (
               <CartStep
-                onNext={goNext}
+                onNext={() => { void continueFromCart() }}
+                continueLabel={cartContinueLabel}
+                continuing={cartChecking}
+                deliveryFee={cartDeliveryFee}
+                deliveryCheck={
+                  <CartDeliveryCheck
+                    postcode={form.postcode}
+                    onPostcode={setCartPostcode}
+                    check={deliveryCheck}
+                    onCheck={setDeliveryCheck}
+                    checking={cartChecking}
+                    onChecking={setCartChecking}
+                    error={cartPostcodeError}
+                    hideDates={cartItems.some(item => isRomaProduct(item.title))}
+                  />
+                }
                 discount={effectiveDiscount}
                 lineDiscounts={effectiveOffer?.valid ? effectiveOffer.lineDiscounts ?? null : null}
                 seasonLabel={seasonLabel}
@@ -1473,11 +1521,12 @@ export default function CheckoutClient() {
             action={step === 'cart' ? (
               <button
                 type="button"
-                onClick={() => { trackJourney('cart_continue', { surface: 'checkout', step: 'delivery' }); goNext() }}
+                disabled={cartChecking}
+                onClick={() => { void continueFromCart() }}
                 className={BAR_ACTION}
               >
-                Checkout
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                {cartChecking ? <><Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> Checking…</> : cartPostcode ? 'Check & continue' : 'Continue'}
+                {!cartChecking && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
               </button>
             ) : (
               <button type="submit" form={CHECKOUT_FORM_ID} disabled={busy !== null} className={BAR_ACTION}>

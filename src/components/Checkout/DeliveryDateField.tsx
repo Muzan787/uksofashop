@@ -62,8 +62,10 @@ export default function DeliveryDateField({ value, onChange, choosing, onChoosin
     ? `${shop.farWindowFromDays}–${shop.farWindowToDays} days to your area`
     : PROMISES.delivery.timingShort
 
+  // Run 23: two side-by-side choices on one row, with the detail for the chosen one on a
+  // single line under them (it was two tall cards, one above the other, on a phone).
   const option =
-    'flex min-h-14 flex-1 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] px-4 py-3 text-left ' +
+    'flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm border-[1.5px] px-3 py-2 text-center text-body-sm font-semibold text-ink-900 ' +
     'transition-[border-color,background-color] duration-swift ease-out-expo'
 
   return (
@@ -72,35 +74,36 @@ export default function DeliveryDateField({ value, onChange, choosing, onChoosin
         Delivery day
       </p>
 
-      <div role="radiogroup" aria-label="Delivery day" className="flex flex-col gap-2 sm:flex-row">
+      <div role="radiogroup" aria-label="Delivery day" className="flex flex-row gap-2">
         <button
           type="button"
           role="radio"
           aria-checked={!choosing}
+          aria-describedby="delivery-day-detail"
           onClick={() => { onChoosing(false); onChange('') }}
           className={`${option} ${!choosing ? 'border-ember-500 bg-ember-500/10' : 'border-calico-300 bg-calico-50'}`}
         >
           <Clock aria-hidden="true" className={`h-4 w-4 shrink-0 ${!choosing ? 'text-ember-700' : 'text-ink-500'}`} />
-          <span className="min-w-0">
-            <span className="block text-body-sm font-semibold text-ink-900">As soon as possible</span>
-            <span className="block text-caption text-ink-500">{hasRoma ? 'Roma models: approximately 10–14 days, subject to confirmation' : asap}</span>
-          </span>
+          As soon as possible
         </button>
 
         <button
           type="button"
           role="radio"
           aria-checked={choosing}
+          aria-describedby="delivery-day-detail"
           onClick={() => onChoosing(true)}
           className={`${option} ${choosing ? 'border-ember-500 bg-ember-500/10' : 'border-calico-300 bg-calico-50'}`}
         >
           <CalendarDays aria-hidden="true" className={`h-4 w-4 shrink-0 ${choosing ? 'text-ember-700' : 'text-ink-500'}`} />
-          <span className="min-w-0">
-            <span className="block text-body-sm font-semibold text-ink-900">Choose a day</span>
-            <span className="block text-caption text-ink-500">{hasRoma ? 'Requested date subject to Roma availability' : <>Any day but Monday, from {formatPreferredDeliveryDate(min)}</>}</span>
-          </span>
+          Choose a day
         </button>
       </div>
+      <p id="delivery-day-detail" className="m-0 mt-1.5 text-caption text-ink-500">
+        {choosing
+          ? hasRoma ? 'Requested date subject to Roma availability' : <>Any day but Monday, from {formatPreferredDeliveryDate(min)}</>
+          : hasRoma ? 'Roma models: approximately 10–14 days, subject to confirmation' : asap}
+      </p>
 
       {choosing && (
         <div className="mt-3">

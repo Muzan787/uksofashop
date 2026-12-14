@@ -110,15 +110,29 @@ test('CraftStory: the section clips without becoming a scroll container, so the 
   assert.match(src, /aria-expanded=\{isOpen\}/)
 })
 
-test('checkout: the reassurance is first on the delivery step and every field, the WhatsApp route and Place Order remain', () => {
+test('checkout: what is ordered and paid is first on the delivery step and every field, the WhatsApp route and Place Order remain', () => {
+  // Run 23: the separate "No payment on this page" strip was the third time the page said it (the
+  // secure-checkout bar and "How you pay" say it too); the chosen-sofa row with "pay on delivery" leads now.
   const src = read('src/components/Checkout/CheckoutClient.tsx')
-  const strip = src.indexOf('data-checkout-reassurance')
+  const chosen = src.indexOf('data-checkout-chosen')
   const panel = src.search(/<OrderOnWhatsApp\s+variant="panel"/)
-  assert.ok(strip > 0 && panel > strip, 'reassurance comes before the WhatsApp panel')
-  assert.match(src, /No payment on this page\./)
+  assert.ok(chosen > 0 && panel > chosen, 'the chosen sofa and total come before the WhatsApp panel')
+  assert.match(src, /pay on delivery · no card/)
   for (const name of ['customerName', 'customerEmail', 'customerPhone', 'postcode', 'shippingAddress']) assert.match(src, new RegExp(`name="${name}"`))
   assert.match(src, /Place Order/)
   assert.match(src, /pageContext="checkout_details_whatsapp_order"/)
+})
+
+test('Run 23: the basket checks the postcode with the server before any personal details, and the form asks where before who', () => {
+  const src = read('src/components/Checkout/CheckoutClient.tsx')
+  const cart = read('src/components/Checkout/CartDeliveryCheck.tsx')
+  assert.match(cart, /checkDeliveryPostcode/)
+  assert.match(src, /'Check delivery & continue'/)
+  assert.ok(src.indexOf('name="shippingAddress"') < src.indexOf('name="customerName"'), 'address before name')
+  const v = src.slice(src.indexOf('const errs: FieldError = {}'))
+  assert.ok(v.indexOf('errs.postcode') < v.indexOf('errs.customerName'), 'errors are checked in page order')
+  const recovery = src.indexOf('<CheckoutRecoveryOptIn'), address = src.indexOf('name="shippingAddress"')
+  assert.ok(recovery > address, 'reminder choices sit after the address, off the first screen')
 })
 
 test('admin: new pages are behind requireAdmin and read the journey summary only server-side', () => {

@@ -26,8 +26,16 @@ import { trackJourney } from '@/utils/journey';
 const COLLAPSE = 380;
 const UNDO_MS = 5000;
 
-export default function CartStep({ onNext, discount = 0, lineDiscounts = null, seasonLabel = 'Christmas offer' }: {
+export default function CartStep({ onNext, discount = 0, lineDiscounts = null, seasonLabel = 'Christmas offer', deliveryCheck = null, deliveryFee = 0, continueLabel = 'Continue to delivery', continuing = false }: {
   onNext: () => void;
+  /** Run 23: the postcode check, placed under the items and above the button. */
+  deliveryCheck?: React.ReactNode;
+  /** Run 23: the distance charge for the postcode checked here (0 = free or not checked). */
+  deliveryFee?: number;
+  /** Run 23: "Check delivery & continue" once a postcode is typed. */
+  continueLabel?: string;
+  /** Run 23: the postcode is being checked before moving on. */
+  continuing?: boolean;
   /** Any online offer already taken off the basket, so the WhatsApp message quotes the price on screen. */
   discount?: number;
   /** Run 11: the database's saving on each line, in cart order (null when it cannot be split exactly). */
@@ -83,6 +91,7 @@ export default function CartStep({ onNext, discount = 0, lineDiscounts = null, s
   }
 
   if (cartItems.length === 0) return <EmptyCart />;
+  const payable = Math.max(0, totalAmount - discount) + deliveryFee;
 
   return (
     <div>
@@ -132,20 +141,33 @@ export default function CartStep({ onNext, discount = 0, lineDiscounts = null, s
         </p>
       )}
 
-      {/* On phones the pinned bar carries Checkout and WhatsApp (CheckoutBar);
-          laptops keep both here. */}
+      {/* Run 23: what is paid, and when, before any details are asked for.
+          The same figure as the pinned bar and the order summary. */}
+      <p className="m-0 mt-4 flex items-baseline justify-between gap-3 border-t border-calico-300 pt-3 text-body-sm text-ink-900">
+        <span>
+          <span className="font-semibold">To pay on delivery</span>
+          {deliveryFee > 0 && <span className="text-caption text-ink-500"> (incl. £{deliveryFee.toFixed(0)} delivery)</span>}
+        </span>
+        <span className="font-data text-body font-bold tabular-nums">£{payable.toFixed(Number.isInteger(payable) ? 0 : 2)}</span>
+      </p>
+
+      {deliveryCheck}
+
+      {/* On phones the pinned bar carries the same action and WhatsApp
+          (CheckoutBar); laptops keep both here. */}
       <button
         type="button"
-        onClick={() => {trackJourney('cart_continue',{surface:'checkout',step:'delivery'});onNext()}}
-        className="hover-btn btn-ember sheen metal metal-thin shadow-ember mt-6 hidden h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 font-data text-eyebrow font-bold uppercase tracking-[0.1em] text-ink-900 shadow-ember lg:flex"
+        disabled={continuing}
+        onClick={onNext}
+        className="hover-btn btn-ember sheen metal metal-thin shadow-ember mt-6 hidden h-14 w-full items-center justify-center gap-3 rounded-pill bg-ember-500 font-data text-eyebrow font-bold uppercase tracking-[0.1em] text-ink-900 shadow-ember disabled:cursor-wait lg:flex"
       >
-        Continue to delivery
+        {continueLabel}
         <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </button>
-      <p className="m-0 mt-4 text-center text-caption leading-relaxed text-ink-600 lg:mt-2">
+      <p className="m-0 mt-2 text-center text-caption leading-relaxed text-ink-600">
         {hasDepositLine(cartItems)
-          ? <>Next: just your delivery details. {DEPOSIT.checkout}</>
-          : 'Next: just your delivery details. No deposit or payment today; pay on arrival.'}
+          ? <>Next: your delivery details. {DEPOSIT.checkout}</>
+          : 'Next: your delivery details. No card and no payment today.'}
       </p>
 
       {/* The same door at the same weight. Most of this shop's orders are
