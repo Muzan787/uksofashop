@@ -26,12 +26,15 @@ import { trackJourney } from '@/utils/journey';
 const COLLAPSE = 380;
 const UNDO_MS = 5000;
 
-export default function CartStep({ onNext, discount = 0, lineDiscounts = null, seasonLabel = 'Christmas offer', deliveryCheck = null, deliveryFee = 0, continueLabel = 'Continue to delivery', continuing = false }: {
+export default function CartStep({ onNext, discount = 0, lineDiscounts = null, seasonLabel = 'Christmas offer', deliveryCheck = null, deliveryFee = 0, deliveryState = 'unknown', continueLabel = 'Continue to delivery', continuing = false }: {
   onNext: () => void;
   /** Run 23: the postcode check, placed under the items and above the button. */
   deliveryCheck?: React.ReactNode;
   /** Run 23: the distance charge for the postcode checked here (0 = free or not checked). */
   deliveryFee?: number;
+  /** Run 23.1: whether delivery for the typed postcode is known yet. Until it
+   *  is, the figure is the total before delivery, never an all-in total. */
+  deliveryState?: 'unknown' | 'confirmed' | 'quote';
   /** Run 23: "Check delivery & continue" once a postcode is typed. */
   continueLabel?: string;
   /** Run 23: the postcode is being checked before moving on. */
@@ -142,11 +145,24 @@ export default function CartStep({ onNext, discount = 0, lineDiscounts = null, s
       )}
 
       {/* Run 23: what is paid, and when, before any details are asked for.
-          The same figure as the pinned bar and the order summary. */}
+          The same figure as the pinned bar and the order summary. Run 23.1:
+          labelled for what is actually known - delivery checked or not, and a
+          deposit basket's total is the order total (the deposit is agreed on
+          the call and comes off it), not "to pay on delivery". */}
       <p className="m-0 mt-4 flex items-baseline justify-between gap-3 border-t border-calico-300 pt-3 text-body-sm text-ink-900">
         <span>
-          <span className="font-semibold">To pay on delivery</span>
-          {deliveryFee > 0 && <span className="text-caption text-ink-500"> (incl. £{deliveryFee.toFixed(0)} delivery)</span>}
+          <span className="font-semibold">
+            {deliveryState === 'confirmed'
+              ? hasDepositLine(cartItems) ? 'Order total' : 'To pay on delivery'
+              : deliveryState === 'quote' ? 'Total before the delivery quote' : 'Total before delivery'}
+          </span>
+          {deliveryState === 'confirmed' && (
+            <span className="text-caption text-ink-500">
+              {deliveryFee > 0 ? ` (incl. £${deliveryFee.toFixed(0)} delivery)` : ' (free delivery)'}
+            </span>
+          )}
+          {deliveryState === 'unknown' && <span className="block text-caption text-ink-500">Check your postcode below to see the delivery charge.</span>}
+          {deliveryState === 'confirmed' && hasDepositLine(cartItems) && <span className="block text-caption text-ink-500">Small deposit on the confirmation call, the rest on delivery.</span>}
         </span>
         <span className="font-data text-body font-bold tabular-nums">£{payable.toFixed(Number.isInteger(payable) ? 0 : 2)}</span>
       </p>

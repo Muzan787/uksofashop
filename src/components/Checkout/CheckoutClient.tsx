@@ -45,6 +45,7 @@ import { gbpFigure } from '@/utils/shopSettings'
 import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA'
 import CartStep from './CartStep'
 import CartDeliveryCheck from './CartDeliveryCheck'
+import { createCartDeliveryLookup, type CartLookupState } from '@/utils/cartDeliveryLookup'
 import Steps from './Steps'
 import Field from '@/components/UI/Field'
 import CheckoutBar, { BAR_ACTION } from './CheckoutBar'
@@ -775,16 +776,25 @@ function DetailsStep({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="m-0 truncate text-body-sm font-semibold text-ink-900">
-            {cartItems[0]?.title}{cartItems.length > 1 ? ` + ${cartItems.length - 1} more` : ''}
+          {/* Run 23.1: the full name wraps (it was cut to "Bishop U-Sh..."), with the quantity. */}
+          <p className="m-0 break-words text-body-sm font-semibold leading-snug text-ink-900">
+            {(cartItems[0]?.quantity ?? 1) > 1 ? `${cartItems[0]?.quantity} × ` : ''}{cartItems[0]?.title}{cartItems.length > 1 ? ` + ${cartItems.length - 1} more` : ''}
           </p>
-          <p className="m-0 truncate text-caption text-ink-500">
+          <p className="m-0 break-words text-caption leading-snug text-ink-500">
             {[cartItems[0]?.fabric_label?.trim() || cartItems[0]?.color?.trim(), cartItems[0]?.fabric_code].filter(Boolean).join(' · ') || 'Your basket'}
           </p>
         </div>
         <div className="shrink-0 text-right leading-tight">
           <p className="m-0 font-data text-body font-bold tabular-nums text-ink-900">£{grandTotal.toFixed(Number.isInteger(grandTotal) ? 0 : 2)}{customQuote ? '+' : ''}</p>
-          <p className="m-0 text-caption text-sage-800">{hasDepositLine(cartItems) ? 'balance on delivery' : 'pay on delivery · no card'}</p>
+          {/* Run 23.1: the figure is the order total. With a deposit fabric the
+              deposit is agreed on the call and comes off it, so this is not the
+              "balance"; before the postcode is checked it is before delivery. */}
+          <p className="m-0 text-caption text-sage-800">
+            {customQuote ? 'before delivery quote'
+              : deliveryCheck?.status !== 'mainland' ? 'before delivery'
+              : hasDepositLine(cartItems) ? 'order total · deposit on the call'
+              : 'pay on delivery · no card'}
+          </p>
         </div>
       </div>
 
@@ -1257,9 +1267,24 @@ export default function CheckoutClient() {
   const [offerPending, setOfferPending] = useState(false)
   const [offerError, setOfferError] = useState('')
   const [busy, setBusy] = useState<'placing' | 'checking' | null>(null)
-  // Run 23: the postcode check on the basket step.
-  const [cartChecking, setCartChecking] = useState(false)
+  // Run 23.1: the postcode check on the basket step, through one controller
+  // (utils/cartDeliveryLookup) so the background check and the continue
+  // press can never race, and a stale answer is never shown.
+  const [cartLookup, setCartLookup] = useState<CartLookupState<DeliveryCheckResult>>({ kind: 'idle' })
   const [cartPostcodeError, setCartPostcodeError] = useState('')
+  // After a press: the check could not be made ('unconfirmed'), or the
+  // postcode needs a delivery quote first ('quote').
+  const [cartIssue, setCartIssue] = useState<'unconfirmed' | 'quote' | null>(null)
+  const [cartLookupController] = useState(() => createCartDeliveryLookup<DeliveryCheckResult>({
+    check: checkDeliveryPostcode,
+    normalise: normalisePostcode,
+    isValid: isValidUkPostcode,
+    onState: state => {
+      setCartLookup(state)
+      if (state.kind === 'done') setDeliveryCheck(state.result)
+    },
+  }))
+  const cartChecking = cartLookup.kind === 'checking'
   const phase = useSeasonPhase()
   const seasonLabel = phase === 'new_year' ? 'New Year offer' : phase === 'off' ? 'Online offer' : 'Christmas offer'
 
@@ -1360,36 +1385,60 @@ export default function CheckoutClient() {
     setForm(f => ({ ...f, postcode: value }))
     setDeliveryCheck(null)
     setCartPostcodeError('')
+    setCartIssue(null)
   }, [])
-  const continueFromCart = async () => {
-    if (cartChecking) return
-    if (cartPostcode && !isValidUkPostcode(cartPostcode)) {
-      setCartPostcodeError('Enter a full UK postcode, like BB1 1AA, or leave it blank for now.')
-      document.getElementById('cart-postcode')?.focus()
+  // The controller follows the postcode while the basket is showing, and
+  // checks it once it looks complete. Leaving the basket (or closing the
+  // page) makes any answer still on its way irrelevant.
+  useEffect(() => {
+    if (step !== 'cart') {
+      cartLookupController.setPostcode('')
       return
     }
-    let decision = deliveryCheck
-    if (cartPostcode && decision?.postcode !== normalisePostcode(cartPostcode)) {
-      setCartChecking(true)
-      try {
-        decision = await checkDeliveryPostcode(cartPostcode)
-        setDeliveryCheck(decision)
-      } catch {
-        decision = null
-      } finally {
-        setCartChecking(false)
-      }
-    }
-    if (decision?.status === 'invalid') {
-      setCartPostcodeError(decision.message)
-      document.getElementById('cart-postcode')?.focus()
-      return
-    }
+    cartLookupController.setPostcode(form.postcode)
+    if (!isValidUkPostcode(form.postcode.trim())) return
+    const timer = window.setTimeout(() => { void cartLookupController.check() }, 250)
+    return () => window.clearTimeout(timer)
+  }, [step, form.postcode, cartLookupController])
+  useEffect(() => () => cartLookupController.dispose(), [cartLookupController])
+  const leaveCart = () => {
     trackJourney('cart_continue', { surface: 'checkout', step: 'delivery' })
     goNext()
   }
+  const continueFromCart = async () => {
+    setCartIssue(null)
+    if (!cartPostcode) {
+      leaveCart()
+      return
+    }
+    if (!isValidUkPostcode(cartPostcode)) {
+      setCartPostcodeError('Enter a full UK postcode, like BB1 1AA, or clear it to carry on.')
+      document.getElementById('cart-postcode')?.focus()
+      return
+    }
+    cartLookupController.setPostcode(cartPostcode)
+    const answer = await cartLookupController.check()
+    // The postcode changed while it was being checked: the new one stands.
+    if (!answer || answer.kind === 'idle' || answer.kind === 'checking') return
+    if (answer.kind === 'failed' || answer.result.status === 'unavailable') {
+      setCartIssue('unconfirmed')
+      return
+    }
+    if (answer.result.status === 'invalid') {
+      setCartPostcodeError(answer.result.message)
+      document.getElementById('cart-postcode')?.focus()
+      return
+    }
+    if (answer.result.status === 'custom_quote') {
+      setCartIssue('quote')
+      document.getElementById('cart-delivery-answer')?.focus()
+      return
+    }
+    leaveCart()
+  }
   const cartContinueLabel = cartChecking ? 'Checking delivery…' : cartPostcode ? 'Check delivery & continue' : 'Continue to delivery'
-  const cartDeliveryFee = deliveryCheck?.status === 'mainland' && deliveryCheck.postcode === normalisePostcode(cartPostcode) ? deliveryCheck.fee : 0
+  const cartAnswer = cartLookup.kind === 'done' && cartLookup.postcode === normalisePostcode(cartPostcode) ? cartLookup.result : null
+  const cartDeliveryFee = cartAnswer?.status === 'mainland' ? cartAnswer.fee : 0
   const goSuccess = (id: string, postcode: string, amount: number, preferredDeliveryDate: string | null) => {
     setOrderId(id)
     setOrderPostcode(postcode)
@@ -1447,14 +1496,15 @@ export default function CheckoutClient() {
                 continueLabel={cartContinueLabel}
                 continuing={cartChecking}
                 deliveryFee={cartDeliveryFee}
+                deliveryState={cartAnswer?.status === 'mainland' ? 'confirmed' : cartAnswer?.status === 'custom_quote' ? 'quote' : 'unknown'}
                 deliveryCheck={
                   <CartDeliveryCheck
                     postcode={form.postcode}
                     onPostcode={setCartPostcode}
-                    check={deliveryCheck}
-                    onCheck={setDeliveryCheck}
-                    checking={cartChecking}
-                    onChecking={setCartChecking}
+                    state={cartLookup}
+                    issue={cartIssue}
+                    onRetry={() => { setCartIssue(null); void cartLookupController.retry() }}
+                    onContinueUnchecked={leaveCart}
                     error={cartPostcodeError}
                     hideDates={cartItems.some(item => isRomaProduct(item.title))}
                   />
