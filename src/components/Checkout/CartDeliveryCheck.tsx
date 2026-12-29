@@ -38,14 +38,16 @@ export default function CartDeliveryCheck({
     <section aria-labelledby="cart-delivery-heading" className="mt-4 rounded-md border border-calico-300 bg-calico-50 px-3.5 py-3">
       <label id="cart-delivery-heading" htmlFor="cart-postcode" className="flex items-center gap-1.5 text-body-sm font-bold text-ink-900">
         <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-ember-700" />
-        Check delivery to your postcode
+        Check delivery to your postcode (optional)
       </label>
       <p id="cart-postcode-hint" className="m-0 mt-0.5 text-caption leading-snug text-ink-500">
-        See the charge and dates now. No other details needed yet.
+        Enter a full postcode to see the charge and dates, or leave it blank and continue to delivery.
       </p>
       <input
         id="cart-postcode"
         name="cartPostcode"
+        placeholder="e.g. SW1A 1AA"
+        autoCorrect="off"
         type="text"
         autoComplete="postal-code"
         autoCapitalize="characters"

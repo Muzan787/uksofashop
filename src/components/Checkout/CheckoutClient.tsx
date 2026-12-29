@@ -841,6 +841,13 @@ function DetailsStep({
                   autoCapitalize="characters"
                   spellCheck={false}
                   enterKeyHint="search"
+                  placeholder="e.g. SW1A 1AA"
+                  autoCorrect="off"
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                    event.preventDefault()
+                    if (!searchingPostcode && !checkingDelivery) void handleFindAddress()
+                  }}
                   aria-invalid={Boolean(errors.postcode)}
                   aria-describedby={errors.postcode ? 'postcode-error' : undefined}
                   value={form.postcode}

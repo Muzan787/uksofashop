@@ -132,9 +132,9 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   },
 
   '3-2-seater': {
-    title: '3+2 Seater Sofa Sets',
+    title: '3+2 Seater Sofa Sets | Matching 3 and 2 Seaters',
     description:
-      'A three seater and a two seater together - the usual answer for a family living room. Free delivery to most of the UK and cash on delivery.',
+      'Compare matching 3 and 2 seater sofas sold together. Check the dimensions of both pieces before you order. Free delivery to most of the UK and cash on delivery.',
     heading: 'Why a 3+2 rather than a corner',
     body: [
       'A 3+2 set is a three-seater and a two-seater bought together and upholstered to match. It seats five, and it is the arrangement most UK living rooms end up with, for a reason worth spelling out: two separate sofas can face each other, sit at right angles, or move to opposite walls, and they can be rearranged again next year. A [corner sofa](/shop/corner-sofa) commits you to one layout on the day it arrives.',
@@ -153,12 +153,12 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   // The armed/armless distinction below is real and in the catalogue: Salone
   // and Sims each ship a U-shape both ways.
   'u-shaped-sofa': {
-    title: 'U-Shaped Sofas & U-Shape Corner Sofas',
+    title: 'U-Shaped Sofas | Double Chaise & Made to Order',
     description:
       'U-shaped sofas that seat a whole family, made to order in your own size and any of 70 colours. Free delivery to most of the UK and cash on delivery.',
     heading: 'Choosing a U-shaped sofa',
     body: [
-      'A U-shape is a long back with a return at each end, so it seats more people than a corner sofa of the same back length and it faces inward rather than along a wall. That second part is the reason to buy one: a U-shape makes the seating the room instead of lining the edge of it, which works in an open-plan space where there is no wall to push furniture against.',
+      'Measure the full width along the back wall and the depth of both projecting ends. Leave room to open doors and walk around the sofa. If one end would block a doorway, compare [corner sofas](/shop/corner-sofa). A U-shape is a long back with a return at each end, so it seats more people than a corner sofa of the same back length and it faces inward rather than along a wall. That second part is the reason to buy one: a U-shape makes the seating the room instead of lining the edge of it, which works in an open-plan space where there is no wall to push furniture against.',
       'It is also the shape that needs the most measuring, because it is three runs rather than two - the back and both returns - and the returns are what decide whether a doorway or a coffee table still works once it is in. Tape the whole footprint out on the floor before you order, and put the longest single piece through the calculator on the [size guide](/size-guide); a U-shape arrives in sections, but no section gets shorter than the back.',
       'Two versions, and the difference matters more than it looks. An armed U-shape has a full arm at each end, which gives you something to lean against and closes the shape off. An armless one leaves both returns open, so each end works as a chaise you can stretch out along and the whole thing reads lower and longer. Neither is better; they suit different rooms, and the product photographs show which is which.',
       `Fabric U-shapes are made to order, so the size follows your room rather than the other way round, and the colour comes from the [70-fabric library](/fabrics) - chenille, plush velvet, crushed velvet, naple, marble and PVC leather. Delivery is free to most of the UK, brought to the ground floor or a ground-floor room of your choice, and paid in cash or by bank transfer on the doorstep. ${DELIVERY_TIMING} A 1-year guarantee covers the frame and springs.`,
