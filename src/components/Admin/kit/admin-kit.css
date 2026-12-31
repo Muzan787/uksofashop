@@ -134,7 +134,7 @@
 @media (max-width: 1023px) {
   .adm-crumbs a { display: inline-flex; align-items: center; min-height: 40px; margin: -8px 0; padding-right: 8px; }
   .adm-main :is(div, li, dd, td, section, header, footer) > a:is(.underline, [href^="tel:"], [href^="mailto:"]):not(.adm-btn) { display: inline-flex; align-items: center; min-height: 40px; }
-  .adm-main a:is([href^="tel:"], [href^="mailto:"], [href*="wa.me/"]):not([class*="flex"], [class*="block"]) { display: inline-flex; align-items: center; min-height: 40px; }
+  .adm-main a:is([href^="tel:"], [href^="mailto:"], [href*="wa.me/"]):not([class*="flex"], [class*="block"], .wa) { display: inline-flex; align-items: center; min-height: 40px; }
   .adm-main summary:not([class*="min-h"]) { padding-block: 12px; }
 }
 .adm-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
