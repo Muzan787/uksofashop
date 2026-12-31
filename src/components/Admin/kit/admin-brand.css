@@ -1,0 +1,7 @@
+/* This shop's colours for the shared admin design (admin-kit.css). */
+@layer base {
+  .adm[data-shop="uk"] {
+    --adm-accent: #2b3a52; --adm-accent-strong: #1c283b; --adm-accent-soft: #edf0f6; --adm-accent-line: #c3ccdc;
+    font-family: var(--font-body, system-ui), system-ui, sans-serif;
+  }
+}

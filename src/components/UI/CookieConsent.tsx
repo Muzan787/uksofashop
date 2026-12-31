@@ -95,7 +95,9 @@ export default function CookieConsent() {
     }, 260)
   }
 
-  if (!open) return null
+  // Never over the staff admin: nobody there is a shopper, nothing is tracked,
+  // and an unanswered box covered the orders list on every new device.
+  if (!open || pathname?.startsWith('/admin')) return null
 
   // Run 11 put product pages on the non-blocking sheet too. Run 13 measured
   // the cost: on product-page landings (where both winning Meta ads land) the

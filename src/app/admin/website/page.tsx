@@ -19,7 +19,7 @@ import { dualTimeText } from '@/utils/adminTime'
 import {
   SOURCE_LABEL, parseDevice, parsePeriod, parseSource, rate, withParams,
 } from '@/utils/websiteReport'
-import { Metric, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
+import { Metric, Metrics, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
 import PeriodFilters from '@/components/Admin/ui/PeriodFilters'
 import { RateBars } from '@/components/Admin/ui/Charts'
 
@@ -109,12 +109,12 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
       {summaryRes.error && <p role="alert" className="rounded-md border border-ember-500 bg-calico-100 p-4 text-sm">The website figures could not be loaded just now. Nothing below is a zero; it is unknown.</p>}
       {summary && <p className="m-0 text-xs text-ink-500">Figures refresh every 15 minutes (latest activity included: {summary.rollup_latest ? dualTimeText(summary.rollup_latest) : 'none yet'}). Sessions count on the UK day they started; only shoppers who accepted analytics are recorded.</p>}
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Headline figures">
+      <Metrics label="Headline figures">
         <Metric label="Sessions" value={summaryRes.error ? null : n(t.sessions)} note={`${n(t.page_views)} page views`} />
         <Metric label="Viewed a product" value={summaryRes.error ? null : n(t.product_sessions)} note={`${rate(t.product_sessions, t.sessions)} of sessions`} />
         <Metric label="Tapped WhatsApp" value={summaryRes.error ? null : n(t.whatsapp_sessions)} note={`${n(t.whatsapp_then_confirmed)} of these sessions later had a confirmed order`} href="/admin/leads?tab=enquiries" />
         <Metric label="Website orders saved" value={summaryRes.error ? null : n(t.order_saved_sessions)} note={`${n(t.order_confirmed_sessions)} sessions linked to a confirmed order (any route)`} href={withParams('/admin/orders', {}, { status: 'all' })} />
-      </section>
+      </Metrics>
 
       <Panel title="Buying journey on the website (same session)" aside={<Link href={journeysLink} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-indigo-700 underline">Journey charts <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}>
         <div className="overflow-x-auto">

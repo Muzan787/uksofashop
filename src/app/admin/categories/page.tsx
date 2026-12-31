@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { ArrowLeft, EyeOff, FolderOpen } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import CategoryForm, { type CategoryRow } from '@/components/Admin/CategoryForm'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Categories' }
 export const dynamic = 'force-dynamic'
@@ -25,16 +26,8 @@ export default async function AdminCategoriesPage() {
   const parentName = new Map(categories.map(c => [c.id, c.name]))
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-in fade-in duration-500">
-      <div className="flex items-start gap-3">
-        <Link href="/admin/catalogue" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-ink-500 hover:bg-calico-100" aria-label="Back to the catalogue">
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Categories</h1>
-          <p className="m-0 mt-1 text-sm text-ink-500">Where products live in the shop&apos;s menu. Tap one to change it.</p>
-        </div>
-      </div>
+    <div className="adm-stack max-w-4xl">
+      <PageHeader title="Categories" crumbs={[{ href: '/admin/catalogue', label: 'Catalogue' }]} intro="Where products live in the shop’s menu. Tap one to change it." />
 
       <details className="rounded-md border border-calico-300 bg-white p-4 shadow-sm">
         <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-bold text-orange-700">+ Add a category</summary>

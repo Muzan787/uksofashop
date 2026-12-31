@@ -12,6 +12,7 @@ import { Loader2, Trash2 } from 'lucide-react'
 import { addOfferCode, deleteOfferCode, setOfferCodeActive, setOfferEnabled } from '@/app/actions/settings'
 import { normaliseOfferCode, offerCodeProblem } from '@/utils/shopSettingsForm'
 import type { OfferCodeRow } from './SettingsView'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-4 text-sm font-bold disabled:opacity-50'
 const input = 'min-h-11 w-full rounded-sm border border-calico-300 bg-white px-3 py-2 text-base text-ink-900 outline-none focus:border-orange-500'
@@ -51,11 +52,11 @@ export default function OfferControls({ enabled, openWindows, codes }: { enabled
           type="button"
           disabled={busy !== null}
           className={`${button} mt-3 ${enabled ? 'border border-calico-300 bg-white text-ink-900' : 'bg-ink-900 text-white'}`}
-          onClick={() => {
+          onClick={async () => {
             const question = enabled
               ? 'Turn the offer off? No new visitor will get a window. Windows already given still run to their own deadline.'
               : 'Turn the offer on? Each new visitor gets a window from their first visit.'
-            if (!window.confirm(question)) return
+            if (!await askFirst(question)) return
             void run('switch', () => setOfferEnabled(!enabled), enabled ? 'The offer is off. Windows already given run to their deadline.' : 'The offer is on for new visitors.')
           }}
         >
@@ -97,8 +98,8 @@ export default function OfferControls({ enabled, openWindows, codes }: { enabled
                     disabled={busy !== null}
                     aria-label={`Delete ${c.code}`}
                     className={`${button} min-w-11 border border-red-200 bg-white px-3 text-red-700`}
-                    onClick={() => {
-                      if (!window.confirm(`Delete ${c.code}? Orders that used it keep it.`)) return
+                    onClick={async () => {
+                      if (!await askFirst(`Delete ${c.code}? Orders that used it keep it.`)) return
                       void run(`delete-${c.code}`, () => deleteOfferCode(c.code), `${c.code} is deleted.`)
                     }}
                   >

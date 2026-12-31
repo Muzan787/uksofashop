@@ -12,6 +12,7 @@ import ConfirmSubmit from '@/components/Admin/ConfirmSubmit'
 import { shortCode } from '@/app/admin/orders/OrderBits'
 import { canonicalProductPath } from '@/utils/productUrl'
 import { dualTimeText } from '@/utils/adminTime'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export type ReviewRow = {
   id: string
@@ -39,13 +40,8 @@ export default function ReviewsView({ reviews, testOrders, knownOrders, done, fa
 }) {
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 animate-in fade-in duration-500 lg:space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Reviews</h1>
-        <p className="mt-1 text-sm text-ink-700">
-          Publish genuine reviews, good or bad. Hide or delete only spam, abuse or private details.
-        </p>
-      </div>
+    <div className="adm-stack">
+      <PageHeader title="Reviews" intro="Publish genuine reviews, good or bad. Hide or delete only spam, abuse or private details." />
 
       {done && (
         <p role="status" className="m-0 flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-900">

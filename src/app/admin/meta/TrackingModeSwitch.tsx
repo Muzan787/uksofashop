@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { setTrackingMode } from '@/app/actions/tracking'
 import type { TrackingMode } from '@/utils/shopSettings'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 const MODES: { mode: TrackingMode; label: string; detail: string; confirm?: string }[] = [
   {
@@ -49,8 +50,8 @@ export default function TrackingModeSwitch({ mode }: { mode: TrackingMode }) {
               aria-checked={current}
               disabled={busy !== null || current}
               onClick={async () => {
-                if (m.confirm && !window.confirm(m.confirm)) return
-                if (!m.confirm && !window.confirm('Switch back to Live? Meta and Google receive events again from the next page view.')) return
+                if (m.confirm && !await askFirst(m.confirm)) return
+                if (!m.confirm && !await askFirst('Switch back to Live? Meta and Google receive events again from the next page view.')) return
                 setBusy(m.mode)
                 setMessage(null)
                 const res = await setTrackingMode(m.mode)

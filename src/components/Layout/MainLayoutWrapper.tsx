@@ -15,6 +15,11 @@ import WhatsAppFab from "./WhatsAppFab"
 import ChatWidget from "@/components/Chat/ChatWidget"
 import type { NavCategory } from '@/utils/navigation'
 
+/** Waits for a page that is still arriving, so the element around it does not have to. */
+function Fill({ children }: { children: React.ReactNode }) {
+  return children
+}
+
 export default function MainLayoutWrapper({
   children,
   categories,
@@ -33,9 +38,11 @@ export default function MainLayoutWrapper({
   // If it's an admin route, return ONLY the raw content (Admin layout handles its own UI)
   if (isAdmin) {
     return (
-      <main id="main-content" className="flex-grow">
-        {children}
-      </main>
+      // The admin's own frame has the <main>; a second one around it left
+      // screen readers with two, and React 19.2 tripping over both (Run 28).
+      <div className="flex-grow">
+        <Fill>{children}</Fill>
+      </div>
     )
   }
 

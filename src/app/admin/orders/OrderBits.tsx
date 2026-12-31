@@ -3,27 +3,14 @@
 // The small pieces the orders list and the order page share: the status
 // badge, the tags that say where an order came from and what it needs, and
 // the WhatsApp mark.
+import { StagePill } from '@/components/Admin/kit/OrderRows'
+import { Pill } from '@/components/Admin/kit/ui'
 import { adminStatusLabel } from '@/utils/adminStatus'
 
-const STATUS_STYLES: Record<string, string> = {
-  pending_cod: 'bg-calico-100 text-ink-700 border-calico-300',
-  confirmed: 'bg-amber-100 text-amber-800 border-amber-200',
-  on_hold: 'bg-orange-100 text-orange-800 border-orange-200',
-  delivered: 'bg-green-100 text-green-800 border-green-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200',
+/** `compact` is kept for callers in a narrow column; the pill is the same size everywhere now. */
+export function StatusBadge({ status }: { status: string | null; compact?: boolean }) {
+  return <StagePill status={status ?? 'pending_cod'} label={adminStatusLabel(status)} />
 }
-
-/** `compact` is for a narrow column, where "Waiting to confirm" has to fit. */
-export function StatusBadge({ status, compact = false }: { status: string | null; compact?: boolean }) {
-  const key = status ?? 'pending_cod'
-  return (
-    <span className={`inline-flex shrink-0 items-center rounded-pill border font-bold uppercase ${compact ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-[11px] tracking-wider'} ${STATUS_STYLES[key] ?? STATUS_STYLES.pending_cod}`}>
-      {adminStatusLabel(key)}
-    </span>
-  )
-}
-
-const tag = 'inline-flex items-center rounded-pill border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider'
 
 export interface TaggableOrder {
   source: string | null
@@ -53,21 +40,21 @@ export function OrderTags({ order, long = false }: { order: TaggableOrder; long?
     !['delivered','cancelled'].includes(order.status || ''))
   return (
     <>
-      {channel === 'whatsapp' && <span className={`${tag} border-green-200 bg-green-50 text-green-800`}>WhatsApp</span>}
-      {channel === 'phone' && <span className={`${tag} border-sky-200 bg-sky-50 text-sky-800`}>Phone</span>}
-      {!channel && <span className={`${tag} border-calico-300 bg-calico-50 text-ink-700`}>Website</span>}
-      {google && <span className={`${tag} border-sky-200 bg-sky-50 text-sky-800`}>Google attributed (click evidence)</span>}
-      {meta && <span className={`${tag} border-blue-200 bg-blue-50 text-blue-800`}>Meta ad origin</span>}
-      {futureRequested && <span className={`${tag} border-amber-200 bg-amber-50 text-amber-900`}>Future delivery request · reconfirm</span>}
+      {channel === 'whatsapp' && <Pill tone="good">WhatsApp</Pill>}
+      {channel === 'phone' && <Pill tone="info">Phone</Pill>}
+      {!channel && <Pill>Website</Pill>}
+      {google && <Pill tone="info">Google ad (click recorded)</Pill>}
+      {meta && <Pill tone="info">Meta ad</Pill>}
+      {futureRequested && <Pill tone="action">Far-off date, reconfirm</Pill>}
       {order.has_made_to_order && (
-        <span className={`${tag} border-amber-200 bg-amber-50 text-amber-800`}>
+        <Pill tone="action">
           {long ? 'Made to order: ring to confirm' : 'Made to order'}
-        </span>
+        </Pill>
       )}
       {order.is_test && (
-        <span title={order.test_reason ?? undefined} className={`${tag} border-violet-200 bg-violet-50 text-violet-800`}>
+        <Pill title={order.test_reason ?? undefined}>
           {long && order.test_reason ? `Test: ${order.test_reason}` : 'Test'}
-        </span>
+        </Pill>
       )}
     </>
   )

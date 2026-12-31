@@ -18,6 +18,7 @@ import { dualTimeText } from '@/utils/adminTime'
 import {
   NOTE_MAX, applicantChatLink, applicationAsText, englishLabel, formatDay, formatWhatsAppNumber, genderLabel,
 } from '@/utils/careersAdmin'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Job application' }
 export const dynamic = 'force-dynamic'
@@ -75,12 +76,7 @@ export default async function AdminApplicationPage(props: { params: Params; sear
         )}
       </div>
 
-      <header className="space-y-1">
-        <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">{a.full_name}</h1>
-        <p className="m-0 text-sm text-ink-500">
-          {genderLabel(a.gender)} · {a.city} · Applied {dualTimeText(a.created_at)}
-        </p>
-      </header>
+      <PageHeader title={a.full_name} intro={<>{genderLabel(a.gender)} · {a.city} · Applied {dualTimeText(a.created_at)}</>} />
 
       {sp.done === 'note' && (
         <p role="status" className="m-0 flex items-center gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-900">

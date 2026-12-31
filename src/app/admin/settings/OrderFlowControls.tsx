@@ -11,6 +11,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { checkOrderFlowReplies, sendOrderFlowTest, setOrderFlowEnabled } from '@/app/actions/settings'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 const button = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-sm border border-calico-300 bg-white px-4 text-sm font-bold text-ink-900 disabled:opacity-50'
 
@@ -35,11 +36,11 @@ export default function OrderFlowControls({ connected, enabled, testOrderCode }:
           type="button"
           disabled={busy !== null || (!enabled && !connected)}
           className={button}
-          onClick={() => {
+          onClick={async () => {
             const question = enabled
               ? 'Stop sending orders to OrderFlow? Orders are still placed and kept here. When you switch it back on, the 15-minute re-send picks up any from the last three days.'
               : 'Start sending orders to OrderFlow again?'
-            if (!window.confirm(question)) return
+            if (!await askFirst(question)) return
             void run('switch', () => setOrderFlowEnabled(!enabled), enabled ? 'Sending to OrderFlow is off.' : 'Sending to OrderFlow is on.')
           }}
         >
@@ -50,8 +51,8 @@ export default function OrderFlowControls({ connected, enabled, testOrderCode }:
           type="button"
           disabled={busy !== null || !connected || !enabled || !testOrderCode}
           className={button}
-          onClick={() => {
-            if (!window.confirm(`Send test order ${testOrderCode} to OrderFlow again? It goes exactly as every order does; OrderFlow already has it, so it updates that order.`)) return
+          onClick={async () => {
+            if (!await askFirst(`Send test order ${testOrderCode} to OrderFlow again? It goes exactly as every order does; OrderFlow already has it, so it updates that order.`)) return
             void run('test', sendOrderFlowTest, `Sent ${testOrderCode}. OrderFlow's reply shows below within five minutes, or tap Check for replies.`)
           }}
         >

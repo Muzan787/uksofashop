@@ -27,6 +27,7 @@ import {
   findWebsiteVisits, matchOrderToVisit,
   type PhoneHit, type VisitCandidate, type VisitPage, type VisitSpan,
 } from '@/app/actions/visit-match'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 export type VisitChannel = 'whatsapp' | 'call' | 'swatches' | 'any'
 
@@ -377,8 +378,8 @@ export function RemoveVisitMatch({ orderId }: { orderId: string }) {
       <button
         type="button"
         disabled={saving}
-        onClick={() => {
-          if (!window.confirm('Take this visit off the order? Its ad click goes with it.')) return
+        onClick={async () => {
+          if (!await askFirst('Take this visit off the order? Its ad click goes with it.')) return
           setError('')
           startSave(async () => {
             const res = await matchOrderToVisit({ orderId, sessionId: null })

@@ -11,6 +11,7 @@ import { META_EVENT_MAX_AGE_MS, classifyMetaEvent, type ConsentReason } from '@/
 import { META_SIGNAL_COLUMNS, type MetaSignalOrder } from '@/utils/metaSignals'
 import type { ConversionAttempt } from '@/utils/metaReply'
 import type { TaskInput } from '@/utils/adminTasks'
+import { loadUnverifiedOrders } from '@/utils/unverifiedOrders'
 import { reviewReason, type ReviewOrder } from '@/utils/sourceReview'
 
 const DAY = 86400 * 1000
@@ -99,12 +100,13 @@ async function sourceFacts(): Promise<Pick<TaskInput, 'sourceReview'>> {
 export async function loadTaskInput(leadsWaiting: number | null): Promise<TaskInput> {
   await requireAdmin()
   const safe = async <T,>(run: () => Promise<T>, fallback: T): Promise<T> => { try { return await run() } catch { return fallback } }
-  const [meta, orders, google, email, source] = await Promise.all([
+  const [meta, orders, google, email, source, verify] = await Promise.all([
     safe(metaFacts, { metaEligible: null, metaSoonestHours: null } as Awaited<ReturnType<typeof metaFacts>>),
     safe(orderFacts, { waitingToConfirm: null, oldestWaitingDays: null, overdueDeliveries: null } as Awaited<ReturnType<typeof orderFacts>>),
     safe(googleFacts, { googleUnverified: null }),
     safe(emailFacts, { failedEmails: null }),
     safe(sourceFacts, { sourceReview: null }),
+    safe(async () => ({ toVerify: (await loadUnverifiedOrders()).length as number | null }), { toVerify: null }),
   ])
-  return { ...meta, ...orders, ...google, ...email, ...source, leadsWaiting }
+  return { ...meta, ...orders, ...google, ...email, ...source, ...verify, leadsWaiting }
 }

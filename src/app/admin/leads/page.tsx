@@ -21,6 +21,7 @@ import MessagesTab, { type ContactMessage } from './MessagesTab'
 import EnquiriesTab, { type Enquiry } from './EnquiriesTab'
 import RemindersTab, { type RecoveryLead } from './RemindersTab'
 import NewsletterTab from './NewsletterTab'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Leads' }
 export const dynamic = 'force-dynamic'
@@ -161,11 +162,8 @@ export default async function AdminLeadsPage(props: { searchParams: SearchParams
   const failed = tab === 'messages' && sp.error
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 animate-in fade-in duration-500">
-      <header>
-        <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Leads</h1>
-        <p className="m-0 mt-1 text-sm text-ink-500">People who want something from us: samples to post, messages to answer, WhatsApp taps to follow up, baskets to remind and the newsletter. The number on each tab is what is waiting.</p>
-      </header>
+    <div className="adm-stack">
+      <PageHeader title="Leads" intro="People who want something from us: samples to post, messages to answer, WhatsApp taps to follow up, baskets to remind and the newsletter. The number on each tab is what is waiting." />
 
       <LeadsTabNav tab={tab} counts={counts} />
 

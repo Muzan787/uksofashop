@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { ArrowLeft, Layers } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { RangeForm } from '@/components/Admin/CatalogueForms'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Ranges' }
 export const dynamic = 'force-dynamic'
@@ -26,16 +27,8 @@ export default async function RangesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-in fade-in duration-500">
-      <div className="flex items-start gap-3">
-        <Link href="/admin/catalogue" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-ink-500 hover:bg-calico-100" aria-label="Back to the catalogue">
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Ranges</h1>
-          <p className="m-0 mt-1 text-sm text-ink-500">Sizes and styles of one sofa, shown together on its product page. New ranges are made from the product editor.</p>
-        </div>
-      </div>
+    <div className="adm-stack max-w-4xl">
+      <PageHeader title="Ranges" crumbs={[{ href: '/admin/catalogue', label: 'Catalogue' }]} intro="Sizes and styles of one sofa, shown together on its product page. New ranges are made from the product editor." />
 
       {(groups ?? []).length === 0 ? (
         <div className="flex flex-col items-center rounded-lg border border-calico-300 bg-white px-4 py-12 text-center shadow-sm">

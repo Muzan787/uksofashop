@@ -20,6 +20,9 @@ import { META_SIGNAL_COLUMNS, type MetaSignalOrder } from '@/utils/metaSignals'
 import type { ConversionAttempt } from '@/utils/metaReply'
 import { reviewReason, type ReviewOrder } from '@/utils/sourceReview'
 import { classifyWork, type WorkItem } from '@/utils/workstationRules'
+import { adminStatusLabel } from '@/utils/adminStatus'
+import { dayText } from '@/utils/adminTime'
+import { loadUnverifiedOrders } from '@/utils/unverifiedOrders'
 
 const DAY = 86400000
 const OPEN_STATUSES = ['pending_cod', 'confirmed', 'on_hold', 'processing', 'shipped']
@@ -61,7 +64,7 @@ export async function loadWorkstation(now = Date.now()): Promise<WorkstationData
           type: 'meta_send', id: `${row.id}:${kind}`, code: code(row.id), href: `/admin/orders/${row.id}`,
           what: `Send the ${kind === 'purchase' ? 'Purchase' : 'Delivered'} event to Meta`,
           why: 'Eligible: consent given, inside Meta’s 7-day limit, not sent before.',
-          action: `Open order ${code(row.id)} and press Send (once)`, deadline: item.sendBy, source: 'meta',
+          action: 'Press Send on the order, once.', deadline: item.sendBy, source: 'meta',
         }, now))
       }
     }
@@ -81,18 +84,34 @@ export async function loadWorkstation(now = Date.now()): Promise<WorkstationData
         type: 'confirm_order', id: `${o.id}:confirm`, code: code(o.id), href: `/admin/orders/${o.id}`,
         what: 'Confirm the order with the customer',
         why: `Placed ${days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}, not confirmed yet.`,
-        action: `Open order ${code(o.id)}, call or WhatsApp, then set Confirmed`, deadline: null, ageDays: days, source: 'order',
+        action: 'Ring or WhatsApp them, then confirm it.', deadline: null, ageDays: days, source: 'order',
       }, now))
     }
     for (const o of overdue.data ?? []) {
       items.push(classifyWork({
         type: 'overdue_delivery', id: `${o.id}:overdue`, code: code(o.id), href: `/admin/orders/${o.id}`,
         what: 'Delivery is past the customer’s requested date',
-        why: `Requested ${o.preferred_delivery_date}; status is still ${String(o.status).replace('_', ' ')}.`,
-        action: `Open order ${code(o.id)}, update the status or agree a new date`, deadline: `${o.preferred_delivery_date}T23:59:59Z`, source: 'order',
+        why: `They asked for ${dayText(o.preferred_delivery_date)} and it is still ${adminStatusLabel(o.status).toLowerCase()}.`,
+        action: 'Mark it delivered, or agree a new day.', deadline: `${o.preferred_delivery_date}T23:59:59Z`, source: 'order',
       }, now))
     }
   } catch { failed.push('Orders') }
+
+  // Confirmed by the customer alone: somebody should speak to them before delivery.
+  try {
+    for (const o of await loadUnverifiedOrders()) {
+      const day = o.preferred_delivery_date
+      items.push(classifyWork({
+        type: 'verify_order', id: `${o.id}:verify`, code: code(o.id), href: `/admin/orders/${o.id}`,
+        what: 'Speak to the customer before delivery',
+        why: 'They confirmed on their own link. Nobody on staff has recorded a call yet.',
+        action: 'Ring or message them, then record it on the order.',
+        // A day that has passed already has its own line above.
+        deadline: day && Date.parse(`${day}T23:59:59Z`) > now ? `${day}T23:59:59Z` : null,
+        ageDays: o.confirmed_at ? Math.floor((now - Date.parse(o.confirmed_at)) / DAY) : undefined, source: 'order',
+      }, now))
+    }
+  } catch { failed.push('Orders to verify') }
 
   // Orders whose advert source needs a person to look at the evidence.
   try {
@@ -106,8 +125,8 @@ export async function loadWorkstation(now = Date.now()): Promise<WorkstationData
       items.push(classifyWork({
         type: 'source_review', id: `${o.id}:source`, code: code(o.id), href: `/admin/orders/${o.id}`,
         what: 'Check where this order came from',
-        why: String(reason).replace(/_/g, ' '),
-        action: `Open order ${code(o.id)} and record the source from the evidence (never invent a click id)`, deadline: null, source: 'order',
+        why: `${String(reason).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())}.`,
+        action: 'Record the source from the evidence on the order.', deadline: null, source: 'order',
       }, now))
     }
   } catch { failed.push('Source review') }

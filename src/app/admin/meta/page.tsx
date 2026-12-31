@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { AlertTriangle, CheckCircle2, Clock3, ShoppingCart, Truck } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { createUntypedAdminClient } from '@/utils/supabase/admin'
 import { requireAdmin } from '@/utils/auth'
@@ -14,16 +13,26 @@ import { orderAdvertisingConsent } from '@/utils/metaOrderConsent'
 import { retryable } from '@/utils/metaDispatch'
 import { trackingSetup } from '@/utils/trackingSetup'
 import { TRACKING_MODES, type TrackingMode } from '@/utils/shopSettings'
-import { PageHeader } from '@/components/Admin/ui/AdminUi'
+import { Chips, EmptyState, Finder, Metric, Metrics, Note, PageHeader, Pager, Pill, type Tone } from '@/components/Admin/ui/AdminUi'
+import { StagePill } from '@/components/Admin/kit/OrderRows'
+import { ga4Signal, type OrderSignals } from '@/utils/orderSignals'
 import MetaHoldButtons from './MetaHoldButtons'
 import MetaAutoSendCard from './MetaAutoSendCard'
 import MetaBulkSend, { type BulkPreview } from './MetaBulkSend'
 import { CancelledAfterSending, LatestEvents, ModeAndDevice, ReplyLine, SetupCard, type LoggedEvent } from './TrackingSections'
 
-export const metadata: Metadata = { title: 'Meta' }
+export const metadata: Metadata = { title: 'Conversions' }
 
 type Stage = 'all' | 'purchase' | 'delivered'
-type SignalState = 'all' | 'sent' | 'pending' | 'held'
+
+/** Orders on one page. The counts and the send buttons always cover every order. */
+const PER_PAGE = 20
+
+/** The states staff can filter by. "Reply unclear" is shown too: those are the ones to look into. */
+const STATES: QueueState[] = ['eligible', 'accepted', 'sent_unconfirmed', ...QUEUE_FILTERS.filter(s => s !== 'eligible' && s !== 'accepted')]
+
+/** Links made before Run 28 used ?state=. They still open the same thing. */
+const OLD_STATE: Record<string, QueueState> = { sent: 'accepted', pending: 'eligible', held: 'held' }
 
 type MetaOrder = {
   id: string
@@ -53,20 +62,21 @@ type MetaOrder = {
   meta_signal_holds?: { state: string } | { state: string }[] | null
 }
 
-type SearchParams = Promise<{ stage?: string; state?: string; queue?: string }>
+type SearchParams = Promise<{ stage?: string; state?: string; queue?: string; q?: string; page?: string }>
 
-const QUEUE_TONE: Record<QueueState, string> = {
-  eligible: 'border-amber-200 bg-amber-50 text-amber-700',
-  accepted: 'border-green-200 bg-green-50 text-green-700',
-  sent_unconfirmed: 'border-yellow-200 bg-yellow-50 text-yellow-800',
-  awaiting_evidence: 'border-indigo-200 bg-indigo-50 text-indigo-700',
-  consent_unavailable: 'border-calico-300 bg-calico-100 text-ink-700',
-  too_old: 'border-calico-300 bg-calico-50 text-ink-500',
-  held: 'border-calico-300 bg-calico-100 text-ink-700',
-  google_origin: 'border-sky-200 bg-sky-50 text-sky-700',
-  not_ready: 'border-calico-300 bg-calico-50 text-ink-700',
-  blocked: 'border-red-200 bg-red-50 text-red-700',
+const QUEUE_TONE: Record<QueueState, Tone> = {
+  eligible: 'ready',
+  accepted: 'good',
+  sent_unconfirmed: 'action',
+  awaiting_evidence: 'action',
+  consent_unavailable: 'quiet',
+  too_old: 'quiet',
+  held: 'quiet',
+  google_origin: 'quiet',
+  not_ready: 'quiet',
+  blocked: 'bad',
 }
+const GA4_TONE: Record<OrderSignals['ga4']['tone'], Tone> = { good: 'good', wait: 'action', bad: 'bad', none: 'quiet' }
 
 // Eligibility and "pending" live in utils/metaSignals.ts, shared with the
 // More page's count, so the menu and this page always agree.
@@ -143,9 +153,9 @@ export default async function MetaAdminPage(props: { searchParams: SearchParams 
 
   const stage: Stage =
     sp.stage === 'purchase' || sp.stage === 'delivered' ? sp.stage : 'all'
-  const state: SignalState =
-    stage !== 'all' && (sp.state === 'sent' || sp.state === 'pending' || sp.state === 'held') ? sp.state : 'all'
-  const queue: QueueState | null = QUEUE_FILTERS.includes(sp.queue as QueueState) ? sp.queue as QueueState : null
+  const wanted = sp.queue ?? (stage !== 'all' ? OLD_STATE[sp.state ?? ''] : undefined)
+  const queue: QueueState | null = STATES.includes(wanted as QueueState) ? wanted as QueueState : null
+  const find = (sp.q ?? '').trim().slice(0, 80)
 
   const [{ data, error }, attemptsRes, logRes, settingsRes] = await Promise.all([
     supabase
@@ -222,13 +232,9 @@ export default async function MetaAdminPage(props: { searchParams: SearchParams 
     return s !== 'accepted' && s !== 'sent_unconfirmed' && s !== 'not_ready' && s !== 'blocked'
   }
 
-  const purchaseSent = orders.filter(o => Boolean(o.purchase_event_sent_at))
-  const purchasePendingRows = orders.filter(purchaseReady)
-  const purchaseWaitingRows = orders.filter(o => unsentWaiting(o, 'purchase'))
-  const deliveredSent = orders.filter(o => Boolean(o.delivered_event_sent_at))
-  const deliveredPendingRows = orders.filter(deliveredReady)
-  const deliveredWaitingRows = orders.filter(o => unsentWaiting(o, 'delivered'))
   const cancelledSent = orders.filter(cancelledAfterSending)
+  const kinds: ('purchase' | 'delivered')[] = stage === 'all' ? ['purchase', 'delivered'] : [stage]
+  const countOf = (kind: 'purchase' | 'delivered', ...states: QueueState[]) => orders.filter(o => states.includes(q(o)[kind].state)).length
 
   // Run 18: the two "Send all eligible ..." buttons. Same classification as
   // the rows below; the server checks each event again when it is pressed.
@@ -257,347 +263,148 @@ export default async function MetaAdminPage(props: { searchParams: SearchParams 
     }
   }
 
-  const queueCount = (s: QueueState) =>
-    orders.reduce((n, o) => n + (q(o).purchase.state === s ? 1 : 0) + (q(o).delivered.state === s ? 1 : 0), 0)
+  /** Orders with a chosen signal in this state, which is what the list below then shows. */
+  const queueCount = (s: QueueState) => orders.filter(o => kinds.some(k => q(o)[k].state === s)).length
 
-  let visible = orders.filter(order => {
-    if (queue) return q(order).purchase.state === queue || q(order).delivered.state === queue
-
-    if (stage === 'purchase') {
-      if (state === 'sent') return Boolean(order.purchase_event_sent_at)
-      if (state === 'pending') return purchaseReady(order)
-      if (state === 'held') return holdState(order) !== null && !order.purchase_event_sent_at
-      return purchaseEligible(order) || Boolean(order.purchase_event_sent_at)
-    }
-
-    if (stage === 'delivered') {
-      if (state === 'sent') return Boolean(order.delivered_event_sent_at)
-      if (state === 'pending') return deliveredReady(order)
-      if (state === 'held') return holdState(order) !== null && !order.delivered_event_sent_at
-      return deliveredEligible(order) || Boolean(order.delivered_event_sent_at)
-    }
-
-    return true
-  })
-
-  // In the all view, eligible events rise to the top, soonest Meta deadline
-  // first, so nothing expires unseen. Inside a filter, newest-first.
-  if (stage === 'all') {
-    const deadline = (o: MetaOrder) => {
-      const times = [q(o).purchase.sendBy, q(o).delivered.sendBy].filter(Boolean).map(t => Date.parse(t as string))
-      return times.length ? Math.min(...times) : Infinity
-    }
-    visible = [...visible].sort((a, b) => {
-      const diff = deadline(a) - deadline(b)
-      if (diff !== 0 && Number.isFinite(Math.min(deadline(a), deadline(b)))) return diff
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  // Eligible events rise to the top, soonest Meta deadline first, so nothing
+  // expires unseen. Everything else is newest first.
+  const deadline = (o: MetaOrder) => {
+    const times = kinds.map(k => q(o)[k].sendBy).filter(Boolean).map(t => Date.parse(t as string))
+    return times.length ? Math.min(...times) : Infinity
+  }
+  const needle = find.toLowerCase().replace(/^#/, '')
+  const visible = orders
+    .filter(o => queue ? kinds.some(k => q(o)[k].state === queue) : stage === 'all' || !['not_ready', 'blocked'].includes(q(o)[stage].state))
+    .filter(o => !needle || o.id.toLowerCase().startsWith(needle) || (o.customer_name ?? '').toLowerCase().includes(needle))
+    .sort((a, b) => {
+      const [x, y] = [deadline(a), deadline(b)]
+      return x === y ? Date.parse(b.created_at) - Date.parse(a.created_at) : x < y ? -1 : 1
     })
+  const last = Math.max(1, Math.ceil(visible.length / PER_PAGE))
+  const page = Math.min(last, Math.max(1, Math.trunc(Number(sp.page)) || 1))
+  const shown = visible.slice((page - 1) * PER_PAGE, page * PER_PAGE)
+
+  // Google's side of the same orders, so all three signals are read together.
+  const ga4Res = shown.length
+    ? await createUntypedAdminClient().from('google_ga4_delivery').select('order_id,status').in('order_id', shown.map(o => o.id))
+    : { data: [], error: null }
+  const ga4Of = new Map(((ga4Res.data ?? []) as { order_id: string; status: string }[]).map(r => [r.order_id, r.status]))
+
+  const link = (change: Record<string, string | null>) => {
+    const next = new URLSearchParams()
+    for (const [k, v] of Object.entries({ stage: stage === 'all' ? null : stage, queue, q: find || null, ...change })) if (v) next.set(k, v)
+    const text = next.toString()
+    return text ? `/admin/meta?${text}` : '/admin/meta'
   }
 
-  const stageHref = (nextStage: Stage) =>
-    nextStage === 'all' ? '/admin/meta' : `/admin/meta?stage=${nextStage}`
-  const stateHref = (nextState: SignalState) =>
-    `/admin/meta?stage=${stage}&state=${nextState}`
-
   return (
-    <div className="mx-auto max-w-6xl space-y-6 lg:space-y-8">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        title="Meta"
-        lead="Order-linked Meta conversion control. Purchase becomes eligible only after the order is confirmed. Delivered becomes eligible only after the order is actually delivered."
+        title="Conversions"
+        lead="What each real order can tell Meta and Google. A Purchase can go once the order is confirmed, a Delivery once it is really delivered. Both need the customer’s recorded advertising consent, and Meta only accepts them for 7 days."
       />
+
+      <Metrics cols={5}>
+        <Metric label="Meta Purchases ready" value={countOf('purchase', 'eligible')} note="orders" tone={countOf('purchase', 'eligible') ? 'ready' : 'plain'} href={link({ stage: 'purchase', queue: 'eligible', q: null })} />
+        <Metric label="Meta Deliveries ready" value={countOf('delivered', 'eligible')} note="orders" tone={countOf('delivered', 'eligible') ? 'ready' : 'plain'} href={link({ stage: 'delivered', queue: 'eligible', q: null })} />
+        <Metric label="Need a visit match" value={countOf('purchase', 'awaiting_evidence')} note="find the customer’s visit first" tone={countOf('purchase', 'awaiting_evidence') ? 'action' : 'plain'} href={link({ stage: 'purchase', queue: 'awaiting_evidence', q: null })} />
+        <Metric label="Purchases accepted" value={countOf('purchase', 'accepted')} note="by Meta" tone="good" href={link({ stage: 'purchase', queue: 'accepted', q: null })} />
+        <Metric label="Deliveries accepted" value={countOf('delivered', 'accepted')} note="by Meta" tone="good" href={link({ stage: 'delivered', queue: 'accepted', q: null })} />
+      </Metrics>
+
       <MetaBulkSend purchase={bulkPreview('purchase')} delivered={bulkPreview('delivered')} />
-      <MetaAutoSendCard />
       {attemptsFailed && (
-        <p role="alert" className="rounded-md border border-ember-500 bg-calico-100 p-4 text-sm text-ink-900">
-          Meta&apos;s replies could not be loaded just now, so sent events may show as &ldquo;reply unclear&rdquo;. That is a display gap, not proof Meta refused them.
-        </p>
+        <Note tone="warn" role="alert">
+          Meta’s replies could not be loaded just now, so sent events may show as “reply unclear”. That is a display gap, not proof Meta refused them.
+        </Note>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Link
-          href="/admin/meta"
-          className="rounded-md border border-calico-300 bg-white p-4 transition hover:border-calico-300"
-        >
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.18em] text-ink-500">All orders</p>
-          <p className="m-0 mt-2 text-2xl font-bold text-ink-900">{orders.length}</p>
-          <p className="m-0 mt-1 text-xs text-ink-500">Full order-linked Meta view</p>
-        </Link>
+      <section className="flex flex-col gap-3" aria-label="Every order">
+        <Chips
+          label="Signal"
+          items={([['all', 'All signals'], ['purchase', 'Meta Purchase'], ['delivered', 'Meta Delivery']] as const).map(([key, text]) => ({
+            href: link({ stage: key === 'all' ? null : key }), text, on: stage === key,
+          }))}
+        />
+        <Chips
+          label="State"
+          items={[
+            { href: link({ queue: null }), text: 'All orders', on: !queue },
+            ...STATES.map(key => ({ href: link({ queue: key }), text: QUEUE_LABEL[key], count: queueCount(key), on: queue === key })),
+          ]}
+        />
+        <Finder action="/admin/meta" q={find} label="Search by order code or name" placeholder="Order code or name" keep={{ stage: stage === 'all' ? undefined : stage, queue: queue ?? undefined }} />
+        <p className="m-0 text-sm text-ink-500">{visible.length} {visible.length === 1 ? 'order' : 'orders'}</p>
+      </section>
 
-        <Link
-          href="/admin/meta?stage=purchase&state=pending"
-          className={`rounded-md border p-4 transition ${
-            purchasePendingRows.length
-              ? 'border-amber-300 bg-amber-50 hover:border-amber-400'
-              : 'border-calico-300 bg-white hover:border-calico-300'
-          }`}
-        >
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">Purchase eligible to send</p>
-          <p className="m-0 mt-2 text-2xl font-bold text-ink-900">{purchasePendingRows.length}</p>
-          <p className="m-0 mt-1 text-xs text-ink-700">{purchaseWaitingRows.length} unsent in all · the rest have a reason below</p>
-        </Link>
-
-        <Link
-          href="/admin/meta?stage=delivered&state=pending"
-          className={`rounded-md border p-4 transition ${
-            deliveredPendingRows.length
-              ? 'border-amber-300 bg-amber-50 hover:border-amber-400'
-              : 'border-calico-300 bg-white hover:border-calico-300'
-          }`}
-        >
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.18em] text-amber-700">Delivered eligible to send</p>
-          <p className="m-0 mt-2 text-2xl font-bold text-ink-900">{deliveredPendingRows.length}</p>
-          <p className="m-0 mt-1 text-xs text-ink-700">{deliveredWaitingRows.length} unsent in all · the rest have a reason below</p>
-        </Link>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-md border border-blue-200 bg-blue-50 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="m-0 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-700">Purchase signals</p>
-              <p className="m-0 mt-1 text-sm font-semibold text-ink-900">
-                {purchaseSent.length} sent · {purchasePendingRows.length} eligible
-              </p>
-            </div>
-            <ShoppingCart className="h-5 w-5 text-blue-700" />
-          </div>
-        </div>
-        <div className="rounded-md border border-green-200 bg-green-50 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="m-0 text-[10px] font-bold uppercase tracking-[0.18em] text-green-700">Delivered signals</p>
-              <p className="m-0 mt-1 text-sm font-semibold text-ink-900">
-                {deliveredSent.length} sent · {deliveredPendingRows.length} eligible
-              </p>
-            </div>
-            <Truck className="h-5 w-5 text-green-700" />
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          {QUEUE_FILTERS.map(key => (
-            <Link
-              key={key}
-              href={queue === key ? '/admin/meta' : `/admin/meta?queue=${key}`}
-              className={`shrink-0 rounded-pill border px-3 py-1.5 text-[11px] font-bold transition ${
-                queue === key ? 'border-ink-900 bg-ink-900 text-white' : QUEUE_TONE[key]
-              }`}
-            >
-              {QUEUE_LABEL[key]} · {queueCount(key)}
-            </Link>
-          ))}
-        </div>
-        <div className="flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
-          {([
-            ['all', 'All'],
-            ['purchase', 'Purchase'],
-            ['delivered', 'Delivered'],
-          ] as const).map(([key, label]) => (
-            <Link
-              key={key}
-              href={stageHref(key)}
-              className={`shrink-0 rounded-sm px-4 py-2.5 text-xs font-bold transition ${
-                stage === key
-                  ? 'bg-ink-900 text-white'
-                  : 'border border-calico-300 bg-white text-ink-700 hover:border-calico-300'
-              }`}
-            >
-              {label}
-            </Link>
-          ))}
-        </div>
-
-        {stage !== 'all' && (
-          <div className="flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden">
-            {([
-              ['all', 'All'],
-              ['sent', 'Sent'],
-              ['pending', 'Pending'],
-              ['held', 'Held'],
-            ] as const).map(([key, label]) => (
-              <Link
-                key={key}
-                href={stateHref(key)}
-                className={`shrink-0 rounded-pill px-3.5 py-2 text-xs font-bold transition ${
-                  state === key
-                    ? stage === 'purchase'
-                      ? 'bg-blue-700 text-white'
-                      : 'bg-green-700 text-white'
-                    : 'border border-calico-300 bg-white text-ink-700 hover:border-calico-300'
-                }`}
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        {visible.map(order => {
-          const purchaseItem = q(order).purchase
-          const deliveredItem = q(order).delivered
-          const purchase = { label: purchaseItem.label, tone: QUEUE_TONE[purchaseItem.state], note: signalNote(order, 'purchase', purchaseItem) }
-          const delivered = { label: deliveredItem.label, tone: QUEUE_TONE[deliveredItem.state], note: signalNote(order, 'delivered', deliveredItem) }
-          const attributed = metaAttributedForAdmin(order)
-
-          return (
-            <div
-              key={order.id}
-              className={`rounded-md border bg-white p-4 shadow-sm sm:p-5 ${
-                deliveredReady(order)
-                  ? 'border-amber-300'
-                  : purchaseReady(order)
-                    ? 'border-blue-200'
-                    : 'border-calico-300'
-              }`}
-            >
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-ink-500">#{shortRef(order.id)}</span>
-                    <span className="rounded-pill border border-calico-300 bg-calico-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-ink-700">
-                      {sourceLabel(order.source)}
-                    </span>
-                    {isGoogleOnlyAcquisition(order) && (
-                      <span className="rounded-pill border border-sky-200 bg-sky-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-sky-700">Google ad origin</span>
+      {shown.length === 0 ? (
+        <EmptyState title="No orders match" body="Try another signal or state, or clear the search." />
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          {shown.map(order => {
+            const { purchase, delivered } = q(order)
+            const ga4 = ga4Signal(ga4Of.get(order.id))
+            const purchaseReply = replyFor(order.id, 'Purchase')
+            const deliveredReply = replyFor(order.id, 'OrderDelivered')
+            return (
+              <li key={order.id} className="adm-signal-row">
+                <div className="top">
+                  <Link href={`/admin/orders/${order.id}`} className="font-mono text-[15px] font-bold text-ink-900 underline underline-offset-4">#{shortRef(order.id)}</Link>
+                  <StagePill status={order.status} label={adminStatusLabel(order.status)} />
+                  <span className="font-semibold text-ink-900">{order.customer_name}</span>
+                  <span className="font-semibold tabular-nums text-ink-900">{money(order.total_amount)}</span>
+                  {isQa(order) && <Pill>Test order</Pill>}
+                  <span className="text-xs text-ink-500 sm:ml-auto" title={attributionTitle(order)}>
+                    {sourceLabel(order.source)} · {isGoogleOnlyAcquisition(order) ? 'Google ad' : metaAttributedForAdmin(order) ? 'Meta ad' : 'no ad recorded'} · {dualTimeText(order.created_at)}
+                  </span>
+                </div>
+                <div className="cells">
+                  <div>
+                    <h3>Meta Purchase</h3>
+                    <Pill tone={QUEUE_TONE[purchase.state]}>{purchase.label}</Pill>
+                    <p>{signalNote(order, 'purchase', purchase)}</p>
+                    {purchaseReply && <ReplyLine reply={purchaseReply} />}
+                    {purchase.state === 'eligible' && (
+                      <MetaConversionButton orderId={order.id} kind="purchase" label="Send Purchase to Meta" className="adm-btn is-primary w-full" />
                     )}
-                    {attributed && (
-                      <span
-                        title={attributionTitle(order)}
-                        className="rounded-pill border border-blue-200 bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700"
-                      >
-                        Meta attributed
-                      </span>
+                    {!order.purchase_event_sent_at && (unsentWaiting(order, 'purchase') || holdState(order) !== null) && (
+                      <MetaHoldButtons orderId={order.id} state={holdState(order)} />
                     )}
-                    {isQa(order) && (
-                      <span className="rounded-pill border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-violet-700">
-                        QA / test
-                      </span>
+                    {order.purchase_event_sent_at && order.status === 'cancelled' && (
+                      <p className="!text-red-800">Sent before the order was cancelled. Don’t count it as revenue.</p>
                     )}
                   </div>
-
-                  <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <p className="m-0 text-lg font-bold text-ink-900">{order.customer_name}</p>
-                    <p className="m-0 text-lg font-bold text-ink-900">{money(order.total_amount)}</p>
+                  <div>
+                    <h3>Meta Delivery</h3>
+                    <Pill tone={QUEUE_TONE[delivered.state]}>{delivered.label}</Pill>
+                    <p>{signalNote(order, 'delivered', delivered)}</p>
+                    {deliveredReply && <ReplyLine reply={deliveredReply} />}
+                    {delivered.state === 'eligible' && (
+                      <>
+                        <MetaConversionButton orderId={order.id} kind="delivered" label="Send Delivered to Meta" className="adm-btn is-primary w-full" />
+                        {!order.purchase_event_sent_at && <p>The Purchase is still unsent, so this sends the Purchase first, then the Delivery.</p>}
+                      </>
+                    )}
+                    {order.purchase_event_sent_at && !order.delivered_event_sent_at && deliveredEligible(order) && (
+                      <MetaHoldButtons orderId={order.id} state={holdState(order)} />
+                    )}
                   </div>
-
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-500">
-                    <span className="font-semibold text-ink-700">
-                      {adminStatusLabel(order.status)}
-                    </span>
-                    <span>{dualTimeText(order.created_at)}</span>
+                  <div>
+                    <h3>Google Analytics</h3>
+                    {ga4Res.error
+                      ? <p>Could not be read just now.</p>
+                      : <Pill tone={GA4_TONE[ga4.tone]}>{ga4.label.replace(/^GA4: /, '').replace(/^./, c => c.toUpperCase())}</Pill>}
+                    <p><Link href="/admin/google" className="underline underline-offset-4">Google conversions</Link> has the detail.</p>
                   </div>
                 </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <Pager page={page} last={last} href={n => link({ page: n > 1 ? String(n) : null })} />
 
-                <Link
-                  href={`/admin/orders/${order.id}`}
-                  className="shrink-0 text-xs font-bold text-orange-600 hover:text-orange-700"
-                >
-                  Open in Orders →
-                </Link>
-              </div>
-
-              <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <div className="rounded-sm border border-calico-300 bg-calico-50 p-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-700">
-                        <ShoppingCart className="h-4 w-4 text-blue-700" /> Purchase
-                      </p>
-                      <p className="m-0 mt-1 text-[11px] leading-relaxed text-ink-500">{purchase.note}</p>
-                    </div>
-                    <span className={`rounded-pill border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${purchase.tone}`}>
-                      {purchase.label}
-                    </span>
-                  </div>
-
-                  {purchaseReady(order) && (
-                    <div className="mt-3">
-                      <MetaConversionButton
-                        orderId={order.id}
-                        kind="purchase"
-                        label="Send Purchase to Meta"
-                        className="w-full rounded-sm bg-blue-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
-                      />
-                    </div>
-                  )}
-
-                  {(() => { const r = replyFor(order.id, 'Purchase'); return r && <ReplyLine reply={r} /> })()}
-                  {!order.purchase_event_sent_at && (unsentWaiting(order, 'purchase') || holdState(order) !== null) && (
-                    <MetaHoldButtons orderId={order.id} state={holdState(order)} />
-                  )}
-
-                  {order.purchase_event_sent_at && order.status === 'cancelled' && (
-                    <div className="mt-3 flex items-start gap-2 rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-[11px] leading-relaxed text-red-800">
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      Purchase was sent before cancellation. Do not count it as current revenue.
-                    </div>
-                  )}
-                </div>
-
-                <div className="rounded-sm border border-calico-300 bg-calico-50 p-3.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-700">
-                        <Truck className="h-4 w-4 text-green-700" /> Delivered
-                      </p>
-                      <p className="m-0 mt-1 text-[11px] leading-relaxed text-ink-500">{delivered.note}</p>
-                    </div>
-                    <span className={`rounded-pill border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${delivered.tone}`}>
-                      {delivered.label}
-                    </span>
-                  </div>
-
-                  {deliveredReady(order) && (
-                    <div className="mt-3">
-                      <MetaConversionButton
-                        orderId={order.id}
-                        kind="delivered"
-                        label="Send Delivered to Meta"
-                        className="w-full rounded-sm bg-green-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
-                      />
-                      {!order.purchase_event_sent_at && (
-                        <p className="m-0 mt-1.5 text-[10px] leading-relaxed text-ink-500">
-                          Purchase is still unsent. This action sends Purchase first, then OrderDelivered.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  {(() => { const r = replyFor(order.id, 'OrderDelivered'); return r && <ReplyLine reply={r} /> })()}
-                  {order.purchase_event_sent_at && !order.delivered_event_sent_at && deliveredEligible(order) && (
-                    <MetaHoldButtons orderId={order.id} state={holdState(order)} />
-                  )}
-                </div>
-              </div>
-            </div>
-          )
-        })}
-
-        {visible.length === 0 && (
-          <div className="rounded-md border border-calico-300 bg-white py-12 text-center shadow-sm">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-green-500" />
-            <p className="m-0 mt-3 text-lg font-bold text-ink-900">Nothing in this view</p>
-            <p className="m-0 mt-1 text-sm text-ink-500">
-              No orders match this filter. Other filters above may still have work.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="rounded-md border border-calico-300 bg-calico-50 p-4 text-xs leading-relaxed text-ink-700">
-        <p className="m-0 flex items-start gap-2">
-          <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-ink-500" />
-          <span>
-            <strong className="text-ink-900">Ready to send means consent recorded and within Meta’s 7-day limit.</strong>{' '}Every other unsent event shows its reason: awaiting evidence (no linked visit), consent unavailable, too old, held or Google origin.{' '}
-            A fresh COD submission is not a Purchase just because an order row exists. Purchase becomes actionable
-            after confirmation; OrderDelivered becomes actionable after delivery. This keeps the Meta queue aligned
-            with the real business funnel.
-          </span>
-        </p>
-      </div>
+      <MetaAutoSendCard />
 
       {/* Run 4: the tools staff rarely need - tracking mode, this device's
           exclusion, the setup check, the raw event log and the history of

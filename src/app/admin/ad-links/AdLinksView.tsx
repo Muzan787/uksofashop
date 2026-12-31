@@ -5,6 +5,7 @@
 import { dualTimeText } from '@/utils/adminTime'
 import CopyTextButton from '@/components/Admin/CopyTextButton'
 import { AD_URL_PARAMETERS, META_FEED_URL, PROFILE_LINKS, type LeftOut } from '@/utils/adLinks'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export interface AdLink {
   label: string
@@ -70,11 +71,8 @@ export default function AdLinksView({ feed, ads, home, departments, ranges, prod
   const fetched = feed.lastFetch ? dualTimeText(feed.lastFetch.fetched_at) : null
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-in fade-in duration-500">
-      <header>
-        <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Advertising links &amp; tests</h1>
-        <p className="m-0 mt-1 text-sm text-ink-500">The catalogue Meta reads, and a ready link for every page an ad can open.</p>
-      </header>
+    <div className="adm-stack max-w-4xl">
+      <PageHeader title="Advertising links" intro="The catalogue Meta reads, and a ready link for every page an ad can open." />
 
       {/* Run 5: what this page is, in plain words, before any technical section. */}
       <div className="rounded-lg border border-indigo-300 bg-indigo-50 p-4 text-sm leading-relaxed text-ink-900">

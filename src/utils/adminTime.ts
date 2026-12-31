@@ -59,3 +59,22 @@ export function dualTimeText(value: string | Date | null | undefined, now: Date 
   const t = dualTime(value, now)
   return t ? `${t.uk} UK · ${t.pk} PK` : null
 }
+
+const SHEET = new Intl.DateTimeFormat('en-GB', { timeZone: ZONES.uk, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+
+/** UK time for a spreadsheet, "2026-12-30 20:47": it sorts, and Excel reads it as a date. */
+export function sheetTime(value: string | Date | null | undefined): string {
+  const d = toDate(value)
+  if (!d) return ''
+  const p = Object.fromEntries(SHEET.formatToParts(d).map(x => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** A date with no clock, "Mon 28 Dec". A delivery day is the same day in both countries. */
+export function dayText(date: string | null | undefined): string {
+  const d = date && /^\d{4}-\d{2}-\d{2}/.test(date) ? new Date(`${date.slice(0, 10)}T12:00:00Z`) : null
+  return d ? `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : ''
+}

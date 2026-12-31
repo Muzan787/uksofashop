@@ -11,6 +11,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { Loader2, MonitorSmartphone } from 'lucide-react'
 import { setStaffDevice } from '@/app/actions/tracking'
 import { STAFF_DEVICE_COOKIE } from '@/utils/trackingEnv'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 const subscribeToNothing = () => () => {}
 const readCookie = () => document.cookie.split(';').some(c => c.trim() === `${STAFF_DEVICE_COOKIE}=1`)
@@ -37,7 +38,7 @@ export default function StaffDeviceSwitch() {
         disabled={busy || on === null}
         onClick={async () => {
           const next = !on
-          if (!next && !window.confirm('Count this device again? Visits and orders from it will reach Meta and Google like a customer’s.')) return
+          if (!next && !await askFirst('Count this device again? Visits and orders from it will reach Meta and Google like a customer’s.')) return
           setBusy(true)
           setError('')
           const res = await setStaffDevice(next)

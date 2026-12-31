@@ -5,16 +5,12 @@
 // an event that is ready. The chips flow into the row of tags they are put in.
 // Tone only, never a new rule (see utils/orderSignals).
 
+import { Pill } from '@/components/Admin/kit/ui'
 import type { OrderSignals } from '@/utils/orderSignals'
 import type { QueueItem } from '@/utils/metaQueue'
 import { dualTimeText } from '@/utils/adminTime'
 
-const TONE = {
-  good: 'border-green-200 bg-green-50 text-green-800',
-  wait: 'border-amber-200 bg-amber-50 text-amber-800',
-  bad: 'border-rose-200 bg-rose-50 text-rose-800',
-  none: 'border-calico-300 bg-calico-50 text-ink-600',
-} as const
+const TONE = { good: 'good', wait: 'action', bad: 'bad', none: 'quiet' } as const
 
 function metaTone(item: QueueItem): keyof typeof TONE {
   if (item.state === 'accepted') return 'good'
@@ -30,16 +26,21 @@ const sendBy = (iso: string | null) => {
 }
 
 export default function SignalChips({ signals }: { signals: OrderSignals }) {
-  const chip = 'inline-flex items-center rounded-sm border px-2 py-0.5 text-[11px] font-semibold'
+  const { purchase, delivered, ga4 } = signals
+  // Both events in the same place say so once: the answer is still there for
+  // every order, without three grey labels on each one.
+  const together = purchase.state === delivered.state && !purchase.sendBy && !delivered.sendBy
   return (
-    <div className="contents">
-      <span className={`${chip} ${TONE[metaTone(signals.purchase)]}`} title={signals.purchase.note}>
-        Meta Purchase: {signals.purchase.label}{sendBy(signals.purchase.sendBy)}
-      </span>
-      <span className={`${chip} ${TONE[metaTone(signals.delivered)]}`} title={signals.delivered.note}>
-        Meta Delivered: {signals.delivered.label}{sendBy(signals.delivered.sendBy)}
-      </span>
-      <span className={`${chip} ${TONE[signals.ga4.tone]}`}>{signals.ga4.label}</span>
-    </div>
+    <>
+      <Pill tone={TONE[metaTone(purchase)]} title={purchase.note} className="whitespace-normal">
+        {together ? 'Meta' : 'Meta Purchase'}: {purchase.label}{sendBy(purchase.sendBy)}
+      </Pill>
+      {!together && (
+        <Pill tone={TONE[metaTone(delivered)]} title={delivered.note} className="whitespace-normal">
+          Meta Delivered: {delivered.label}{sendBy(delivered.sendBy)}
+        </Pill>
+      )}
+      <Pill tone={TONE[ga4.tone]}>{ga4.label}</Pill>
+    </>
   )
 }

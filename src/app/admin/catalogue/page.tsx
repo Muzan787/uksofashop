@@ -8,6 +8,8 @@ import Link from 'next/link'
 import { ChevronRight, FolderTree, Layers, Package, Palette, Plus } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { needsAttention, type ListProduct } from '@/utils/catalogue'
+import { PageHeader } from '@/components/Admin/kit/ui'
+import { Icon } from '@/components/Admin/kit/icons'
 
 export const metadata: Metadata = { title: 'Catalogue' }
 export const dynamic = 'force-dynamic'
@@ -39,16 +41,8 @@ export default async function CataloguePage() {
   ]
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 animate-in fade-in duration-500">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Catalogue</h1>
-          <p className="m-0 mt-1 text-sm text-ink-500">What the shop sells, and how it is arranged.</p>
-        </div>
-        <Link href="/admin/inventory/new" className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-orange-500 px-5 text-sm font-bold text-white shadow-sm hover:bg-orange-600">
-          <Plus className="h-5 w-5" aria-hidden="true" /> Add a product
-        </Link>
-      </header>
+    <div className="adm-stack max-w-3xl">
+      <PageHeader title="Catalogue" intro="What the shop sells, and how it is arranged." actions={<Link href="/admin/inventory/new" className="adm-btn" data-kind="primary"><Icon name="plus" size={17} /> Add a product</Link>} />
 
       <ul className="m-0 list-none divide-y divide-calico-300 overflow-hidden rounded-md border border-calico-300 bg-white p-0 shadow-sm">
         {rows.map(r => (

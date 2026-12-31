@@ -14,6 +14,7 @@ import ConfirmSubmit from '@/components/Admin/ConfirmSubmit'
 import { activateProduct, deleteProduct } from '@/app/actions/inventory'
 import { canonicalProductPath } from '@/utils/productUrl'
 import { EDITOR_PRODUCT_SELECT, loadEditorOptions, toEditorInitial, type EditorSource } from '../../editorData'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Edit product' }
 export const dynamic = 'force-dynamic'
@@ -46,16 +47,8 @@ export default async function EditProductPage(props: { params: Promise<{ id: str
   const shopHref = shopPath ? canonicalProductPath(shopPath as unknown as Parameters<typeof canonicalProductPath>[0]) : null
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <div className="flex items-start gap-3">
-        <Link href="/admin/inventory" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-ink-500 hover:bg-calico-100" aria-label="Back to products">
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div className="min-w-0">
-          <h1 className="m-0 text-2xl font-bold text-ink-900 lg:text-3xl">{source.title}</h1>
-          <p className="m-0 mt-1 text-sm text-ink-500">{source.is_active === false ? 'Hidden from the shop.' : 'In the shop.'}</p>
-        </div>
-      </div>
+    <div className="adm-stack max-w-4xl">
+      <PageHeader title={source.title} crumbs={[{ href: '/admin/inventory', label: 'Products' }]} intro={source.is_active === false ? 'Hidden from the shop.' : 'In the shop.'} />
 
       {sp.saved === '1' && (
         <p role="status" className="m-0 flex items-start gap-2 rounded-md border border-green-200 bg-green-50 p-3 text-sm font-semibold text-green-900">

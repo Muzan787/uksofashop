@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { setMetaAutoSend } from '@/app/actions/tracking'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 export default function MetaAutoSendSwitch({ on, installed }: { on: boolean; installed: boolean }) {
   const router = useRouter()
@@ -17,7 +18,7 @@ export default function MetaAutoSendSwitch({ on, installed }: { on: boolean; ins
     const ask = next
       ? 'Turn on automatic sending? Every 30 minutes the shop will send events marked “Ready to send”, oldest deadline first, exactly as the Send button would. Hold and Don’t send still apply.'
       : 'Stop automatic sending? Nothing more is sent automatically; the Send button still works.'
-    if (!window.confirm(ask)) return
+    if (!(await askFirst(ask))) return
     setBusy(true)
     setMessage(null)
     const res = await setMetaAutoSend(next)

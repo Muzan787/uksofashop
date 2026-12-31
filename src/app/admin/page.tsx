@@ -13,7 +13,7 @@ import { loadTaskInput } from '@/utils/adminTaskData'
 import { buildTasks } from '@/utils/adminTasks'
 import HomeView from './HomeView'
 
-export const metadata: Metadata = { title: 'Overview' }
+export const metadata: Metadata = { title: 'Home' }
 export const dynamic = 'force-dynamic'
 
 /** Taken but not yet delivered: the same rule as the orders list's default view. */
@@ -86,7 +86,6 @@ export default async function AdminDashboardPage() {
       confirmedRevenue={confirmedRevenue}
       chips={chips}
       tasks={tasks}
-      leadsWaiting={leadsWaiting}
       latest={latest ?? []}
       health={health}
     />

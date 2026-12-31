@@ -28,6 +28,7 @@ import {
 } from '@/utils/catalogue'
 import { useShopSettings } from '@/components/ShopSettingsProvider'
 import type { OfferTier } from '@/utils/shopSettings'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 export interface EditorProps {
   mode: 'new' | 'edit' | 'copy'
@@ -114,10 +115,13 @@ export default function ProductEditor({ mode, initial, categories, groups: initi
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement | null)?.closest('a[href]') as HTMLAnchorElement | null
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return
-      if (!window.confirm('You have changes that are not saved. Leave without saving them?')) {
-        e.preventDefault()
-        e.stopPropagation()
-      }
+      e.preventDefault()
+      e.stopPropagation()
+      void askFirst({ title: 'Leave without saving?', body: 'Your changes to this product are not saved yet.', action: 'Leave without saving', cancel: 'Keep editing', danger: true }).then(leave => {
+        if (!leave) return
+        window.removeEventListener('beforeunload', beforeUnload)
+        window.location.assign(a.href)
+      })
     }
     window.addEventListener('beforeunload', beforeUnload)
     document.addEventListener('click', onClick, true)

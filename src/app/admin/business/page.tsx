@@ -14,7 +14,7 @@ import { createUntypedAdminClient } from '@/utils/supabase/admin'
 import { parsePeriod } from '@/utils/websiteReport'
 import { automaticSource, reviewReason, type ReviewOrder } from '@/utils/sourceReview'
 import { contactChannelOf } from '@/utils/orderEvidence'
-import { Metric, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
+import { Metric, Metrics, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
 import { StackedBar, TrendChart } from '@/components/Admin/ui/Charts'
 import { dayRange, ordersByDay } from '@/utils/businessDaily'
 import { dualTimeText } from '@/utils/adminTime'
@@ -94,12 +94,12 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
       <PeriodFilters base="/admin/business" period={period} params={params} showSegments={false} />
       {failed && <p role="alert" className="rounded-md border border-ember-500 bg-calico-100 p-4 text-sm">Some order figures could not be loaded. Treat what is shown as incomplete.</p>}
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Headline figures">
+      <Metrics label="Headline figures">
         <Metric label="Orders placed" value={placed.length} note={`${money(sum(placed))} agreed value`} href="/admin/orders?status=all" />
         <Metric label="Still going ahead" value={kept.length} note={`${money(sum(kept))} · not cancelled`} />
         <Metric label="Cancelled" value={cancelled.length} note={`${placed.length ? Math.round(cancelled.length / placed.length * 100) : 0}% of orders placed in the period`} href="/admin/orders?status=cancelled" tone={cancelled.length ? 'attention' : 'plain'} />
         <Metric label="Delivered in period" value={delivered.length} note={`${money(sum(delivered))} order value delivered`} href="/admin/orders?status=delivered" tone="good" />
-      </section>
+      </Metrics>
 
       {/* Run 9: the period day by day, from the same rows as the figures above. */}
       <Panel title="Orders day by day">

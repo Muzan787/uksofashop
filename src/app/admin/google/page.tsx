@@ -4,7 +4,7 @@ import { requireAdmin } from '@/utils/auth'
 import { createUntypedAdminClient } from '@/utils/supabase/admin'
 import { dualTimeText } from '@/utils/adminTime'
 import { GOOGLE_STATE_LABEL, googleRowState, hasGoogleClick, type GoogleRowState } from '@/utils/googleQueue'
-import { Metric, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
+import { Metric, Metrics, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Google conversions', robots: { index: false, follow: false } }
@@ -61,12 +61,12 @@ export default async function GoogleConversions({ searchParams }: { searchParams
     {failed && <p role="alert" className="rounded-md border border-ember-500 bg-calico-100 p-4 text-sm">Some Google records could not be loaded. Counts below may be incomplete; do not treat missing rows as zero.</p>}
     {limited && <p role="status" className="text-sm text-ink-500">Showing the latest 500 records per stream. Counts cover this selection only.</p>}
 
-    <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Reporting summary">
+    <Metrics label="Reporting summary">
       <Metric label="Have a Google click" value={withClick} note="Only these can ever be matched in Google Ads" />
       <Metric label="Waiting for the Sheet" value={counts.get('waiting') ?? 0} note="Click id on file, not yet in the import Sheet" />
       <Metric label="In Sheet, not verified" value={counts.get('in_sheet') ?? 0} note="Google Ads has not confirmed them" tone={(counts.get('in_sheet') ?? 0) > 0 ? 'attention' : 'plain'} />
       <Metric label="Held or blocked" value={held.size} note="Explicit holds and don’t-send orders" />
-    </section>
+    </Metrics>
     <p className="m-0 text-xs text-ink-500">Last verified Sheet sync: {last?.completed_at ? `${dualTimeText(last.completed_at)} (${last.verified_count} rows verified in that run)` : 'none recorded'}.</p>
 
     <Panel title="Two separate Google routes">

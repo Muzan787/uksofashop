@@ -22,6 +22,13 @@ export type Database = {
         Update: { id?: boolean; uk_ireland_only?: boolean; updated_at?: string }
         Relationships: []
       }
+      // Written only by verify_order() (20261231140000_run28_order_verifications.sql).
+      order_verifications: {
+        Row: { order_id: string; verified_at: string; verified_by: string | null }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       allowed_devices: {
         Row: { id: string; code: string; name: string; created_at: string }
         Insert: { id?: string; code: string; name: string; created_at?: string }
@@ -2076,6 +2083,7 @@ export type Database = {
       change_order_status: { Args: { p_order_id: string; p_status: string; p_reason?: string | null }; Returns: Json }
       set_order_test_flag: { Args: { p_order_id: string; p_is_test: boolean; p_reason?: string | null }; Returns: undefined }
       add_order_note: { Args: { p_order_id: string; p_note: string }; Returns: number }
+      verify_order: { Args: { p_order_id: string }; Returns: Json }
       set_order_source: { Args: { p_order_id: string; p_source: string | null; p_note?: string | null }; Returns: undefined }
       delete_order: { Args: { p_order_id: string }; Returns: boolean }
       set_order_deposit: { Args: { p_order_id: string; p_amount: number }; Returns: undefined }

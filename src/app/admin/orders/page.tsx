@@ -6,8 +6,8 @@ import type { Metadata } from 'next'
 // its own page (src/app/admin/orders/[id]/page.tsx).
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
-import { loadPickers } from './orderData'
-import OrdersList, { FILTERS, type ListOrder } from './OrdersList'
+import { OPEN_STATUSES, applyFilter, chosenFilter } from './listQuery'
+import OrdersList, { type ListOrder } from './OrdersList'
 import { cleanSearch, isOrderCode } from '@/utils/orderSearch'
 import { depositFigures } from '@/utils/orderDeposit'
 import { loadOrderSignals } from '@/utils/orderSignals'
@@ -17,28 +17,24 @@ export const dynamic = 'force-dynamic'
 
 const PER_PAGE = 20
 
-/**
- * Orders still waiting on you: taken but not acknowledged, acknowledged but
- * not yet delivered, or on hold to be rebooked. This is the default view, because a flat reverse-
- * chronological list buries the two or three that need doing today under
- * everything already delivered.
- */
-const NEEDS_ATTENTION = ['pending_cod', 'confirmed', 'on_hold']
-const OPEN = new Set(['pending_cod', 'confirmed', 'on_hold'])
+const NEEDS_ATTENTION = OPEN_STATUSES
+const OPEN = new Set(OPEN_STATUSES)
 
 /** The newest matches a search shows; more than this and the search is too broad. */
 const SEARCH_LIMIT = 200
 
-type SearchParams = Promise<{ status?: string; page?: string; q?: string; ref?: string; new?: string; deleted?: string; error?: string }>
+type SearchParams = Promise<{ status?: string; filter?: string; page?: string; q?: string; ref?: string; new?: string; deleted?: string; error?: string }>
 
 export default async function AdminOrdersPage(props: { searchParams: SearchParams }) {
-  const supabase = await createClient()
   const sp = await props.searchParams
+  // The form has its own page now; the links already in emails and Leads still open it.
+  const reference = (sp.ref ?? '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40)
+  if (sp.new === '1' || reference) redirect(`/admin/orders/new${reference ? `?ref=${encodeURIComponent(reference)}` : ''}`)
+  const supabase = await createClient()
 
   // Cleaned here, and again in the database (D3).
   const q = cleanSearch(sp.q)
-  // A search looks across every status unless a filter was picked as well.
-  const status = FILTERS.some(f => f.key === sp.status) ? sp.status! : q ? 'all' : 'attention'
+  const status = chosenFilter(sp, Boolean(q))
   // Anything that isn't a positive integer falls back to page 1, rather than
   // reaching range() as NaN.
   const page = /^\d+$/.test(sp.page ?? '') ? Math.max(1, parseInt(sp.page!, 10)) : 1
@@ -64,6 +60,8 @@ export default async function AdminOrdersPage(props: { searchParams: SearchParam
     test: overview.length - real.length,
   }
   for (const row of real) counts[statusOf(row)] = (counts[statusOf(row)] ?? 0) + 1
+  counts.unscheduled = real.filter(row => statusOf(row) === 'confirmed' && !row.preferred_delivery_date).length
+  counts.deposits = 0
   const tiles = {
     attention: counts.attention,
     toCollect: real.filter(row => OPEN.has(statusOf(row))).reduce((sum, row) => sum + Number(row.total_amount ?? 0), 0),
@@ -85,7 +83,7 @@ export default async function AdminOrdersPage(props: { searchParams: SearchParam
     const { deposit } = depositFigures(row.total_amount, row.deposit_paid)
     deposits[row.id] = deposit
     // Money already in the bank is not money still to collect.
-    if (!row.is_test && OPEN.has(row.status ?? 'pending_cod')) tiles.toCollect -= deposit
+    if (!row.is_test && OPEN.has(row.status ?? 'pending_cod')) { tiles.toCollect -= deposit; counts.deposits += 1 }
   }
   tiles.toCollect = Math.max(0, Math.round(tiles.toCollect * 100) / 100)
 
@@ -114,19 +112,12 @@ export default async function AdminOrdersPage(props: { searchParams: SearchParam
       { count: 'exact' },
     )
 
-  if (matched) query = query.in('id', matched.length ? matched : ['00000000-0000-0000-0000-000000000000'])
-  if (status === 'attention') query = query.in('status', NEEDS_ATTENTION).eq('is_test', false)
-  else if (status === 'test') query = query.eq('is_test', true)
-  else if (status !== 'all') query = query.eq('status', status).eq('is_test', false)
-  // A search still finds a test order by its code; browsing "All" shows real orders.
-  else if (!matched) query = query.eq('is_test', false)
+  query = applyFilter(query, status, matched)
 
-  const [{ data: orders, error, count }, pickers] = await Promise.all([
-    query.order('created_at', { ascending: false }).range(from, from + PER_PAGE - 1),
-    loadPickers(supabase),
-  ])
+  const { data: orders, error, count } = await query.order('created_at', { ascending: status === 'unscheduled' }).range(from, from + PER_PAGE - 1)
 
-  if (error) return <div className="p-8 text-red-500">Error: {error.message}</div>
+  // The admin's error screen says so and offers Try again; the reason stays in the server log.
+  if (error) throw new Error(`Orders list: ${error.message}`)
 
   // Run 11: Meta Purchase / Delivered and GA4 status on each row of this page.
   const signals = await loadOrderSignals(((orders ?? []) as { id: string }[]).map(o => o.id))
@@ -146,9 +137,6 @@ export default async function AdminOrdersPage(props: { searchParams: SearchParam
       counts={counts}
       tiles={tiles}
       deposits={deposits}
-      pickers={pickers}
-      openForm={sp.new === '1'}
-      reference={(sp.ref ?? '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 40)}
       deleted={(sp.deleted ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, 8).toUpperCase()}
       error={Boolean(sp.error)}
     />

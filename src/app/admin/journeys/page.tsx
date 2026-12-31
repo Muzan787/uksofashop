@@ -16,7 +16,7 @@ import { createUntypedAdminClient } from '@/utils/supabase/admin'
 import { dualTimeText } from '@/utils/adminTime'
 import { parseDevice, parsePeriod, parseSource, rate, withParams } from '@/utils/websiteReport'
 import { biggestLoss, type DailyRow, type JourneyOutcomes } from '@/utils/journeyCharts'
-import { Metric, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
+import { Metric, Metrics, PageHeader, Panel, Pill } from '@/components/Admin/ui/AdminUi'
 import PeriodFilters from '@/components/Admin/ui/PeriodFilters'
 import { FunnelChart, RateBars, StackedBar, TrendChart } from '@/components/Admin/ui/Charts'
 
@@ -67,12 +67,12 @@ export default async function JourneysPage({ searchParams }: { searchParams: Pro
       )}
 
       {!failed && (
-        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Headline figures">
+        <Metrics label="Headline figures">
           <Metric label="Sessions" value={(t.sessions ?? 0).toLocaleString('en-GB')} note={`${rate(t.product_sessions, t.sessions)} viewed a product`} />
           <Metric label="Reached the basket" value={(t.cart_sessions ?? 0).toLocaleString('en-GB')} note={`${rate(t.cart_sessions, t.product_sessions)} of product viewers`} />
           <Metric label="Reached delivery details" value={(t.delivery_sessions ?? 0).toLocaleString('en-GB')} note={`${rate(t.cart_then_delivery, t.cart_sessions)} of basket openers`} />
           <Metric label="Website orders placed" value={(t.order_saved_sessions ?? 0).toLocaleString('en-GB')} note={`${(t.whatsapp_sessions ?? 0).toLocaleString('en-GB')} sessions tapped WhatsApp`} />
-        </section>
+        </Metrics>
       )}
 
       {loss && !failed && (

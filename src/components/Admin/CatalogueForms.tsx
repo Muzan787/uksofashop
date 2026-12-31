@@ -15,6 +15,7 @@ import {
   type ActionResult,
 } from '@/app/actions/catalogue'
 import { slugify } from '@/utils/catalogue'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 const label = 'mb-1 block text-xs font-bold uppercase tracking-wider text-ink-500'
 const input = 'min-h-11 w-full rounded-sm border border-calico-300 bg-white px-3 py-2 text-base text-ink-900 outline-none focus:border-orange-500'
@@ -83,7 +84,7 @@ export function RangeForm({ group }: { group: { id: string; name: string; slug: 
       </div>
       <p className={hint}>A range ties the sizes and styles of one sofa together on its product page. The style name is the heading above the style choice.</p>
       <Actions busy={busy} saveText="Save range" message={message}
-        onDelete={() => { if (window.confirm(`Delete the ${group.name} range?`)) void run(() => deleteVariantGroup(group.id), 'Deleted.') }} />
+        onDelete={async () => { if (await askFirst(`Delete the ${group.name} range?`)) void run(() => deleteVariantGroup(group.id), 'Deleted.') }} />
     </form>
   )
 }
@@ -140,7 +141,7 @@ export function CollectionForm({ collection }: { collection?: CollectionRow }) {
         <textarea id={`col-desc-${key}`} name="description" rows={2} maxLength={600} defaultValue={collection?.description ?? ''} className={input} />
       </div>
       <Actions busy={busy} saveText={collection ? 'Save collection' : 'Add collection'} message={message}
-        onDelete={collection ? () => { if (window.confirm(`Delete the ${collection.name} collection?`)) void run(() => deleteFabricCollection(collection.id), 'Deleted.') } : undefined} />
+        onDelete={collection ? async () => { if (await askFirst(`Delete the ${collection.name} collection?`)) void run(() => deleteFabricCollection(collection.id), 'Deleted.') } : undefined} />
     </form>
   )
 }
@@ -215,7 +216,7 @@ export function FabricForm({ fabric, collectionId, collections }: { fabric?: Fab
         <PhotoPicker value={imageUrl} onChange={setImageUrl} label={`fabric ${fabric?.code ?? 'swatch'}`} />
       </div>
       <Actions busy={busy} saveText={fabric ? 'Save fabric' : 'Add fabric'} message={message}
-        onDelete={fabric ? () => { if (window.confirm(`Delete ${fabric.name} (${fabric.code})?`)) void run(() => deleteFabric(fabric.id), 'Deleted.') } : undefined} />
+        onDelete={fabric ? async () => { if (await askFirst(`Delete ${fabric.name} (${fabric.code})?`)) void run(() => deleteFabric(fabric.id), 'Deleted.') } : undefined} />
     </form>
   )
 }

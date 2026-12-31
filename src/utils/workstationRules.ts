@@ -4,12 +4,13 @@
 // the filters. Kept apart from the database code so it can be tested.
 //   Urgent        - a Meta event within 24 h of its 7-day limit; a delivery
 //                   past the customer's own date.
-//   Needs action  - any other eligible Meta event.
+//   Needs action  - any other eligible Meta event; a confirmed order nobody
+//                   on staff has spoken to the customer about.
 //   Waiting on customer - an order not yet confirmed (2+ days old moves to Urgent).
 //   Needs review  - an order whose advert source needs evidence checking.
 //   Completed     - only what the records say happened (sent, delivered).
 
-export type WorkType = 'meta_send' | 'confirm_order' | 'overdue_delivery' | 'source_review'
+export type WorkType = 'meta_send' | 'confirm_order' | 'verify_order' | 'overdue_delivery' | 'source_review'
 export type WorkGroup = 'urgent' | 'action' | 'waiting' | 'review' | 'completed'
 
 export interface WorkItem {
@@ -39,6 +40,7 @@ export const WORK_GROUPS: { key: WorkGroup; label: string }[] = [
 export const WORK_TYPES: { key: WorkType; label: string }[] = [
   { key: 'meta_send', label: 'Meta event' },
   { key: 'confirm_order', label: 'Confirm order' },
+  { key: 'verify_order', label: 'Speak to customer' },
   { key: 'overdue_delivery', label: 'Delivery' },
   { key: 'source_review', label: 'Source review' },
 ]
@@ -48,6 +50,7 @@ export function classifyWork(item: Omit<WorkItem, 'group'>, now: number): WorkIt
   let group: WorkGroup
   if (item.type === 'meta_send') group = left !== null && left < 24 * 3600000 ? 'urgent' : 'action'
   else if (item.type === 'overdue_delivery') group = 'urgent'
+  else if (item.type === 'verify_order') group = 'action'
   else if (item.type === 'confirm_order') group = (item.ageDays ?? 0) >= 2 ? 'urgent' : 'waiting'
   else group = 'review'
   return { ...item, group }

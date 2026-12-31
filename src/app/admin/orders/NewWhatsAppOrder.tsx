@@ -67,17 +67,13 @@ export default function NewWhatsAppOrder({
   variants,
   fabrics,
   initialReference = '',
-  initialOpen = false,
 }: {
   variants: PickerVariant[]
   fabrics: PickerFabric[]
   /** A WhatsApp enquiry's reference (?ref= on the orders page): opens the form with it filled in. */
   initialReference?: string
-  /** Opened from Home's "Take a WhatsApp or phone order" (?new=1). */
-  initialOpen?: boolean
 }) {
   const router = useRouter()
-  const [open, setOpen] = useState(initialOpen || Boolean(initialReference))
   const [channel, setChannel] = useState<'whatsapp' | 'phone'>('whatsapp')
   const [isTest, setIsTest] = useState(false)
   const [pending, setPending] = useState(false)
@@ -221,21 +217,8 @@ export default function NewWhatsAppOrder({
     router.push(`/admin/orders/${res.fullOrderId}?done=created${visitFailed ? '&visit=failed' : ''}${res.depositError ? '&deposit=failed' : ''}`)
   }
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => { setOpen(true); setDone(null) }}
-        className="inline-flex min-h-11 items-center gap-2 rounded-sm bg-ink-900 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-ink-700"
-      >
-        <MessageCircle className="h-4 w-4" />
-        Take a WhatsApp or phone order
-      </button>
-    )
-  }
-
   return (
-    <div className="rounded-md border border-calico-300 bg-white p-5 shadow-sm">
+    <div className="adm-panel p-4 lg:p-6">
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
@@ -251,14 +234,6 @@ export default function NewWhatsAppOrder({
             Purchase event to Meta.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="rounded-sm p-1.5 text-ink-500 transition hover:bg-calico-100 hover:text-ink-700"
-          aria-label="Close"
-        >
-          <X className="h-4 w-4" />
-        </button>
       </div>
 
       {done && (

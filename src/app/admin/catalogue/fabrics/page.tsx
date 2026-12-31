@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { ArrowLeft, EyeOff, Palette } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { CollectionForm, FabricForm, type CollectionRow, type FabricRow } from '@/components/Admin/CatalogueForms'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Fabrics' }
 export const dynamic = 'force-dynamic'
@@ -24,18 +25,8 @@ export default async function FabricsPage() {
   const choices = collections.map(c => ({ id: c.id, name: c.name }))
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-in fade-in duration-500">
-      <div className="flex items-start gap-3">
-        <Link href="/admin/catalogue" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-ink-500 hover:bg-calico-100" aria-label="Back to the catalogue">
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Fabrics</h1>
-          <p className="m-0 mt-1 text-sm text-ink-500">
-            {fabrics.length} fabrics in {collections.length} collections. They are what made-to-order sofas are built in, and what samples are sent from.
-          </p>
-        </div>
-      </div>
+    <div className="adm-stack max-w-4xl">
+      <PageHeader title="Fabrics" crumbs={[{ href: '/admin/catalogue', label: 'Catalogue' }]} intro={<>{fabrics.length} fabrics in {collections.length} collections. They are what made-to-order sofas are built in, and what samples are sent from.</>} />
 
       <details className="rounded-md border border-calico-300 bg-white p-4 shadow-sm">
         <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-bold text-orange-700">+ Add a collection</summary>

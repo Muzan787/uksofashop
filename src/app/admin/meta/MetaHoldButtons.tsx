@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { setMetaHold } from '@/app/actions/tracking'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 const button = 'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-sm border px-3 text-xs font-bold disabled:opacity-50'
 
@@ -45,7 +46,7 @@ export default function MetaHoldButtons({ orderId, state }: { orderId: string; s
           <button
             type="button"
             disabled={busy !== null}
-            onClick={() => { if (window.confirm('Never send this order’s Meta signals? You can undo it later.')) void set('dont_send') }}
+            onClick={async () => { if (await askFirst('Never send this order’s Meta signals? You can undo it later.')) void set('dont_send') }}
             className={`${button} border-red-200 bg-white text-red-700`}
           >
             {spinner('dont_send')} Don’t send

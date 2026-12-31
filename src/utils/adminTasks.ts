@@ -27,6 +27,8 @@ export interface AdminTask {
 export interface TaskInput {
   /** Orders waiting for the customer to confirm. */
   waitingToConfirm: number | null
+  /** Confirmed by the customer alone: nobody on staff has recorded a call yet. */
+  toVerify?: number | null
   /** Oldest unconfirmed order's age in days. */
   oldestWaitingDays: number | null
   /** Meta events that are eligible to send right now. */
@@ -75,6 +77,15 @@ export function buildTasks(input: TaskInput): AdminTask[] {
       title: `${unit(input.waitingToConfirm, 'order is', 'orders are')} waiting for the customer to confirm`,
       detail: days !== null ? `The oldest has been waiting ${days} ${days === 1 ? 'day' : 'days'}. Ring or message them.` : 'Ring or message them.',
       href: '/admin/workstation?type=confirm_order', count: input.waitingToConfirm,
+    })
+  }
+
+  if (input.toVerify) {
+    out.push({
+      key: 'verify', tone: 'info',
+      title: `${unit(input.toVerify, 'confirmed order needs', 'confirmed orders need')} a call`,
+      detail: 'The customer confirmed on their own link. Speak to them before delivery, then record it on the order.',
+      href: '/admin/workstation?type=verify_order', count: input.toVerify,
     })
   }
 

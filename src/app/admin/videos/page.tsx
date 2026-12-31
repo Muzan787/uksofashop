@@ -10,6 +10,7 @@ import { videoPoster } from '@/utils/cloudinary'
 import { VIDEO_KINDS, VIDEO_KIND_LABELS, type VideoKind } from '@/constants/videos'
 import VideoUploader from '@/components/Admin/VideoUploader'
 import { dualTimeText } from '@/utils/adminTime'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Videos' }
 
@@ -65,13 +66,8 @@ export default async function AdminVideosPage() {
   const productOptions = products ?? []
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-4 sm:p-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Videos</h1>
-        <p className="mt-1 text-sm text-ink-500">
-          Studio clips go in the product gallery, customer clips on the product and reviews pages, warehouse clips on About and Showroom.
-        </p>
-      </div>
+    <div className="adm-stack">
+      <PageHeader title="Videos" intro="Studio clips go in the product gallery, customer clips on the product and reviews pages, warehouse clips on About and Showroom." />
 
       <VideoUploader products={productOptions} />
 

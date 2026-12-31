@@ -17,6 +17,7 @@ import { requireAdmin } from '@/utils/auth'
 import { sendReviewEmailNow } from '@/utils/jobs/reviewRequests'
 import { z } from 'zod'
 import { isValidUkMobile, UK_MOBILE_ERROR } from '@/utils/phone'
+import { holdReason } from '@/utils/holdReason'
 import type { ConfirmationOrder, TrackedOrder } from '@/types/orders'
 
 /**
@@ -547,6 +548,19 @@ const statusForm = z.object({
   reason: z.string().trim().max(500).optional(),
 })
 
+/** Staff spoke to the customer and the order is right (Run 28). Recorded beside the order, never on it. */
+export async function verifyOrderFromPage(formData: FormData) {
+  await requireAdmin()
+  const parsed = uuid.safeParse(formData.get('orderId'))
+  if (!parsed.success) redirect('/admin/orders?error=bad-request')
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('verify_order', { p_order_id: parsed.data })
+  if (error) redirect(orderPage(parsed.data, { error: /NOT_CONFIRMED/.test(error.message) ? 'verify-not-confirmed' : 'failed' }))
+  revalidatePath(`/admin/orders/${parsed.data}`)
+  revalidatePath('/admin')
+  redirect(orderPage(parsed.data, { done: 'verified' }))
+}
+
 /** The next-step button and the corrections fold. */
 export async function changeOrderStatusFromPage(formData: FormData) {
   await requireAdmin()
@@ -556,7 +570,10 @@ export async function changeOrderStatusFromPage(formData: FormData) {
     reason: formData.get('reason') ?? undefined,
   })
   if (!parsed.success) redirect('/admin/orders?error=bad-request')
-  const { orderId, status, reason } = parsed.data
+  const { orderId, status } = parsed.data
+  // Putting on hold offers a reason to pick as well as a note; both are kept in the history.
+  const picked = status === 'on_hold' ? holdReason(formData.get('holdReason'), parsed.data.reason) : parsed.data.reason
+  const reason = picked || undefined
 
   // A cancellation goes to the customer with its reason, so it needs one.
   if (status === 'cancelled' && !reason) redirect(orderPage(orderId, { error: 'cancel-reason' }))

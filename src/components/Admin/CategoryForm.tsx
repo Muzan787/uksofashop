@@ -12,6 +12,7 @@ import { Loader2, Trash2 } from 'lucide-react'
 import PhotoPicker from './PhotoPicker'
 import { deleteCategory, saveCategory } from '@/app/actions/catalogue'
 import { slugify } from '@/utils/catalogue'
+import { askFirst } from '@/components/Admin/kit/confirm'
 
 export interface CategoryRow {
   id: string
@@ -122,7 +123,7 @@ export default function CategoryForm({ category, categories }: { category?: Cate
         {category && (
           <button type="button" disabled={busy} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-red-200 bg-white px-4 text-sm font-bold text-red-700 disabled:opacity-60"
             onClick={async () => {
-              if (!window.confirm(`Delete the ${category.name} category?`)) return
+              if (!await askFirst(`Delete the ${category.name} category?`)) return
               setBusy(true)
               const res = await deleteCategory(category.id)
               setBusy(false)

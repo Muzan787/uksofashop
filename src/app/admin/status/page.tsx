@@ -9,6 +9,7 @@ import { createClient } from '@/utils/supabase/server'
 import { loadHealthReport } from '@/utils/health/loadHealth'
 import { dualTimeText } from '@/utils/adminTime'
 import { StatePill, STATE_EDGE } from '@/components/Admin/HealthState'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export const metadata: Metadata = { title: 'Status' }
 export const dynamic = 'force-dynamic'
@@ -24,10 +25,7 @@ export default async function AdminStatusPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 animate-in fade-in duration-500">
       <header className="space-y-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-orange-600">Status</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">{report.headline}</h1>
-        </div>
+        <PageHeader title="Status" intro={report.headline} />
         <div className="flex flex-wrap items-center gap-2">
           <StatePill state={report.state} />
           {counts.red > 0 && <span className="text-sm text-ink-700">{counts.red} {counts.red === 1 ? 'problem' : 'problems'}</span>}

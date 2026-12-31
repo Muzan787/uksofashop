@@ -10,6 +10,7 @@ import FiguresForm from './FiguresForm'
 import OfferControls from './OfferControls'
 import OfferExclusions, { type OfferProductRow } from './OfferExclusions'
 import OrderFlowControls from './OrderFlowControls'
+import { PageHeader } from '@/components/Admin/kit/ui'
 
 export interface OfferCodeRow {
   code: string
@@ -91,14 +92,8 @@ export default function SettingsView(props: SettingsViewProps) {
   const groups = feeGroups(fees)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-in fade-in duration-500">
-      <header>
-        <h1 className="m-0 text-2xl font-bold tracking-tight text-ink-900 lg:text-3xl">Settings</h1>
-        <p className="m-0 mt-1 text-sm text-ink-500">
-          The figures checkout charges, the visitor offer and OrderFlow.
-          {changed && <> Last changed {changed}.</>}
-        </p>
-      </header>
+    <div className="adm-stack max-w-4xl">
+      <PageHeader title="Settings" intro={<>The figures checkout charges, the visitor offer and OrderFlow.{changed && <> Last changed {changed}.</>}</>} />
 
       {settingsMissing && (
         <p role="alert" className="m-0 rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">

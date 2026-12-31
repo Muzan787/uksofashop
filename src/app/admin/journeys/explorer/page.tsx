@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { EmptyState, Metric, Metrics, Note, PageHeader, Panel } from '@/components/Admin/kit/ui'
 import { requireAdmin } from '@/utils/auth'
 import { aggregateJourneys, loadJourneyReport, stageOf } from '@/utils/journeyReport'
 import { HOME_SECTIONS, JOURNEY_KINDS, PAGE_TYPES } from '@/utils/journeyContract'
@@ -32,44 +33,77 @@ export default async function Journeys({searchParams}:{searchParams:Promise<Reco
     ['Device',aggregateJourneys(rows,r=>r.device)],
     ['Navigation',aggregateJourneys(rows.filter(r=>r.destination),r=>r.page_path+' → '+r.destination)],
   ] as const
-  const select=(name:string,values:readonly string[])=>(
-    <label className="flex flex-col gap-1 text-sm" key={name}>{name.replace('_',' ')}
-      <select name={name} defaultValue={sp[name]||''} className="rounded border p-2">
-        <option value="">All</option>{values.map(v=><option key={v}>{v}</option>)}
+  const words = (v: string) => v.replaceAll('_', ' ')
+  const select = (name: string, label: string, values: readonly string[]) => (
+    <label className="adm-field" key={name}>
+      <span>{label}</span>
+      <select name={name} defaultValue={sp[name] || ''} className="adm-input">
+        <option value="">All</option>{values.map(v => <option key={v} value={v}>{words(v)}</option>)}
       </select>
     </label>)
-  const query=new URLSearchParams(Object.entries(sp).filter((e):e is [string,string]=>!!e[1]))
-  return <div className="space-y-6">
-    <p className="m-0 text-sm"><Link className="font-semibold text-indigo-700 underline" href="/admin/journeys">← Journeys charts</Link></p>
-    <h1 className="text-3xl font-bold">Technical event explorer</h1>
-    <p>Consented website interactions, retained for 90 days. Dates use Pakistan time. Staff tests are excluded. Earlier missing events were not previously instrumented; no history has been invented.</p>
-    <form method="get" className="grid gap-3 rounded border bg-white p-4 sm:grid-cols-3">
-      <label>From<input className="block w-full rounded border p-2" type="date" name="from" defaultValue={report.from}/></label>
-      <label>To<input className="block w-full rounded border p-2" type="date" name="to" defaultValue={report.to}/></label>
-      {select('source',['google','meta','direct_or_unattributed','other'])}
-      {select('device',['mobile','tablet','desktop'])}{select('page_type',PAGE_TYPES)}
-      {select('event',JOURNEY_KINDS)}{select('stage',['engagement','configuration','cart','checkout','enquiry','order'])}
-      {['campaign','product','session'].map(name=><label key={name}>{name}<input name={name} defaultValue={sp[name]||''} className="block w-full rounded border p-2"/></label>)}
-      <button className="rounded bg-ink-900 p-3 text-white">Apply filters</button>
-    </form>
-    {report.error && <p role="alert">{report.error}</p>}
-    {report.truncated && <p role="status">Limited to the first 5,000 events. Narrow the date or source filter before interpreting totals.</p>}
-    <p>{rows.length.toLocaleString()} events · {sessions.toLocaleString()} masked sessions · {new Set(rows.map(r=>r.page_view_key)).size} page views.
-      <Link className="ml-3 underline" href={'/admin/journeys/export?'+query}>Download filtered CSV</Link></p>
-    <p>Rates below use observed consented sessions, not all visitors. Session linkage is limited to the established browser identity; cross-device continuity is not inferred. An exit reports the last touched field and active validation category, not a proven cause of abandonment. No typed values are captured.</p>
-    <div className="grid gap-4 lg:grid-cols-2">{groups.map(([title,buckets])=><section key={title} className="overflow-auto rounded border bg-white p-4">
-      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
-      <table className="w-full text-sm"><thead><tr><th className="text-left">Interaction</th><th>Events</th><th>Sessions</th><th>% sessions</th></tr></thead>
-        <tbody>{buckets.map(b=><tr key={b.label} className="border-t"><td className="break-all py-2">{b.label}</td><td className="text-center">{b.events}</td><td className="text-center">{b.sessions}</td><td className="text-center">{sessions?(100*b.sessions/sessions).toFixed(1):'0'}%</td></tr>)}</tbody>
-      </table>{!buckets.length && <p>No measured events in this selection.</p>}
-    </section>)}</div>
-    <section className="overflow-auto rounded border bg-white p-4"><h2 className="text-lg font-semibold">Masked journey sequence</h2>
-      <p>Select a masked session below for its full measured path. An exit is an observation, not proof of permanent abandonment.</p>
-      <table className="w-full text-sm"><thead><tr><th>When (UK · PK)</th><th>Session</th><th>Page</th><th>Event</th><th>Detail</th></tr></thead><tbody>
-        {rows.slice(0,200).map((r,i)=><tr key={i} className="border-t"><td className="p-2 whitespace-nowrap">{dualTimeText(r.created_at)}</td>
-          <td><Link className="underline" href={'?'+new URLSearchParams({...Object.fromEntries(query),session:r.session_key})}>{r.session_key}</Link></td>
-          <td>{r.page_path}</td><td>{r.event}</td><td>{r.option_code||r.step||r.cta_position||r.section||r.outcome||''}</td></tr>)}
-      </tbody></table>
-    </section>
-  </div>
+  const text = (name: string, label: string) => (
+    <label className="adm-field" key={name}><span>{label}</span><input name={name} defaultValue={sp[name] || ''} className="adm-input" /></label>)
+  const query = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => !!e[1]))
+  return (
+    <div className="adm-stack">
+      <PageHeader
+        title="Event explorer"
+        crumbs={[{ href: '/admin/journeys', label: 'Journeys' }]}
+        intro="Every step recorded for visitors who allowed statistics, kept for 90 days. Dates are Pakistan days. Codes only: never a name, a phone number or anything typed."
+        actions={<a href={'/admin/journeys/export?' + query} className="adm-btn" download>Download CSV</a>}
+      />
+      <form method="get" className="adm-panel grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4 lg:p-5">
+        <label className="adm-field"><span>From</span><input className="adm-input" type="date" name="from" defaultValue={report.from} /></label>
+        <label className="adm-field"><span>To</span><input className="adm-input" type="date" name="to" defaultValue={report.to} /></label>
+        {select('stage', 'Stage', ['engagement', 'configuration', 'cart', 'checkout', 'enquiry', 'order'])}
+        {select('event', 'Event', JOURNEY_KINDS)}
+        {select('page_type', 'Kind of page', PAGE_TYPES)}
+        {select('device', 'Device', ['mobile', 'tablet', 'desktop'])}
+        {select('source', 'Source', ['google', 'meta', 'direct_or_unattributed', 'other'])}
+        {text('campaign', 'Campaign')}{text('product', 'Product ID')}{text('session', 'Visit key')}
+        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+          <button type="submit" className="adm-btn" data-kind="primary">Show events</button>
+          <Link href="/admin/journeys/explorer" className="adm-btn">Clear</Link>
+        </div>
+      </form>
+      {report.error && <Note tone="bad" role="alert">{report.error}</Note>}
+      {report.truncated && <Note tone="warn" role="status">Only the first 5,000 events of this period were read. Choose a shorter period before trusting the totals.</Note>}
+      <Metrics label="This selection" cols={3}>
+        <Metric label="Events" value={rows.length.toLocaleString('en-GB')} note="Recorded interactions" />
+        <Metric label="Visits" value={sessions.toLocaleString('en-GB')} note="Visits that allowed statistics, not every visitor" />
+        <Metric label="Page views" value={new Set(rows.map(r => r.page_view_key)).size.toLocaleString('en-GB')} note="In this selection" />
+      </Metrics>
+      {rows.length === 0 && !report.error && <EmptyState title="No events here" body="Nothing was recorded for these days and filters. Try more days or clear the filters." />}
+      {rows.length > 0 && <>
+        <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+          {groups.filter(([, buckets]) => buckets.length > 0).map(([title, buckets]) => (
+            <Panel key={title} title={title} flush>
+              <div className="adm-table-wrap">
+                <table className="adm-table">
+                  <thead><tr><th scope="col">What</th><th scope="col" className="num">Events</th><th scope="col" className="num">Visits</th><th scope="col" className="num">Of visits</th></tr></thead>
+                  <tbody>{buckets.map(b => <tr key={b.label}><td className="break-all">{b.label}</td><td className="num">{b.events}</td><td className="num">{b.sessions}</td><td className="num">{sessions ? (100 * b.sessions / sessions).toFixed(1) : '0'}%</td></tr>)}</tbody>
+                </table>
+              </div>
+            </Panel>
+          ))}
+        </div>
+        <Panel title={rows.length > 200 ? 'The first 200 events' : 'Events in order'} flush>
+          <div className="adm-table-wrap">
+            <table className="adm-table" data-cards="">
+              <thead><tr><th scope="col">When</th><th scope="col">Visit</th><th scope="col">Event</th><th scope="col">Page</th><th scope="col">Detail</th></tr></thead>
+              <tbody>{rows.slice(0, 200).map((r, i) => (
+                <tr key={i}>
+                  <td data-label="When" className="whitespace-nowrap">{dualTimeText(r.created_at)}</td>
+                  <td data-label="Visit"><Link className="font-mono underline" href={'?' + new URLSearchParams({ ...Object.fromEntries(query), session: r.session_key })}>{r.session_key}</Link></td>
+                  <td data-label="Event">{words(r.event)}</td>
+                  <td data-label="Page" className="break-all">{r.page_path}</td>
+                  <td data-label="Detail">{r.option_code || r.step || r.cta_position || r.section || r.outcome || '–'}</td>
+                </tr>))}</tbody>
+            </table>
+          </div>
+        </Panel>
+        <p className="m-0 text-sm text-zinc-600">A visit is one browser session; the same person on another device counts again. An exit shows the last field touched and any check that was failing, not proof of why someone left.</p>
+      </>}
+    </div>
+  )
 }
