@@ -41,12 +41,12 @@ export default async function CataloguePage() {
   ]
 
   return (
-    <div className="adm-stack max-w-3xl">
+    <div className="adm-stack">
       <PageHeader title="Catalogue" intro="What the shop sells, and how it is arranged." actions={<Link href="/admin/inventory/new" className="adm-btn" data-kind="primary"><Icon name="plus" size={17} /> Add a product</Link>} />
 
-      <ul className="m-0 list-none divide-y divide-calico-300 overflow-hidden rounded-md border border-calico-300 bg-white p-0 shadow-sm">
+      <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
         {rows.map(r => (
-          <li key={r.href}>
+          <li key={r.href} className="overflow-hidden rounded-md border border-calico-300 bg-white">
             <Link href={r.href} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-calico-50">
               <r.icon className="h-5 w-5 shrink-0 text-ink-500" aria-hidden="true" />
               <span className="min-w-0 flex-1">

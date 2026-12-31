@@ -70,3 +70,8 @@ If this isn't what you expected, just reply here and we'll sort it out.`
       return `Hi ${name}, there's an update on your order (#${code}) with UK Sofa Shop.`
   }
 }
+
+/** An address without the postcode at its end, for places that show the postcode on its own in bold. */
+export function withoutPostcode(address: string): string {
+  return address.replace(/[,\s]*[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}\s*$/i, '') || address
+}

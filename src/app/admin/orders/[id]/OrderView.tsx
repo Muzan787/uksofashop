@@ -32,7 +32,7 @@ import CopyTextButton from '@/components/Admin/CopyTextButton'
 import { dualTime, dualTimeText } from '@/utils/adminTime'
 import { ADMIN_STATUS_LABEL, adminStatusLabel } from '@/utils/adminStatus'
 import { movesFrom } from '@/utils/orderMoves'
-import { firstName, orderWhatsAppMessage, postcodeOf } from '@/utils/orderWhatsApp'
+import { firstName, orderWhatsAppMessage, postcodeOf, withoutPostcode } from '@/utils/orderWhatsApp'
 import { formatUkMobile, whatsAppLink } from '@/utils/phone'
 import { formatPreferredDeliveryDate } from '@/utils/delivery'
 import { itemTitle } from '@/utils/orderItemTitle'
@@ -230,9 +230,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
   const verifiedAt = verification?.verified_at ?? (order.confirmed_by === 'staff' ? order.confirmed_at : null)
   const needsVerify = !order.is_test && !verifiedAt && status === 'confirmed'
   const postcode = postcodeOf(order.shipping_address)
-  const addressWithoutPostcode = postcode
-    ? order.shipping_address.replace(/,?\s*[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}\s*$/i, '')
-    : order.shipping_address
+  const addressWithoutPostcode = postcode ? withoutPostcode(order.shipping_address) : order.shipping_address
   const extrasFromCheckout = Number(order.fee_distance ?? 0) + Number(order.fee_upstairs ?? 0) + Number(order.fee_assembly ?? 0) + Number(order.fee_sofa_removal ?? 0)
   const agreedDelivery = Number(order.delivery_total ?? 0) > 0 && extrasFromCheckout === 0
   // A deposit already taken is part of the price: what the driver collects is the balance.

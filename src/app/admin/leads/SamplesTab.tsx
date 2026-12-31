@@ -9,6 +9,7 @@
 // samples are already in your hand.
 //
 // Defaults to what still needs doing, the same rule the orders list follows.
+import { withoutPostcode } from '@/utils/orderWhatsApp'
 import Link from 'next/link'
 import { Inbox, Mail, MapPin, Phone, User } from 'lucide-react'
 import { setSwatchStatus } from '@/app/actions/swatch-admin'
@@ -144,7 +145,7 @@ export default function SamplesTab({ requests, status }: { requests: SampleReque
                 {r.customer_phone && <PhoneLine phone={r.customer_phone} />}
                 <p className="m-0 flex items-start gap-2 text-ink-700 sm:col-span-2">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-500" aria-hidden="true" />
-                  <span>{r.shipping_address}, <strong>{r.postcode}</strong></span>
+                  <span>{withoutPostcode(r.shipping_address)}, <strong>{r.postcode}</strong></span>
                 </p>
               </div>
 

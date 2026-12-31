@@ -63,7 +63,7 @@ export default async function AdminAccessPage(props: { searchParams: SearchParam
     : sp.error ? ERRORS[sp.error] ?? ERRORS.failed : undefined
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-in fade-in duration-500 lg:space-y-6">
+    <div className="adm-stack max-w-4xl">
       <PageHeader title="Website access" lead="Where the shop can be opened, and the devices that can see it from anywhere." />
 
       {done && !problem && (

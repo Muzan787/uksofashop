@@ -89,7 +89,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
   const toReview = placed.filter(o => reviewReason(o)).length
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="adm-stack">
       <PageHeader title="Business" lead="Orders, outcomes and where they came from, for a period. Real orders only. Order value is the agreed price, not cash collected and not profit." />
       <PeriodFilters base="/admin/business" period={period} params={params} showSegments={false} />
       {failed && <p role="alert" className="rounded-md border border-ember-500 bg-calico-100 p-4 text-sm">Some order figures could not be loaded. Treat what is shown as incomplete.</p>}

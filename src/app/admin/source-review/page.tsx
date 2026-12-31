@@ -37,7 +37,7 @@ export default async function SourceReviewPage({ searchParams }: { searchParams:
   const automatic = rows.length - rows.filter(o => reviewReason(o)).length - rows.filter(o => o.manual_acquisition_source).length
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="adm-stack">
       <PageHeader
         title="Source review"
         lead="Orders whose advert source is missing or contradictory. The other orders already carry an ad click, a tagged visit or a WhatsApp reference and need nothing."

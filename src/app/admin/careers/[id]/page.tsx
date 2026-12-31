@@ -64,7 +64,7 @@ export default async function AdminApplicationPage(props: { params: Params; sear
   ]
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 animate-in fade-in duration-500 lg:space-y-6">
+    <div className="adm-stack max-w-4xl">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/admin/careers" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-700 no-underline hover:text-ink-900">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Job applications

@@ -49,7 +49,7 @@ export default async function GoogleConversions({ searchParams }: { searchParams
   const visible = active === 'all' ? shown : shown.filter(r => stateOf(r) === active)
   const withClick = shown.filter(r => hasGoogleClick(r.acquisition)).length
 
-  return <div className="mx-auto max-w-6xl space-y-6">
+  return <div className="adm-stack">
     <PageHeader
       title="Google conversions"
       lead="Website and WhatsApp orders share the same consent and hold checks. A Google click is acquisition evidence; it does not prove Google Ads credited the order."

@@ -52,7 +52,7 @@ export default async function JourneysPage({ searchParams }: { searchParams: Pro
   const explorer = `/admin/journeys/explorer?from=${period.fromDay}&to=${period.toDay}${device ? `&device=${device}` : ''}${source ? `&source=${source}` : ''}`
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="adm-stack">
       <PageHeader
         title="Journeys"
         lead="How shoppers move from a product page to an order, step by step. Counts are sessions our own tracker observed (shoppers who allowed analytics): not every visitor, and not ad-platform numbers."

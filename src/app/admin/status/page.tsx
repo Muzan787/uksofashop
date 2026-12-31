@@ -23,7 +23,7 @@ export default async function AdminStatusPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 animate-in fade-in duration-500">
+    <div className="adm-stack">
       <header className="space-y-3">
         <PageHeader title="Status" intro={report.headline} />
         <div className="flex flex-wrap items-center gap-2">
@@ -34,7 +34,7 @@ export default async function AdminStatusPage() {
         </div>
       </header>
 
-      <ul className="space-y-3">
+      <ul className="m-0 grid list-none items-start gap-3 p-0 lg:grid-cols-2 lg:gap-4">
         {report.checks.map(c => (
           <li key={c.key} id={c.key} className={`scroll-mt-6 rounded-md border border-l-4 border-calico-300 bg-white p-4 shadow-sm ${STATE_EDGE[c.state]}`}>
             <div className="flex items-start justify-between gap-3">

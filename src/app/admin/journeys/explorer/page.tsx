@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { EmptyState, Metric, Metrics, Note, PageHeader, Panel } from '@/components/Admin/kit/ui'
 import { requireAdmin } from '@/utils/auth'
+import { createClient } from '@/utils/supabase/server'
 import { aggregateJourneys, loadJourneyReport, stageOf } from '@/utils/journeyReport'
 import { HOME_SECTIONS, JOURNEY_KINDS, PAGE_TYPES } from '@/utils/journeyContract'
 import { dualTimeText } from '@/utils/adminTime'
@@ -11,15 +12,20 @@ export const metadata:Metadata={title:'Technical event explorer',robots:{index:f
 // lookup (the old lifecycle view) took 9.3 s for a one-day selection and broke the
 // page on the API's 8 s timeout, so it is gone; funnels and order links live on
 // /admin/journeys (the 15-minute session rollup).
+/** Rows shown in each table; the CSV carries every one. */
+const TOP=10
 const homeOrder=(s:string|null)=>String(HOME_SECTIONS.indexOf(s as typeof HOME_SECTIONS[number])+1).padStart(2,'0')
 export default async function Journeys({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   await requireAdmin()
   const sp=await searchParams
   const report=await loadJourneyReport(sp)
   const rows=report.rows, sessions=new Set(rows.map(r=>r.session_key)).size
+  const ids=[...new Set(rows.map(r=>r.product_id).filter((v):v is string=>!!v))].slice(0,200)
+  const named=ids.length?await (await createClient()).from('products').select('id, title').in('id',ids):{data:[]}
+  const names=new Map((named.data??[]).map(p=>[p.id,p.title]))
   const groups=[
     ['Source / campaign',aggregateJourneys(rows,r=>r.source+' / '+(r.campaign||'unattributed'))],
-    ['Product engagement',aggregateJourneys(rows,r=>r.product_id||'No product context')],
+    ['Product engagement',aggregateJourneys(rows,r=>r.product_id?names.get(r.product_id)??r.product_id:'No product')],
     ['CTA position and outcome',aggregateJourneys(rows.filter(r=>r.cta_position),r=>r.cta_position+' / '+r.event)],
     ['Scroll depth',aggregateJourneys(rows.filter(r=>r.scroll_percent),r=>r.page_path+' / '+r.scroll_percent+'%')],
     // Run 11: how far down the home page shoppers get, and where they click from.
@@ -75,15 +81,16 @@ export default async function Journeys({searchParams}:{searchParams:Promise<Reco
       </Metrics>
       {rows.length === 0 && !report.error && <EmptyState title="No events here" body="Nothing was recorded for these days and filters. Try more days or clear the filters." />}
       {rows.length > 0 && <>
-        <div className="grid min-w-0 gap-5 lg:grid-cols-2">
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
           {groups.filter(([, buckets]) => buckets.length > 0).map(([title, buckets]) => (
             <Panel key={title} title={title} flush>
               <div className="adm-table-wrap">
                 <table className="adm-table">
                   <thead><tr><th scope="col">What</th><th scope="col" className="num">Events</th><th scope="col" className="num">Visits</th><th scope="col" className="num">Of visits</th></tr></thead>
-                  <tbody>{buckets.map(b => <tr key={b.label}><td className="break-all">{b.label}</td><td className="num">{b.events}</td><td className="num">{b.sessions}</td><td className="num">{sessions ? (100 * b.sessions / sessions).toFixed(1) : '0'}%</td></tr>)}</tbody>
+                  <tbody>{buckets.slice(0, TOP).map(b => <tr key={b.label}><td className="break-words">{words(b.label)}</td><td className="num">{b.events}</td><td className="num">{b.sessions}</td><td className="num">{sessions ? (100 * b.sessions / sessions).toFixed(1) : '0'}%</td></tr>)}</tbody>
                 </table>
               </div>
+              {buckets.length > TOP && <p className="m-0 px-5 pb-4 text-sm text-ink-500">The top {TOP} of {buckets.length}. The CSV has them all.</p>}
             </Panel>
           ))}
         </div>

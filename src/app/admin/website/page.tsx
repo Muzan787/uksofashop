@@ -97,7 +97,7 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
   const maxStage = Math.max(1, ...funnel.map(f => f.value))
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="adm-stack">
       <PageHeader
         title="Website"
         lead={<>What shoppers did on the site and where they stopped. Counts are <strong>sessions observed by our own tracker</strong>{summary?.tracking_since ? ` (recording since ${new Date(summary.tracking_since).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}, kept 90 days)` : ''}: not every visitor, and never ad-platform numbers.</>}

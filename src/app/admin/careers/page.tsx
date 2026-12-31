@@ -50,7 +50,7 @@ export default async function AdminCareersPage(props: { searchParams: SearchPara
   const since = Date.parse(newApplicationsSince())
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 animate-in fade-in duration-500 lg:space-y-6">
+    <div className="adm-stack">
       <PageHeader
         title="Job applications"
         lead={<>For the {JOB.title} role. {JOB.openings}</>}

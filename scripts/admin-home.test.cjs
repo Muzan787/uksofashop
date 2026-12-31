@@ -107,7 +107,8 @@ test('Home counts real orders and the note prints alone', () => {
   const home = read('src/app/admin/page.tsx') + read('src/app/admin/HomeView.tsx')
   assert.match(home, /from\('orders'\)\.select\('total_amount, status'\)\.eq\('is_test', false\)/)
   assert.match(home, /\.eq\('status', 'active'\)\.eq\('data_class', 'production_real'\)/, 'the reminders chip counts what the Leads page lists')
-  for (const kept of ['/admin/inventory/new', 'Get Back to Leads', '<HealthCard', '/admin/orders?new=1']) assert.ok(home.includes(kept), kept)
+  // Run 28: the same jobs in the shared design. Leads are under "People waiting on you".
+  for (const kept of ['/admin/inventory/new', '<WaitingList', '<HealthPanel', '/admin/orders/new', 'waitingChips(']) assert.ok(home.includes(kept), kept)
   const note = read('src/app/admin/orders/[id]/delivery-note/DeliveryNote.tsx')
   assert.match(note, /body \* \{ visibility: hidden !important; \}/)
   assert.match(note, /#delivery-note, #delivery-note \* \{ visibility: visible !important; \}/)

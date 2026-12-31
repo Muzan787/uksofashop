@@ -125,9 +125,10 @@ test('the price migration touches only active Made-To-Order products, once, and 
   assert.match(sql, /least\(line_total, v_mto_amount\)/)
 })
 
-test('admin: semantic status tokens and the indigo sidebar', () => {
+test('admin: semantic status tokens and the shared frame', () => {
   const tokens = read('src/styles/tokens.css')
   for (const t of ['--color-pine-700: #24584B', '--color-ocean-700: #326A8E', '--color-mulberry-700: #84485A', '--color-frost-50: #E8F1F4', '--color-indigo-900']) assert.ok(tokens.includes(t), t)
-  assert.match(read('src/components/Admin/AdminSidebarClient.tsx'), /bg-indigo-900/)
-  assert.match(read('src/app/admin/layout.tsx'), /mx-auto max-w-7xl/)
+  // Run 28: the frame is shared with the sister shop; the brand colours come from this shop's own file.
+  assert.match(read('src/app/admin/layout.tsx'), /<AdminShell /)
+  assert.match(read('src/components/Admin/kit/admin-brand.css'), /--adm-accent/)
 })
