@@ -15,7 +15,7 @@ import { gbpFigure } from '@/utils/shopSettings'
 
 export interface FeeGroup extends FeeArea { outcodes: string[]; miles: number[] }
 
-export default function DeliveryFeesEditor({ groups }: { groups: FeeGroup[] }) {
+export default function DeliveryFeesEditor({ groups, canEdit }: { groups: FeeGroup[]; canEdit: boolean }) {
   const [adding, setAdding] = useState(false)
   return (
     <div className="mt-3">
@@ -33,15 +33,15 @@ export default function DeliveryFeesEditor({ groups }: { groups: FeeGroup[] }) {
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-bold tabular-nums text-ink-900">{gbpFigure(g.fee)}</span>
-                  <span className="block text-sm font-semibold underline">Edit</span>
+                  <span className="block text-sm font-semibold underline">{canEdit ? 'Edit' : 'Districts'}</span>
                 </span>
               </summary>
-              <AreaForm group={g} />
+              {canEdit ? <AreaForm group={g} /> : <p className="m-0 pb-3 font-mono text-xs leading-relaxed text-ink-700">{g.outcodes.join(' ')}</p>}
             </details>
           </li>
         ))}
       </ul>
-      {adding
+      {!canEdit ? <p className="m-0 mt-3 text-sm text-ink-500">Shown here to check. Editing opens once the database update for it is applied.</p> : adding
         ? <div className="mt-4 rounded-md border border-calico-300 p-3"><p className="m-0 font-bold">New area</p><AreaForm group={null} onDone={() => setAdding(false)} /></div>
         : <button type="button" className="adm-btn mt-4" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden="true" /> Add an area</button>}
     </div>

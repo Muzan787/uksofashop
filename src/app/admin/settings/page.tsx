@@ -52,6 +52,8 @@ async function loadSettings() {
     tierCounts,
     fees: (fees.data ?? []).map(f => ({ ...f, fee: Number(f.fee) })) as DistanceFee[],
     lastFeeChange: feeChange.data?.changed_at ?? null,
+    // The editor needs the 20261231150000 migration. Until it is applied the areas are shown, not edited.
+    canEditFees: !feeChange.error,
     openWindows: windows.count ?? null,
     orderflow: (orderflow.error ? null : orderflow.data) as OrderFlowStatus | null,
   }

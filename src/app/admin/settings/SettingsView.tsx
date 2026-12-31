@@ -59,6 +59,8 @@ export interface SettingsViewProps {
   fees: DistanceFee[]
   /** When staff last changed a delivery area here. */
   lastFeeChange: string | null
+  /** False until the database can save a change to the areas. */
+  canEditFees: boolean
   openWindows: number | null
   orderflow: OrderFlowStatus | null
 }
@@ -90,7 +92,7 @@ function feeGroups(fees: DistanceFee[]) {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export default function SettingsView(props: SettingsViewProps) {
-  const { settings, settingsMissing, updatedAt, codes, tierCounts, offerProducts, fees, lastFeeChange, openWindows, orderflow } = props
+  const { settings, settingsMissing, updatedAt, codes, tierCounts, offerProducts, fees, lastFeeChange, canEditFees, openWindows, orderflow } = props
   const changed = dualTimeText(updatedAt)
   const groups = feeGroups(fees)
 
@@ -146,7 +148,7 @@ export default function SettingsView(props: SettingsViewProps) {
             ? `These ${plural(fees.length, 'postcode district pays', 'postcode districts pay')} extra, added at checkout from the postcode.`
             : 'No postcode district pays extra.'}
         </p>
-        <DeliveryFeesEditor groups={groups} />
+        <DeliveryFeesEditor groups={groups} canEdit={canEditFees} />
         {lastFeeChange && <p className="m-0 mt-3 text-sm text-ink-500">Last changed {dualTimeText(lastFeeChange)}.</p>}
       </section>
 
