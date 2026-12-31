@@ -57,7 +57,7 @@ export default function DeleteOrderButton({
       <button
         type="button"
         onClick={() => setArmed(true)}
-        className="flex items-center justify-center gap-2 rounded-sm px-3 py-2.5 text-xs font-bold text-ink-500 transition hover:bg-red-50 hover:text-red-700"
+        className="flex min-h-11 items-center justify-center gap-2 rounded-sm px-3 py-2.5 text-xs font-bold text-ink-500 transition hover:bg-red-50 hover:text-red-700"
       >
         <Trash2 className="h-4 w-4" aria-hidden="true" />
         Delete order

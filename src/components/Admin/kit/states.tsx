@@ -1,6 +1,7 @@
 'use client'
 // What an admin page shows when it breaks: what happened in plain words, a way
 // to try again, and the reference staff can pass on. The real error stays in the server log.
+import Link from 'next/link'
 import { useEffect } from 'react'
 
 export function PageError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
@@ -12,7 +13,7 @@ export function PageError({ error, retry }: { error: Error & { digest?: string }
       {error.digest && <p>Reference: <span className="font-mono">{error.digest}</span></p>}
       <div className="adm-actions mt-2">
         <button type="button" className="adm-btn" data-kind="primary" onClick={retry}>Try again</button>
-        <a href="/admin/status" className="adm-btn" style={{ marginTop: 0 }}>Open Status</a>
+        <Link href="/admin/status" className="adm-btn" style={{ marginTop: 0 }}>Open Status</Link>
       </div>
     </div>
   )

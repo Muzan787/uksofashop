@@ -81,9 +81,9 @@ export default async function WorkstationPage(props: { searchParams: Promise<Rec
 
       <Panel title="Counted on their own pages">
         <ul className="m-0 grid list-none gap-2 p-0 text-sm sm:grid-cols-3">
-          <li><Link href="/admin/leads?tab=reminders">Baskets waiting for a reminder: <strong>{data.leadsWaiting ?? 'unknown'}</strong></Link></li>
-          <li><Link href="/admin/google">Google-click rows not verified in Google Ads: <strong>{data.googleUnverified ?? 'unknown'}</strong></Link></li>
-          <li><Link href="/admin/status">Emails not sent (7 days): <strong>{data.failedEmails ?? 'unknown'}</strong></Link></li>
+          <li><Link href="/admin/leads?tab=reminders" className="inline-flex min-h-11 items-center gap-1 lg:min-h-0">Baskets waiting for a reminder: <strong>{data.leadsWaiting ?? 'unknown'}</strong></Link></li>
+          <li><Link href="/admin/google" className="inline-flex min-h-11 items-center gap-1 lg:min-h-0">Google-click rows not verified in Google Ads: <strong>{data.googleUnverified ?? 'unknown'}</strong></Link></li>
+          <li><Link href="/admin/status" className="inline-flex min-h-11 items-center gap-1 lg:min-h-0">Emails not sent (7 days): <strong>{data.failedEmails ?? 'unknown'}</strong></Link></li>
         </ul>
       </Panel>
     </div>

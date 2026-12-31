@@ -15,7 +15,7 @@ const COUNTED: Record<LeadsTabKey, string> = {
 
 export default function LeadsTabNav({ tab, counts }: { tab: LeadsTabKey; counts: LeadsCounts }) {
   return (
-    <nav aria-label="Leads" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden lg:mx-0 lg:px-0">
+    <nav aria-label="Leads" className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [&::-webkit-scrollbar]:hidden lg:mx-0 lg:px-0">
       {LEADS_TABS.map(t => (
         <Link
           key={t.key}

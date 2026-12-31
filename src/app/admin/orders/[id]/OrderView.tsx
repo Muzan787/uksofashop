@@ -721,7 +721,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
                     Reason {status === 'cancelled' ? '(needed to reopen)' : '(needed to cancel, and kept on the order and used in its WhatsApp message; otherwise optional, kept in its history)'}
                   </label>
                   <input id="correct-reason" name="reason" maxLength={500} className={field} placeholder={status === 'cancelled' ? 'Why it is being reopened' : 'Why it is being cancelled'} />
-                  <ConfirmSubmit className={darkButton} question="Change this order's status?">Change status</ConfirmSubmit>
+                  <ConfirmSubmit className={darkButton} question="Change this order to “{choice}”?">Change status</ConfirmSubmit>
                 </form>
               )}
 

@@ -130,6 +130,13 @@
 .adm-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; color: var(--adm-ink-3); }
 .adm-crumbs a { color: var(--adm-ink-2); text-decoration: none; font-weight: 550; }
 .adm-crumbs a:hover { color: var(--adm-accent-strong); text-decoration: underline; }
+/* On a phone, a link that stands alone is as easy to press as a button. Links inside a sentence stay part of it. */
+@media (max-width: 1023px) {
+  .adm-crumbs a { display: inline-flex; align-items: center; min-height: 40px; margin: -8px 0; padding-right: 8px; }
+  .adm-main :is(div, li, dd, td, section, header, footer) > a:is(.underline, [href^="tel:"], [href^="mailto:"]):not(.adm-btn) { display: inline-flex; align-items: center; min-height: 40px; }
+  .adm-main a:is([href^="tel:"], [href^="mailto:"], [href*="wa.me/"]):not([class*="flex"], [class*="block"]) { display: inline-flex; align-items: center; min-height: 40px; }
+  .adm-main summary:not([class*="min-h"]) { padding-block: 12px; }
+}
 .adm-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
 .adm-head > div:first-child { min-width: 0; }
 .adm-head h1 { margin: 0; }
@@ -177,7 +184,7 @@ a.adm-metric:focus-visible { outline-offset: -3px !important; }
 .adm-pill[data-tone="bad"], .adm-pill[data-tone="blocked"] { border-color: var(--adm-bad-line); background: var(--adm-bad-bg); color: var(--adm-bad); }
 .adm-pill[data-dot]::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 99px; background: currentColor; }
 
-.adm-chips { display: flex; gap: 6px; margin: 0; padding: 2px 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.adm-chips { position: relative; display: flex; gap: 6px; margin: 0; padding: 2px 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .adm-chips::-webkit-scrollbar { display: none; }
 .adm-chips a, .adm-chips button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 13px; border: 1px solid var(--adm-line-2); border-radius: 99px; background: var(--adm-surface); color: var(--adm-ink-2); font-size: 14px; font-weight: 550; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .adm-chips a:hover, .adm-chips button:hover { border-color: var(--adm-ink-3); color: var(--adm-ink); }
@@ -236,7 +243,7 @@ section + section > .adm-product-group { border-top: 1px solid var(--adm-line); 
   .adm-product { grid-template-columns: 60px minmax(0, 1fr) 11rem 7rem 5rem; gap: 16px; padding: 10px 20px; } .adm-product-group { padding-inline: 20px; }
   .adm-product .pic, .adm-product .cols, .adm-product .price, .adm-product .act { grid-column: auto; grid-row: auto; align-self: center; }
 }
-.adm-table-wrap { overflow-x: auto; }
+.adm-table-wrap { position: relative; overflow-x: auto; }
 .adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .adm-table th { padding: 9px 12px; border-bottom: 1px solid var(--adm-line); background: var(--adm-raised); color: var(--adm-ink-2); font-size: 13px; font-weight: 600; text-align: left; white-space: nowrap; }
 .adm-table td { padding: 11px 12px; border-bottom: 1px solid var(--adm-line); vertical-align: top; }
