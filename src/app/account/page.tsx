@@ -40,7 +40,7 @@ export default async function AccountPage() {
         product_variants (
           color,
           image_url,
-          products ( title, slug )
+          products ( title, slug, categories!products_category_id_fkey ( slug ), product_categories ( categories ( slug ) ) )
         )
       )
     `)
@@ -51,7 +51,7 @@ export default async function AccountPage() {
     .from('reviews')
     .select(`
       *,
-      product:products(title, slug)
+      product:products(title, slug, categories!products_category_id_fkey ( slug ), product_categories ( categories ( slug ) ))
     `)
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
@@ -99,7 +99,7 @@ export default async function AccountPage() {
       return {
         // A line built to order carries its own name; see orderItemTitle.ts.
         title: i.custom_title?.trim() || product?.title || 'Product',
-        slug: product?.slug ?? null,
+        href: product?.slug ? canonicalProductPath(product) : null,
         // The fabric it was ordered in, or the colourway for a stocked sofa -
         // never both, see utils/orderFinish.ts.
         finish: finishText({ ...i, color: variant?.color }) || null,
@@ -111,7 +111,7 @@ export default async function AccountPage() {
   }))
 
   const formattedReviews: AccountReview[] = (reviews ?? []).map((r) => {
-    const product = one(r.product as { title: string; slug: string } | { title: string; slug: string }[] | null)
+    const product = one(r.product)
     return {
       id: r.id,
       rating: r.rating,
@@ -120,7 +120,7 @@ export default async function AccountPage() {
       isApproved: Boolean(r.is_approved),
       createdAt: r.created_at,
       productTitle: product?.title ?? null,
-      productSlug: product?.slug ?? null,
+      productHref: product?.slug ? canonicalProductPath(product) : null,
     }
   })
 

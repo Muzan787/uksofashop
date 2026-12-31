@@ -3,6 +3,7 @@ import { shownWasPrice } from '@/utils/pricing'
 import { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { canonicalProductPath, type CategoryRef } from '@/utils/productUrl';
+import { PRODUCT_SEO } from '@/constants/productSeo';
 import { socialImageUrl, leadVariantImage, ogImage } from '@/utils/socialImage';
 import { SITE_CARD, metaDescription } from '@/utils/pageMetadata';
 import { productSchema, breadcrumbSchema, jsonLd } from '@/utils/schema';
@@ -95,7 +96,7 @@ const getProductPageData = unstable_cache(
         ? Promise.all([
             db
               .from('products')
-              .select('id, slug, size_label, subgroup_label, base_price')
+              .select('id, slug, size_label, subgroup_label, base_price, categories!products_category_id_fkey ( slug ), product_categories ( categories ( slug ) )')
               .eq('variant_group_id', product.variant_group_id)
               .eq('is_active', true)
               .order('base_price', { ascending: true }),
@@ -198,8 +199,11 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
   // The search title and description from the admin's editor, when written
   // (admin upgrade K2). Empty, the page keeps the title and description it
   // has always had.
-  const seoTitle = product.seo_title?.trim() || product.title;
-  const description = product.seo_description?.trim() || metaDescription(
+  // Then the few written from Search Console (constants/productSeo.ts), and
+  // only then the product's own name.
+  const written = Object.hasOwn(PRODUCT_SEO, slug) ? PRODUCT_SEO[slug] : undefined;
+  const seoTitle = product.seo_title?.trim() || written?.title || product.title;
+  const description = product.seo_description?.trim() || written?.description || metaDescription(
     product.description ||
       `Buy the ${product.title} at UK Sofa Shop. Free delivery to most of the UK and cash on delivery available.`,
   );
@@ -348,6 +352,10 @@ export default async function ProductPage(props: { params: Params, searchParams:
         .map(p => ({
           id: p.id,
           slug: p.slug,
+          // Run 28: the size's own address. Built from the category being
+          // browsed, a corner reached from a 3+2 page went to a URL that
+          // answered with a redirect, so the size button loaded two pages.
+          href: canonicalProductPath(p),
           size_label: p.size_label,
           subgroup_label: p.subgroup_label,
           // Run 11: each size's own listed price, for the size tiles.

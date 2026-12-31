@@ -380,6 +380,10 @@
  * today — it never matches and the cards are simply there. --card-step is the
  * card's diagonal: row + column, so the wave crosses the grid corner to
  * corner instead of marching along one row.
+ *
+ * Run 28: a card is solid by the time three quarters of it is on screen. The
+ * range used to run on to 42% of the whole crossing, so on a phone the lower
+ * half of the products sat washed out until the visitor scrolled them higher.
  */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -387,8 +391,8 @@
       animation: card-in 1ms linear both;
       animation-timeline: view();
       animation-range:
-        entry calc(var(--card-step, 0) * 5%)
-        cover calc(22% + var(--card-step, 0) * 5%);
+        entry calc(var(--card-step, 0) * 4%)
+        entry calc(45% + var(--card-step, 0) * 6%);
     }
   }
 }

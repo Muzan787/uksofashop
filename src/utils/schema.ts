@@ -66,6 +66,24 @@ export function breadcrumbSchema(crumbs: Crumb[]) {
   }
 }
 
+// ─── A page that lists products ──────────────────────────────────────────────
+
+/** The products on a listing page, in the order they are shown. Each entry is
+ *  the product's own canonical address, which carries its own Product data. */
+export function itemListSchema(items: Crumb[], offset = 0) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    numberOfItems: items.length,
+    itemListElement: items.map((item, i) => ({
+      '@type': 'ListItem',
+      position: offset + i + 1,
+      name: item.name,
+      url: abs(item.path),
+    })),
+  }
+}
+
 // ─── Organisation and site search ────────────────────────────────────────────
 
 /**

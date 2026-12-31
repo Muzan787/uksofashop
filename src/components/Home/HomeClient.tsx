@@ -195,12 +195,25 @@ export default function HomeClient({ categories, products, heroProduct, collecti
       <HomeRecentlyViewed fill={products.map(toCard)} />
 </div>
 
+      {/* Run 28 (journeys, December 2026): of 534 home visits 234 reached the
+          best sellers, 116 the builder, 70 the shapes and 55 the reviews. The
+          two things most people need next, their shape and other people's
+          word, now come before the builder and the beds. */}
+<div data-journey-section="home_shapes">
+      <CategoryBento categories={categories} />
+</div>
+
+      {/* Run 11: proof mid-page, where people decide, not only at the end. */}
+<div data-journey-section="home_reviews">
+      <ReviewTicker reviews={reviews} />
+</div>
+
 <div data-journey-section="home_build">
       <BuildYourOwn teaser={buildTeaser} />
 </div>
 
-      {/* Beds (2026-10-30). On calico-100, so it and the categories below are
-          two light sections told apart. The price is each bed's single
+      {/* Beds (2026-10-30). On calico-100, a light section after the dark
+          builder. The price is each bed's single
           frame, so the card says "from". */}
       {beds.length > 0 && (
         <div data-journey-section="home_beds">
@@ -218,18 +231,9 @@ export default function HomeClient({ categories, products, heroProduct, collecti
         </div>
       )}
 
-<div data-journey-section="home_shapes">
-      <CategoryBento categories={categories} />
-</div>
-
       {/* Made for Christmas: three real made-to-order sofas, in season only. */}
 <div data-journey-section="home_christmas">
       <ChristmasShowcase items={seasonItems} />
-</div>
-
-      {/* Run 11: proof mid-page, where people decide, not only at the end. */}
-<div data-journey-section="home_reviews">
-      <ReviewTicker reviews={reviews} />
 </div>
 
       <div data-journey-section="home_stats">

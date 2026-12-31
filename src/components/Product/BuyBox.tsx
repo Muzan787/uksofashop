@@ -155,7 +155,7 @@ export default function BuyBox({
   const sizePills: Pill[] = sizes.map(sv => ({
     key: sv.slug,
     label: sv.size_label,
-    href: `/shop/${categorySlug}/${sv.slug}`,
+    href: sv.href,
     productId: sv.id,
     price: sv.price,
   }));

@@ -290,7 +290,7 @@ test('the shop reads shown colourways and categories, in the admin\'s order', ()
   const nav = read('src/utils/navigation.ts')
   assert.match(nav, /\.eq\('is_active', true\)\s*\.order\('sort'\)\s*\.order\('name'\)/)
   assert.match(read('src/app/sitemap.ts'), /\.eq\('is_active', true\)/)
-  assert.match(read('src/app/shop/[category]/[slug]/page.tsx'), /product\.seo_title\?\.trim\(\) \|\| product\.title/)
+  assert.match(read('src/app/shop/[category]/[slug]/page.tsx'), /product\.seo_title\?\.trim\(\) \|\| written\?\.title \|\| product\.title/, 'the title written in the admin wins, the product name comes last')
   assert.match(read('src/app/search/page.tsx'), /ilike\('search_words'/)
   assert.match(read('src/components/Category/CategoryHero.tsx'), /intro\?\.trim\(\) &&/)
   for (const gone of ['src/components/Admin/AddProductForm.tsx', 'src/components/Admin/EditProductForm.tsx', 'src/components/Admin/AddCategoryForm.tsx']) {

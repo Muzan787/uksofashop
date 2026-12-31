@@ -100,13 +100,15 @@ export async function generateMetadata(props: { params: Params }): Promise<Metad
 
   if (!group) return { title: 'Collection Not Found' }
 
-  const title = `The ${group.name} Collection`
+  // Run 28: "The Verona Collection" is not what people search; "verona sofa"
+  // and "verona corner sofa" are, and they want the sizes and prices.
+  const title = `${group.name} Range: Sizes & Prices`
   // "exclusive" and "Luxury" said nothing and were the same two words on all
   // twenty collection pages. What is actually true of a variant group is that
   // its pieces are one design in matching upholstery, which is the reason
   // somebody lands here rather than on a category listing.
   const description =
-    `Every piece in the ${group.name} range, upholstered to match - sofas, corners and sets in one design. ` +
+    `Every ${group.name} size in one place, with its price and matching upholstery. ` +
     'Free delivery to most of the UK and cash on delivery.'
   const path = `/collection/${slug}`
 

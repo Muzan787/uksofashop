@@ -29,12 +29,12 @@ export interface CategoryTile {
 
 const pounds = (n: number) => `£${Math.round(n).toLocaleString('en-GB')}`;
 
-// Run 11: this follows the beds rail on the same ground, so it has less top padding (owner: the gap was too big).
+// Run 28: it sits straight after the best sellers now, on its own ground, so it has the usual padding again.
 export default function CategoryBento({ categories }: { categories: CategoryTile[] }) {
   if (categories.length === 0) return null;
 
   return (
-    <section aria-labelledby="shop-by-shape" className="grain-light relative bg-calico-100 pb-14 pt-6 sm:pb-16 sm:pt-8">
+    <section aria-labelledby="shop-by-shape" className="grain-light relative bg-calico-100 py-12 sm:py-16">
       <div className="relative mx-auto max-w-shell px-4 sm:px-6">
         <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
           <div className="min-w-0">

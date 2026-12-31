@@ -155,6 +155,8 @@ async function orderCopyText(orderId: string): Promise<string | null> {
 
 interface PlacedOrder {
   id: string
+  /** Run 28: this key was sent before, and this is the order it made. */
+  replayed?: boolean
   items_subtotal: number
   discount_amount: number
   discount_tier: string | null
@@ -239,6 +241,8 @@ export async function placeOrder(
   expectedTotal: number,
   extras: DeliveryOptions = NO_EXTRAS,
   promotionCode: string | null = null,
+  /** Run 28: the same press of Place order, sent again, carries the same key (utils/submissionKey). */
+  submissionKey: string | null = null,
 ): Promise<PlaceOrderResult> {
   // The Server Action remains a public boundary even though the database RPC
   // is service-role-only in Phase D. Ten attempts per hour from one address is
@@ -354,7 +358,7 @@ export async function placeOrder(
   // The service-role client is used only after all public-input validation and
   // the server-authoritative mainland decision above have passed.
   const orderDb = createAdminClient()
-  const { data, error: orderError } = await orderDb.rpc('place_order', {
+  const orderArgs = {
     p_customer_name: customerName,
     p_customer_email: customerEmail,
     p_customer_phone: customerPhone,
@@ -389,7 +393,15 @@ export async function placeOrder(
     // Null for "as soon as you can". place_order re-checks the lead against
     // today in the UK - longer in a charged area - and refuses a Monday.
     p_preferred_delivery_date: preferredDeliveryDate ?? null,
-  })
+  }
+  // Run 28: sent with a key, a repeated press returns the order already made.
+  // Without the function in the database (a rollback) orders go in as before.
+  const key = z.string().uuid().safeParse(submissionKey)
+  let placedOnce = key.success
+    ? await orderDb.rpc('place_order_once', { p_key: key.data, ...orderArgs })
+    : await orderDb.rpc('place_order', orderArgs)
+  if (key.success && placedOnce.error?.code === 'PGRST202') placedOnce = await orderDb.rpc('place_order', orderArgs)
+  const { data, error: orderError } = placedOnce
 
   if (orderError || !data) {
     console.error('Supabase Order Error:', orderError)
@@ -433,6 +445,13 @@ export async function placeOrder(
   // the confirmation email can never disagree with the order record.
   const order = data as unknown as PlacedOrder
   const shortCode = order.id.substring(0, 8).toUpperCase()
+
+  // The first send did everything below (emails, attribution, consent). This
+  // one only tells the customer the order they already have.
+  if (order.replayed === true) {
+    return { success: true, orderId: shortCode, total: Number(order.total_amount),
+      ...(GOOGLE_GTM_ENABLED ? {googleReceipt:await googleOrderReceipt(order.id)} : {}) }
+  }
 
   // Run 11: the optional "Let us tell Meta about this order" tick. Recorded
   // only when ticked, for this order only, with the wording version shown and

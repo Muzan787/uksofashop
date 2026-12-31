@@ -36,6 +36,7 @@ export default function SwatchRequestForm({ samples, onRemove, onSent }: Props) 
   const [addresses, setAddresses] = useState<string[]>([]);
   const [searching, setSearching] = useState(false);
   const [confirmed, setConfirmed] = useState<string | null>(null);
+  const [typeAddress, setTypeAddress] = useState(false);
   const [pending, setPending] = useState(false);
   const [serverError, setServerError] = useState('');
 
@@ -55,10 +56,12 @@ export default function SwatchRequestForm({ samples, onRemove, onSent }: Props) 
     try {
       setAddresses(await lookupAddresses(form.postcode));
       setConfirmed(normalisePostcode(form.postcode));
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '';
+      setTypeAddress(false);
+    } catch {
+      // Run 28: no list isn't a wrong postcode, so nothing turns red; the
+      // server still checks the postcode when the form is sent.
       setConfirmed(null);
-      setErrors(e => ({ ...e, postcode: message || 'Lookup failed. Please type your address below.' }));
+      setTypeAddress(true);
     } finally {
       setSearching(false);
     }
@@ -140,14 +143,20 @@ export default function SwatchRequestForm({ samples, onRemove, onSent }: Props) 
         />
 
         <div>
-          <label className="mb-2 flex items-center gap-1 font-data text-eyebrow font-bold uppercase tracking-[0.15em] text-ink-500">
+          <label htmlFor="sample-postcode" className="mb-2 flex items-center gap-1 font-data text-eyebrow font-bold uppercase tracking-[0.15em] text-ink-500">
             Postcode <span className="text-ember-700">*</span>
           </label>
           <div className="flex gap-2">
             <div className="relative flex-1">
               <MapPin aria-hidden="true" className="absolute left-3 top-1/2 z-[1] h-3.5 w-3.5 -translate-y-1/2 text-ink-500" />
               <input
+                id="sample-postcode"
+                name="postcode"
                 type="text"
+                autoComplete="postal-code"
+                autoCapitalize="characters"
+                aria-invalid={Boolean(errors.postcode)}
+                aria-describedby={errors.postcode ? 'sample-postcode-error' : undefined}
                 value={form.postcode}
                 onChange={e => set('postcode')(e.target.value.toUpperCase())}
                 className={`w-full rounded-sm border-[1.5px] bg-calico-50 py-3 pl-8 pr-4 text-body-sm uppercase text-ink-900 outline-none transition-[border-color] duration-swift ease-out-expo ${
@@ -155,17 +164,20 @@ export default function SwatchRequestForm({ samples, onRemove, onSent }: Props) 
                 }`}
               />
             </div>
-            <button
+            {!typeAddress && <button
               type="button"
               onClick={findAddress}
               disabled={searching || form.postcode.length < 5}
               className="flex cursor-pointer items-center gap-2 rounded-sm border-0 bg-ink-900 px-4 text-caption font-bold text-calico-50 transition-[background-color,opacity] duration-swift ease-out-expo disabled:cursor-not-allowed disabled:opacity-60"
             >
               {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-              Find
-            </button>
+              Find address
+            </button>}
           </div>
-          {errors.postcode && <p className="mt-1 text-caption text-rust-700">{errors.postcode}</p>}
+          {errors.postcode && <p id="sample-postcode-error" role="alert" className="mt-1 text-caption text-rust-700">{errors.postcode}</p>}
+          {typeAddress && !errors.postcode && (
+            <p role="status" className="m-0 mt-2 text-caption text-ink-500">Now type your address below.</p>
+          )}
           {confirmed && !errors.postcode && (
             <p className="m-0 mt-2 text-caption font-semibold text-sage-700" aria-live="polite">
               We post to {confirmed}

@@ -69,7 +69,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   'corner-sofa': {
     title: 'Corner Sofas & Corner Settees',
     description:
-      'Corner sofas and corner settees for family rooms, with fabric shapes made in your own size and colour. Free delivery to most of the UK and cash on delivery.',
+      'Corner sofas and corner settees with sizes in cm, side by side. Fabric corners made in your own size and colour. Free delivery to most of the UK.',
     heading: 'Choosing a corner sofa',
     body: [
       'A corner sofa earns its place by seating more people in the same floor area than two separate sofas would, and by giving a room a defined edge instead of a gap behind the furniture. It is the shape most people end up with in a rectangular living room, and the shape most likely to be measured wrong.',
@@ -132,9 +132,9 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   },
 
   '3-2-seater': {
-    title: '3+2 Seater Sofa Sets | Matching 3 and 2 Seaters',
+    title: '3 and 2 Seater Sofa Sets (3+2 Sofas)',
     description:
-      'Compare matching 3 and 2 seater sofas sold together. Check the dimensions of both pieces before you order. Free delivery to most of the UK and cash on delivery.',
+      'Matching 3 and 2 seater sofas sold as one set, with the size of both sofas side by side. Free delivery to most of the UK, and you pay when they arrive.',
     heading: 'Why a 3+2 rather than a corner',
     body: [
       'A 3+2 set is a three-seater and a two-seater bought together and upholstered to match. It seats five, and it is the arrangement most UK living rooms end up with, for a reason worth spelling out: two separate sofas can face each other, sit at right angles, or move to opposite walls, and they can be rearranged again next year. A [corner sofa](/shop/corner-sofa) commits you to one layout on the day it arrives.',
@@ -153,9 +153,12 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   // The armed/armless distinction below is real and in the catalogue: Salone
   // and Sims each ship a U-shape both ways.
   'u-shaped-sofa': {
-    title: 'U-Shaped Sofas | Double Chaise & Made to Order',
+    // Run 28, from Search Console (December 2026): 5,611 showings and 5 clicks,
+    // at position 22. The searches are "u shaped sofa", "u shaped corner sofas",
+    // "u shape sofa" and "luxury u shape sofa"; nobody typed "double chaise".
+    title: 'U-Shaped Sofas & U-Shape Corner Sofas',
     description:
-      'U-shaped sofas that seat a whole family, made to order in your own size and any of 70 colours. Free delivery to most of the UK and cash on delivery.',
+      'Compare U-shaped sofas by size, back style and price. Made to order in your own size, in fabric, velvet or wipe-clean PVC leather. Pay on delivery.',
     heading: 'Choosing a U-shaped sofa',
     body: [
       'Measure the full width along the back wall and the depth of both projecting ends. Leave room to open doors and walk around the sofa. If one end would block a doorway, compare [corner sofas](/shop/corner-sofa). A U-shape is a long back with a return at each end, so it seats more people than a corner sofa of the same back length and it faces inward rather than along a wall. That second part is the reason to buy one: a U-shape makes the seating the room instead of lining the edge of it, which works in an open-plan space where there is no wall to push furniture against.',
@@ -168,7 +171,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   beds: {
     title: 'Upholstered Beds, Bed Frames & Bed Sets',
     description:
-      `Upholstered bed frames and bed sets from single to super king, with drawers, gas lift or ottoman storage, in chenille, plush velvet or crushed velvet. Pay on delivery.`,
+      `Upholstered bed frames and bed sets from single to super king, with drawers, gas lift or ottoman storage, in chenille or velvet. Pay on delivery.`,
     heading: 'Choosing a bed',
     body: [
       'Every bed here comes in five sizes - a 3ft single, a 4ft small double, a 4ft 6in double, a 5ft king and a 6ft super king - and each one can be bought as the frame on its own, or as a bed set with a mattress. If you already have a mattress you are happy with, the frame is all you need; measure it first, because UK mattress sizes are fixed and the frame is made to fit one exactly.',
@@ -193,7 +196,7 @@ export const CATEGORY_COPY: Record<string, CategoryCopy> = {
   all: {
     title: 'All Sofas',
     description:
-      'Every sofa we sell: corner sofas, fabric sofas, leather sofas, recliners and 3+2 sets. Free delivery to most of the UK, and you pay when it arrives at your door.',
+      'Every sofa we sell: corner sofas, fabric sofas, leather sofas, recliners and 3+2 sets. Free delivery to most of the UK, and you pay when it arrives.',
     heading: 'Everything in one place',
     body: [
       'This is the whole catalogue, filterable by style, fabric, colour and price. If you already know the shape you want, the faster route is [corner sofas](/shop/corner-sofa), [3+2 sets](/shop/3-2-seater), [recliners](/shop/recliner), [electric recliners](/shop/electric-sofa), [fabric sofas](/shop/fabric-sofa) or [leather sofas](/shop/leather-sofa).',

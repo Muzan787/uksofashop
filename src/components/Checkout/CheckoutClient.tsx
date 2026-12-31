@@ -1,7 +1,7 @@
 'use client'
 import { trackJourney } from '@/utils/journey'
 
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { googleSessionCapture } from '@/utils/googleSessionClient'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -45,6 +45,9 @@ import { gbpFigure } from '@/utils/shopSettings'
 import { useWhatsAppCTA } from '@/utils/attribution/useWhatsAppCTA'
 import CartStep from './CartStep'
 import CartDeliveryCheck from './CartDeliveryCheck'
+import { DELIVERY_STEP_HREF, stepFromSearch } from '@/utils/checkoutStep'
+import { clearSubmissionKey, submissionKey } from '@/utils/submissionKey'
+import Skeleton from '@/components/UI/Skeleton'
 import { createCartDeliveryLookup, type CartLookupState } from '@/utils/cartDeliveryLookup'
 import Steps from './Steps'
 import Field from '@/components/UI/Field'
@@ -464,6 +467,8 @@ function DetailsStep({
   const submitInFlight = useRef(false)
 
   const [addresses, setAddresses] = useState<string[]>([])
+  /** The address list couldn't be had, so the shopper types theirs. Stays true until a list does arrive. */
+  const [typeAddress, setTypeAddress] = useState(false)
   const [searchingPostcode, setSearchingPostcode] = useState(false)
   const [confirmed, setConfirmed] = useState<string | null>(null)
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -514,9 +519,12 @@ function DetailsStep({
               const found = await lookupAddresses(result.postcode)
               if (cancelled) return
               setAddresses(found)
+              setTypeAddress(false)
               if (found.length > 0 && !shippingAddressRef.current.trim()) setDropdownOpen(true)
             } catch {
-              if (!cancelled) setAddresses([])
+              if (cancelled) return
+              setAddresses([])
+              setTypeAddress(true)
             }
           } else {
             setConfirmed(null)
@@ -603,15 +611,24 @@ function DetailsStep({
       }
 
       setConfirmed(decision.postcode)
-      const matches = await lookupAddresses(decision.postcode)
-      setAddresses(matches)
-      // GOV.UK's postcode pattern is postcode -> immediately choose the
-      // returned address. Opening the list here removes a redundant extra tap
-      // after "Find address" while keeping manual entry available below.
-      setDropdownOpen(matches.length > 0)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : ''
-      setErrors(e => ({ ...e, postcode: message || 'Lookup failed. Please type your address below.' }))
+      // Run 28: the postcode is good even when the address company has no
+      // list for it, or isn't answering. That used to turn the postcode red,
+      // so shoppers pressed Find again and again (254 presses in 101 visits,
+      // none of which returned an address). Now they are simply asked to type.
+      try {
+        const matches = await lookupAddresses(decision.postcode)
+        setAddresses(matches)
+        setTypeAddress(false)
+        // GOV.UK's postcode pattern is postcode -> immediately choose the
+        // returned address. Opening the list here removes a redundant extra tap
+        // after "Find address" while keeping manual entry available below.
+        setDropdownOpen(matches.length > 0)
+      } catch {
+        setTypeAddress(true)
+        focusField('shippingAddress')
+      }
+    } catch {
+      setErrors(e => ({ ...e, postcode: 'We could not check that postcode just now. Please try again.' }))
     } finally {
       setSearchingPostcode(false)
     }
@@ -723,7 +740,10 @@ function DetailsStep({
 
     const items = toOrderItems(cartItems)
     try {
-      const res = await placeOrder(fd, items, expectedTotal, extras, appliedPromotionCode)
+      // The same basket and details carry the same key, so pressing again after
+      // a lost connection shows the order already made, never a second one.
+      const key = submissionKey([items, form, extras, appliedPromotionCode, expectedTotal])
+      const res = await placeOrder(fd, items, expectedTotal, extras, appliedPromotionCode, key)
 
       if (res?.error) {
         trackJourney('order_submit_failed',{surface:'checkout',outcome:'failed',error_code:'server_error'})
@@ -734,6 +754,7 @@ function DetailsStep({
         trackJourney('order_saved',{surface:'checkout',outcome:'success'})
         emitGoogleOrder(res.googleReceipt)
         trackOrderPlaced(res.orderId, res.total, toTrackedItems(cartItems))
+        clearSubmissionKey()
         clearCart()
         onSuccess(res.orderId, form.postcode.toUpperCase(), res.total, form.preferredDeliveryDate || null)
       } else {
@@ -744,7 +765,7 @@ function DetailsStep({
       }
     } catch {
       trackJourney('order_submit_failed',{surface:'checkout',outcome:'failed',error_code:'server_error'})
-      setServerError('We could not place the order right now. Please try again.')
+      setServerError('We lost the connection before we could confirm your order. Please press Place order again. If it already went through, you will see that order, not a second one.')
       setPending(false)
       submitInFlight.current = false
     }
@@ -812,6 +833,8 @@ function DetailsStep({
         pageContext="checkout_details_whatsapp_order"
       />
 
+      <NextSteps deposit={hasDepositLine(cartItems)} />
+
       <h2 className="m-0 mb-3 text-body font-bold text-ink-900">
         Delivery address <span className="font-normal text-caption text-ink-500">· free delivery to most of the UK</span>
       </h2>
@@ -855,7 +878,8 @@ function DetailsStep({
                   className={`${fieldClass(!!errors.postcode)} uppercase`}
                />
             </div>
-            <button
+            {/* Gone once there is no list to find: the next step is the address box. */}
+            {!typeAddress && <button
                type="button"
                onClick={handleFindAddress}
                disabled={searchingPostcode || checkingDelivery || form.postcode.length < 5}
@@ -863,10 +887,10 @@ function DetailsStep({
             >
                {searchingPostcode || checkingDelivery ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                Find address
-            </button>
+            </button>}
           </div>
-          <p className="m-0 mt-1.5 text-[11px] leading-relaxed text-ink-500">
-            We check delivery and find your address. Or type it below.
+          <p data-address-lookup={typeAddress ? 'none' : undefined} className="m-0 mt-1.5 text-[11px] leading-relaxed text-ink-500">
+            {typeAddress ? 'Now type your address below.' : 'We check delivery and find your address. Or type it below.'}
           </p>
           {errors.postcode && <p id="postcode-error" role="alert" className="mt-1 text-caption text-rust-700">{errors.postcode}</p>}
           {checkingDelivery && !errors.postcode && (
@@ -955,7 +979,7 @@ function DetailsStep({
           </div>
         )}
 
-        <Field label="Full Address" name="shippingAddress" type="textarea" rows={3} required autoComplete="street-address" value={form.shippingAddress} onChange={set('shippingAddress')} error={errors.shippingAddress} />
+        <Field label="Full Address" name="shippingAddress" type="textarea" rows={2} required autoComplete="street-address" value={form.shippingAddress} onChange={set('shippingAddress')} error={errors.shippingAddress} />
 
         <h2 className="m-0 mt-2 text-body font-bold text-ink-900">Your details</h2>
         <Field label="Full Name" name="customerName" required autoComplete="name" value={form.customerName} onChange={set('customerName')} error={errors.customerName} />
@@ -1248,6 +1272,34 @@ function DetailsStep({
   )
 }
 
+/** The basket checkout was last begun for, this visit, so a refresh is not counted twice. */
+const BEGUN_KEY = 'uksofashop_checkout_begun'
+function hasBegun(basket: string): boolean {
+  try { return window.sessionStorage.getItem(BEGUN_KEY) === basket } catch { return false }
+}
+function rememberBegun(basket: string) {
+  try { window.sessionStorage.setItem(BEGUN_KEY, basket) } catch { /* private mode: counted again at worst */ }
+}
+
+/** What happens after the button, before anyone is asked to type. */
+function NextSteps({ deposit }: { deposit: boolean }) {
+  const steps = [
+    ['Tell us where', 'About a minute'],
+    ['We message you', 'To confirm it all'],
+    ['Pay on delivery', deposit ? 'Less a small deposit' : 'Nothing now'],
+  ]
+  return (
+    <ol aria-label="What happens next" className="m-0 mb-5 grid list-none grid-cols-3 gap-2 p-0">
+      {steps.map(([title, note], i) => (
+        <li key={title} className={`border-t-2 pt-2 ${i === 0 ? 'border-ember-500' : 'border-calico-300'}`}>
+          <span className="block text-caption font-bold leading-snug text-ink-900">{title}</span>
+          <span className="block text-[11px] leading-snug text-ink-500">{note}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export default function CheckoutClient() {
   // Run 16: checkout opening is a capture point for the GA4 session.
   useEffect(() => { void googleSessionCapture.attempt('checkout') }, [])
@@ -1295,7 +1347,7 @@ export default function CheckoutClient() {
   const phase = useSeasonPhase()
   const seasonLabel = phase === 'new_year' ? 'New Year offer' : phase === 'off' ? 'Online offer' : 'Christmas offer'
 
-  const { cartItems, totalAmount } = useCart()
+  const { cartItems, totalAmount, loaded } = useCart()
   const { active: automaticOfferActive } = useOffer()
   const currentBasketKey = basketOfferKey(cartItems)
 
@@ -1374,15 +1426,65 @@ export default function CheckoutClient() {
     }, 190)
   }, [])
 
+  // Counted once per basket, so going back to look and on again is one start.
+  const beginCheckout = useCallback(() => {
+    if (cartItems.length === 0 || hasBegun(currentBasketKey)) return
+    trackInitiateCheckout(toTrackedItems(cartItems), totalAmount)
+    emitGoogleEvent('begin_checkout',googleBasket(toTrackedItems(cartItems).map(i=>({item_id:i.variantId,item_name:i.title,price:i.price,quantity:i.quantity})),effectiveDiscount))
+    emitGoogleEvent('checkout_progress',undefined,{surface:'checkout',step:'cart_accepted'})
+    rememberBegun(currentBasketKey)
+  }, [cartItems, currentBasketKey, effectiveDiscount, totalAmount])
   const goNext = () => {
-    if (cartItems.length > 0) {
-      trackInitiateCheckout(toTrackedItems(cartItems), totalAmount)
-      emitGoogleEvent('begin_checkout',googleBasket(toTrackedItems(cartItems).map(i=>({item_id:i.variantId,item_name:i.title,price:i.price,quantity:i.quantity})),effectiveDiscount))
-      emitGoogleEvent('checkout_progress',undefined,{surface:'checkout',step:'cart_accepted'})
-    }
+    beginCheckout()
+    // A step of its own in the browser's history: the phone's Back button
+    // returns to the basket with the form still filled in, not to the shop.
+    window.history.pushState(null, '', DELIVERY_STEP_HREF)
     transition('details', 'forward')
   }
-  const goBack = () => transition('cart', 'back')
+  const goBack = () => {
+    window.history.replaceState(null, '', '/checkout')
+    transition('cart', 'back')
+  }
+
+  // Run 28: "Buy this now" opens the delivery step (utils/checkoutStep). Read
+  // before the first paint, so the basket never flashes up on the way.
+  useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is outside React, and the server cannot see it
+    if (stepFromSearch(window.location.search) === 'details') setStep('details')
+  }, [])
+  // Once the stored basket is known: an empty one has nothing to deliver, and
+  // a full one opened here has begun checkout, counted once per basket.
+  const arrivalHandled = useRef(false)
+  const offerSettled = !offerAuthorityActive || quotedBasketKey === currentBasketKey
+  useEffect(() => {
+    if (!loaded || arrivalHandled.current) return
+    if (stepFromSearch(window.location.search) !== 'details') { arrivalHandled.current = true; return }
+    if (cartItems.length === 0) {
+      arrivalHandled.current = true
+      window.history.replaceState(null, '', '/checkout')
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- follows the stored basket, read after mount
+      setStep('cart')
+      return
+    }
+    // The offer is still being priced: wait for it, so the figure reported is
+    // the one on screen. Three seconds at most.
+    const begin = () => { arrivalHandled.current = true; beginCheckout() }
+    if (offerSettled) { begin(); return }
+    const timer = window.setTimeout(begin, 3000)
+    return () => window.clearTimeout(timer)
+  }, [loaded, cartItems.length, offerSettled, beginCheckout])
+  // Back and Forward move between the two steps; a finished order stays put.
+  const stepNow = useRef<Step>('cart')
+  useEffect(() => { stepNow.current = step }, [step])
+  useEffect(() => {
+    const follow = () => {
+      if (window.location.pathname !== '/checkout' || stepNow.current === 'success') return
+      const next = stepFromSearch(window.location.search)
+      if (next !== stepNow.current) transition(next, next === 'cart' ? 'back' : 'forward')
+    }
+    window.addEventListener('popstate', follow)
+    return () => window.removeEventListener('popstate', follow)
+  }, [transition])
 
   // Run 23: one way on from the basket, for the laptop button and the pinned
   // bar. A postcode typed on the basket is checked with the server first (the
@@ -1497,7 +1599,14 @@ export default function CheckoutClient() {
                 : direction === 'forward' ? 'translate-x-10 opacity-0' : '-translate-x-10 opacity-0'
             }`}
           >
-            {step === 'cart' && (
+            {step === 'cart' && !loaded && (
+              <div aria-hidden="true" className="flex flex-col gap-3">
+                <Skeleton className="h-5 w-40 rounded-sm" />
+                <Skeleton className="h-[128px] rounded-md" />
+                <Skeleton className="h-12 rounded-sm" />
+              </div>
+            )}
+            {step === 'cart' && loaded && (
               <CartStep
                 onNext={() => { void continueFromCart() }}
                 continueLabel={cartContinueLabel}

@@ -20,7 +20,7 @@ import { getWarehouseVideos } from '@/utils/videos'
  * page is the sort of drift nobody notices and nothing benefits from.
  */
 const DESCRIPTION =
-  `See our sofas in person at our ${ADDRESS.locality} showroom, ${ADDRESS.street}, ${ADDRESS.postcode}. Visits are by appointment — call, WhatsApp or email to book a time.`
+  `See our sofas and feel the fabrics at our ${ADDRESS.locality} sofa showroom in Great Harwood, ${ADDRESS.postcode}. By appointment: call or WhatsApp to book a time.`
 
 export const metadata: Metadata = pageMetadata({
   title: 'Sofa Showroom in Blackburn',

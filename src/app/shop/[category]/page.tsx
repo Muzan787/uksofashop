@@ -22,6 +22,8 @@ import CategoryHero, { type CategoryChip } from '@/components/Category/CategoryH
 import SortSelect from '@/components/Category/SortSelect'
 import ActiveFilterChips, { type Chip } from '@/components/Category/ActiveFilterChips'
 import CategoryCopy from '@/components/Category/CategoryCopy'
+import SizeTable from '@/components/Category/SizeTable'
+import { isSizeShape } from '@/utils/sizeTable'
 import { CATEGORY_COPY } from '@/constants/categorySeo'
 import { PROMISES } from '@/constants/promises'
 import { ogImage } from '@/utils/socialImage'
@@ -363,6 +365,12 @@ export default async function CategoryPage(props: { params: Params; searchParams
             </Suspense>
           </div>
         </div>
+
+        {showIntro && categoryData && isSizeShape(decodedCategory) && (
+          <Suspense fallback={null}>
+            <SizeTable shape={decodedCategory} categoryId={categoryData.id} />
+          </Suspense>
+        )}
 
         {showIntro && introCopy && <CategoryCopy copy={introCopy} />}
       </div>

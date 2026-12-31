@@ -192,6 +192,8 @@ export interface GridCard {
   title: string
   slug: string
   href: string
+  /** The one address search engines are given for this sofa. */
+  path: string
   price: number
   /** Struck through on the card. Null where the product is not discounted. */
   wasPrice: number | null
@@ -318,6 +320,7 @@ export async function fetchProductCards(
       href: belongsToSegment
         ? `/shop/${encodeURIComponent(categorySegment)}/${encodeURIComponent(product.slug)}`
         : canonicalProductPath(product),
+      path: canonicalProductPath(product),
       price: priced.price,
       wasPrice: priced.wasPrice,
       image,

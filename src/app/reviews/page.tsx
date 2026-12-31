@@ -10,6 +10,7 @@ import EditorialSchema from '@/components/Editorial/EditorialSchema'
 import VideoStrip from '@/components/UI/VideoStrip'
 import ReviewCard from '@/components/UI/ReviewCard'
 import { CUSTOMER_REVIEWS } from '@/constants/socialReviews'
+import { canonicalProductPath } from '@/utils/productUrl'
 
 
 const DESCRIPTION =
@@ -30,7 +31,7 @@ export default async function ReviewsPage() {
     .from('reviews')
     .select(`
       *,
-      product:products(title, slug)
+      product:products(title, slug, categories!products_category_id_fkey ( slug ), product_categories ( categories ( slug ) ))
     `)
     .eq('is_approved', true)
     .order('created_at', { ascending: false })
@@ -179,7 +180,7 @@ export default async function ReviewsPage() {
                   {/* Product Link Snippet */}
                   {product && (
                     <div className="pt-4 mt-4 border-t border-calico-300">
-                      <Link href={`/shop/all/${product.slug}`} className="text-caption font-semibold text-fern-700 hover:underline flex items-center gap-1">
+                      <Link href={canonicalProductPath(product)} className="text-caption font-semibold text-fern-700 hover:underline flex items-center gap-1">
                         View {product.title} →
                       </Link>
                     </div>

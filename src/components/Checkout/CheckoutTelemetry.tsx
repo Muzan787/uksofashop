@@ -181,6 +181,11 @@ export default function CheckoutTelemetry() {
         if (selectAddress) {
           addressResultAttempt = postcodeAttempt
           transmit('address_results_returned', { attempt: postcodeAttempt, outcome: 'available' })
+        } else if (document.querySelector('[data-address-lookup="none"]')) {
+          // Run 28: said out loud. From 15 September the address company refused
+          // every request and nothing here recorded it, only a "required" error.
+          addressResultAttempt = postcodeAttempt
+          transmit('address_results_returned', { attempt: postcodeAttempt, outcome: 'error' })
         }
       }
 

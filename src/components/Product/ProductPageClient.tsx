@@ -42,10 +42,12 @@ import { usePhoneClick } from '@/utils/attribution/usePhoneClick';
 import type { DeliveryWindow } from '@/utils/delivery';
 import { sale } from '@/utils/pricing';
 import { accentVars } from './accent';
+import { DELIVERY_STEP_HREF } from '@/utils/checkoutStep';
 import AddedToCartDialog from './AddedToCartDialog';
 import AddToCartFab from './AddToCartFab';
 import BuyBox from './BuyBox';
 import Details from './Details';
+import DeliveryEstimator from './DeliveryEstimator';
 import FabricChoice from './FabricChoice';
 import FabricDialog from './FabricDialog';
 import Gallery from './Gallery';
@@ -186,9 +188,8 @@ export default function ProductPageClient({
   // exists, otherwise falls back to the cheapest size in the chosen style.
   const hrefForSubgroup = useCallback((sub: string) => {
     const inSub = (sizeVariants ?? []).filter(sv => sv.subgroup_label === sub);
-    const slug = (inSub.find(sv => sv.size_label === currentSizeLabel) ?? inSub[0])?.slug;
-    return slug ? `/shop/${categorySlug}/${slug}` : undefined;
-  }, [sizeVariants, currentSizeLabel, categorySlug]);
+    return (inSub.find(sv => sv.size_label === currentSizeLabel) ?? inSub[0])?.href;
+  }, [sizeVariants, currentSizeLabel]);
 
   // ── Gallery inputs ───────────────────────────────────────────────────────
   //
@@ -353,6 +354,7 @@ export default function ProductPageClient({
       fabric_label: inFabric ? `${inFabric.collectionName} ${inFabric.name}` : null,
       fabric_code: inFabric?.code ?? null,
       fabric_swatch: inFabric?.image ?? null,
+      href: `/shop/${categorySlug}/${product.slug}`,
     }, surface);
     // Fired here rather than inside the cart reducer: the reducer runs inside a
     // setState updater, which React may invoke more than once.
@@ -361,7 +363,7 @@ export default function ProductPageClient({
     setJustAdded({ choice, deposit: fabricNeedsDeposit(inFabric?.code) });
     setTimeout(() => setAdded(false), 2000);
     return true;
-  }, [selVariant, price, product.id, product.title, images, addToCart]);
+  }, [selVariant, price, product.id, product.title, product.slug, categorySlug, images, addToCart]);
 
   // The buy box's button and the floating pill. On a made-to-order frame with
   // no fabric chosen, the sofa goes in the colour photographed.
@@ -598,7 +600,7 @@ export default function ProductPageClient({
               And nothing follows the buy box in this column. A sibling after a
               sticky element scrolls over it from the instant it pins; the
               made-to-order and WhatsApp blocks are in the left column now. */}
-          <div className="order-2 md:col-start-2 md:row-start-1 md:row-span-4">
+          <div className="order-2 md:col-start-2 md:row-start-1 md:row-span-5">
             <div ref={buyBoxPin} className="md:sticky md:top-[76px] md:transition-[top] md:duration-300 md:ease-out">
               <BuyBox
                 product={product}
@@ -649,10 +651,17 @@ export default function ProductPageClient({
             </div>
           </div>
 
+          {/* Run 28: "when would it come, and does it cost anything?" is the next
+              question after the price, so the postcode check follows the buy box
+              on a phone. It was below the reviews, five screens down. */}
+          <div className="order-3 md:col-start-1 md:row-start-2">
+            <DeliveryEstimator />
+          </div>
+
           {/* Under the photograph on desktop, after the buy box on a phone —
               which is the reading order either way, because on one column
               `order` puts it third. */}
-          <div className="order-3 md:col-start-1 md:row-start-2">
+          <div className="order-4 md:col-start-1 md:row-start-3">
             <SecondaryActions
               customMade={Boolean(product.custom_made)}
               customEnquiryCta={customEnquiryCta}
@@ -663,7 +672,7 @@ export default function ProductPageClient({
           {/* Three reviews of the shop and a link to all of them, under the
               photograph on desktop and after the agent and postcode blocks on
               a phone. */}
-          <div className="order-4 md:col-start-1 md:row-start-3">
+          <div className="order-5 md:col-start-1 md:row-start-4">
             <ShopReviews />
           </div>
 
@@ -673,7 +682,7 @@ export default function ProductPageClient({
               has nowhere to go — which is exactly what happened the first time
               this was built. Details here makes the left column ~1,265px and
               the pin real. */}
-          <div className="order-5 md:col-start-1 md:row-start-4">
+          <div className="order-6 md:col-start-1 md:row-start-5">
             <Details
               description={product.description || ''}
               specs={specs}
@@ -739,7 +748,7 @@ export default function ProductPageClient({
           price={price}
           offerAmount={offerWindow.active ? offerAmount : 0}
           image={images[0]?.src || '/placeholder.svg'}
-          onBuyNow={() => { setJustAdded(null); router.push('/checkout'); }}
+          onBuyNow={() => { setJustAdded(null); router.push(DELIVERY_STEP_HREF); }}
           onContinue={() => setJustAdded(null)}
         />
       )}

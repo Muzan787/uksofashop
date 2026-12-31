@@ -90,6 +90,8 @@ export interface SimilarProduct {
 export interface SizeVariant {
   id: string
   slug: string
+  /** Its canonical address, whatever category this page was reached through. */
+  href: string
   size_label: string
   subgroup_label?: string | null
   /** Run 11: the size's listed price (its own product), shown on its tile. */

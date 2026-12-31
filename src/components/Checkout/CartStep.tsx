@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Check, Minus, Plus, ShoppingBag, Trash2, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Clock, Minus, Plus, ShoppingBag, Trash2, Truck } from 'lucide-react';
 import EmptyState from '@/components/UI/EmptyState';
 import toast from 'react-hot-toast';
 import { PROMISES } from '@/constants/promises';
@@ -102,12 +102,6 @@ export default function CartStep({ onNext, discount = 0, lineDiscounts = null, s
         {cartItems.length} {cartItems.length === 1 ? 'item' : 'items'} in your cart
       </p>
 
-      {cartItems.some(item => isRomaProduct(item.title)) && (
-        <p className="mb-4 rounded-md border border-calico-300 bg-calico-50 p-4 text-body-sm leading-relaxed text-ink-900">
-          {ROMA_CART_NOTICE}
-        </p>
-      )}
-
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {cartItems.map((item, index) => (
           <li
@@ -131,6 +125,14 @@ export default function CartStep({ onNext, discount = 0, lineDiscounts = null, s
           </li>
         ))}
       </ul>
+
+      {/* Run 28: under the sofa it is about, not above everything. */}
+      {cartItems.some(item => isRomaProduct(item.title)) && (
+        <p className="m-0 mt-3 flex items-start gap-2 text-caption leading-relaxed text-ink-600">
+          <Clock aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ember-700" />
+          {ROMA_CART_NOTICE}
+        </p>
+      )}
 
       {/* The online offer and the time it has left, where the shopper decides
           whether to carry on. Only when a discount is actually applied. */}
@@ -238,13 +240,24 @@ function Row({ item, saving = 0, savingLabel, onRemove, onQuantity }: {
   onQuantity: (q: number) => void;
 }) {
   const specification = item.fabric_label?.trim() || item.color?.trim() || '';
+  // Only ever a page of this shop, whatever an old basket may hold.
+  const page = item.href?.startsWith('/shop/') ? item.href : null;
+  const picture = (
+    <Image src={item.image_url || '/placeholder.svg'} alt="" fill sizes="72px" placeholder={item.image_url ? 'blur' : undefined} blurDataURL={item.image_url ? blurDataURL(item.image_url) : undefined} className="object-cover" />
+  );
   return (
     <article className="grid grid-cols-[64px_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border border-calico-300 bg-calico-50 p-2 shadow-e1 sm:grid-cols-[72px_minmax(0,1fr)]">
-      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sm bg-calico-200 sm:h-[72px] sm:w-[72px]">
-        <Image src={item.image_url || '/placeholder.svg'} alt="" fill sizes="72px" placeholder={item.image_url ? 'blur' : undefined} blurDataURL={item.image_url ? blurDataURL(item.image_url) : undefined} className="object-cover" />
-      </div>
+      {page ? (
+        <Link href={page} tabIndex={-1} aria-hidden="true" className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sm bg-calico-200 sm:h-[72px] sm:w-[72px]">
+          {picture}
+        </Link>
+      ) : (
+        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-sm bg-calico-200 sm:h-[72px] sm:w-[72px]">{picture}</div>
+      )}
       <div className="min-w-0 self-start py-0.5">
-        <h3 className="m-0 break-words font-body text-body-sm font-semibold leading-snug text-ink-900">{item.title}</h3>
+        <h3 className="m-0 break-words font-body text-body-sm font-semibold leading-snug text-ink-900">
+          {page ? <Link href={page} className="text-ink-900 no-underline hover:underline">{item.title}</Link> : item.title}
+        </h3>
         {(specification || item.fabric_code) && <p className="m-0 mt-1 break-words font-data text-caption leading-snug text-ink-500">{specification}{item.fabric_code && <span className="text-ember-700">{specification ? ' · ' : ''}{item.fabric_code}</span>}</p>}
         {/* A line from /build carries the rest of the specification. Shown in
             full: it is the one place before the order where the customer can

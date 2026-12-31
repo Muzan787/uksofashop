@@ -49,6 +49,9 @@ export interface DisplayCartItem extends CartItem {
    * Display only: the order sends addon_ids and the database prices them.
    */
   selections?: OptionsSnapshot | null
+
+  /** Run 28: the sofa's own page, so the basket leads back to it. Display only. */
+  href?: string | null
 }
 
 /**
@@ -72,6 +75,8 @@ export function lineKey(item: Pick<DisplayCartItem, 'variant_id' | 'fabric_id' |
 
 interface CartContextType {
   cartItems: DisplayCartItem[]
+  /** False until the stored basket has been read, so "empty" is never said too early. */
+  loaded: boolean
   addToCart: (item: DisplayCartItem, surface?: JourneySurface) => void
   /** Takes a lineKey(), not a variant id - see the note on lineKey. */
   removeFromCart: (key: string) => void
@@ -209,7 +214,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider value={{
-      cartItems, addToCart, removeFromCart, updateQuantity,
+      cartItems, loaded, addToCart, removeFromCart, updateQuantity,
       clearCart, totalAmount, itemCount,
     }}>
       {children}

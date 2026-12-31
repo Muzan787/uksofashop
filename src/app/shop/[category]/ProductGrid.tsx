@@ -6,9 +6,10 @@
 
 import { createClient } from '@/utils/supabase/server'
 import Pagination from '@/components/UI/Pagination'
-import { ITEMS_PER_PAGE, fetchProductCards, type SortKey } from './productQuery'
+import { DEFAULT_SORT, ITEMS_PER_PAGE, fetchProductCards, type SortKey } from './productQuery'
 import ProductGridClient from './ProductGridClient'
 import EmptyState, { type ActiveFilter } from './EmptyState'
+import { itemListSchema, jsonLd } from '@/utils/schema'
 
 interface Props {
   /** null on /shop/all, where no category filter is applied. */
@@ -59,8 +60,18 @@ export default async function ProductGrid({
     return <EmptyState basePath={basePath} filters={active} />
   }
 
+  // The list as search engines read it, on the plain view of a category only:
+  // filtered and sorted views are kept out of the index already.
+  const plain = !style && !material && !color && minPrice === undefined && maxPrice === undefined && sort === DEFAULT_SORT
+
   return (
     <>
+      {plain && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLd(itemListSchema(cards.map(c => ({ name: c.title, path: c.path })), (page - 1) * ITEMS_PER_PAGE)) }}
+        />
+      )}
       <p className="m-0 mb-4 font-data text-caption tabular-nums text-ink-500">
         {count} {count === 1 ? 'product' : 'products'}
       </p>

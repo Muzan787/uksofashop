@@ -5,7 +5,6 @@ import { useId, useState } from 'react';
 import { ChevronDown, RotateCcw, Ruler, ShieldCheck, Truck, Wallet } from 'lucide-react';
 import { PROMISES } from '@/constants/promises';
 import { trackOperationalAction } from '@/utils/tracking';
-import DeliveryEstimator from './DeliveryEstimator';
 import DimensionsDialog from './DimensionsDialog';
 
 interface Props {
@@ -16,7 +15,8 @@ interface Props {
 }
 
 /**
- * The long copy, and the estimator above it.
+ * The long copy. (Run 28: the postcode check that opened this block now sits
+ * straight after the buy box; see DeliveryEstimator in the two page clients.)
  *
  * What this replaced: three tabs, which showed one third of the content and
  * hid the rest behind a control most people never press, and a description
@@ -38,8 +38,6 @@ export default function Details({ description, specs, dimensions }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <DeliveryEstimator />
-
       <div className="flex flex-col gap-3">
         <Accordion title="Description">
           <p className="m-0 whitespace-pre-line text-body leading-relaxed text-ink-700">

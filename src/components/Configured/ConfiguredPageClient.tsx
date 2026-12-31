@@ -38,9 +38,11 @@ import {
   AXES, PRODUCT_NOUN, optionsLabel, type Axis, type OptionsSnapshot, type ProductType,
 } from '@/utils/productOptions';
 import { accentVars } from '@/components/Product/accent';
+import { DELIVERY_STEP_HREF } from '@/utils/checkoutStep';
 import AddedToCartDialog from '@/components/Product/AddedToCartDialog';
 import AddToCartFab from '@/components/Product/AddToCartFab';
 import Details from '@/components/Product/Details';
+import DeliveryEstimator from '@/components/Product/DeliveryEstimator';
 import FabricChoice from '@/components/Product/FabricChoice';
 import FabricDialog from '@/components/Product/FabricDialog';
 import Gallery from '@/components/Product/Gallery';
@@ -309,12 +311,13 @@ export default function ConfiguredPageClient({
       fabric_swatch: inFabric?.image ?? null,
       addon_ids: selections.addons.map(a => a.id),
       selections,
+      href: `/shop/${categorySlug}/${product.slug}`,
     }, surface);
     trackAddToCart({ productId: product.id, variantId: selVariant.id, title: product.title, price, quantity: 1 });
     setAdded(true);
     setJustAdded([configLabel, colour, ...chosen.map(c => c.addon.name)].filter(Boolean).join(' · '));
     setTimeout(() => setAdded(false), 2000);
-  }, [selVariant, productType, chosen, colourLabel, price, product.id, product.title, images, addToCart, configLabel]);
+  }, [selVariant, productType, chosen, colourLabel, price, product.id, product.title, product.slug, categorySlug, images, addToCart, configLabel]);
 
   const handleAdd = useCallback((surface: JourneySurface = 'primary') => {
     trackJourney('cta_click', { surface }, { productId: product.id, variantId: selVariant?.id });
@@ -444,7 +447,7 @@ export default function ConfiguredPageClient({
             />
           </div>
 
-          <div className="order-2 md:col-start-2 md:row-start-1 md:row-span-4">
+          <div className="order-2 md:col-start-2 md:row-start-1 md:row-span-5">
             <div className="md:sticky md:top-[76px]">
               <ConfiguredBuyBox
                 product={product}
@@ -482,7 +485,14 @@ export default function ConfiguredPageClient({
             </div>
           </div>
 
+          {/* Run 28: "when would it come, and does it cost anything?" is the next
+              question after the price, so the postcode check follows the buy box
+              on a phone. It was below the reviews, five screens down. */}
           <div className="order-3 md:col-start-1 md:row-start-2">
+            <DeliveryEstimator />
+          </div>
+
+          <div className="order-4 md:col-start-1 md:row-start-3">
             <SecondaryActions
               customMade={Boolean(product.custom_made)}
               customEnquiryCta={customEnquiryCta}
@@ -491,11 +501,11 @@ export default function ConfiguredPageClient({
             />
           </div>
 
-          <div className="order-4 md:col-start-1 md:row-start-3">
+          <div className="order-5 md:col-start-1 md:row-start-4">
             <ShopReviews />
           </div>
 
-          <div className="order-5 md:col-start-1 md:row-start-4">
+          <div className="order-6 md:col-start-1 md:row-start-5">
             <Details description={product.description || ''} specs={specs} dimensions={dimensions} />
           </div>
         </div>
@@ -531,7 +541,7 @@ export default function ConfiguredPageClient({
           choice={justAdded}
           price={price}
           image={images[0]?.src || '/placeholder.svg'}
-          onBuyNow={() => { setJustAdded(null); router.push('/checkout'); }}
+          onBuyNow={() => { setJustAdded(null); router.push(DELIVERY_STEP_HREF); }}
           onContinue={() => setJustAdded(null)}
         />
       )}

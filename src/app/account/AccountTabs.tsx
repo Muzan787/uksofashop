@@ -16,7 +16,8 @@ import { useReducedMotionSafe } from '@/components/Motion/useReducedMotionSafe'
 
 interface AccountOrderItem {
   title: string
-  slug: string | null
+  /** The sofa's own page, or null for one no longer sold. */
+  href: string | null
   /** "Chenille Mink (CH02)" for a made-to-order sofa, the colourway for a stocked one. */
   finish: string | null
   image: string | null
@@ -49,7 +50,7 @@ export interface AccountReview {
   isApproved: boolean
   createdAt: string
   productTitle: string | null
-  productSlug: string | null
+  productHref: string | null
 }
 
 export interface AccountWishlistItem extends WishlistCardItem {
@@ -196,9 +197,9 @@ export default function AccountTabs({ orders, reviews, wishlist }: {
                   )}
 
                   <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2">
-                    {review.productTitle && review.productSlug ? (
+                    {review.productTitle && review.productHref ? (
                       <Link
-                        href={`/shop/all/${review.productSlug}`}
+                        href={review.productHref}
                         className="hover-link text-caption font-semibold text-ember-700 no-underline"
                       >
                         {review.productTitle}
@@ -338,8 +339,8 @@ function OrderCard({ order }: { order: AccountOrder }) {
                 >
                   <span className="min-w-0 text-ink-700">
                     <span className="mr-2 font-data font-bold tabular-nums text-ink-900">{item.quantity}×</span>
-                    {item.slug ? (
-                      <Link href={`/shop/all/${item.slug}`} className="hover-link text-ink-900 no-underline">
+                    {item.href ? (
+                      <Link href={item.href} className="hover-link text-ink-900 no-underline">
                         {item.title}
                       </Link>
                     ) : item.title}

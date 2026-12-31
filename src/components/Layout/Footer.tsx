@@ -376,7 +376,7 @@ export default function Footer({ categories }: { categories: NavCategory[] }) {
             {season !== 'off' && (
               <div className="mt-6">
                 <ColumnHeading>Seasonal shopping</ColumnHeading>
-                <FooterLinks links={SEASONAL_LINKS} />
+                <FooterLinks links={season === 'christmas' ? SEASONAL_LINKS : SEASONAL_LINKS.filter(l => l.href !== '/christmas')} />
               </div>
             )}
           </nav>
