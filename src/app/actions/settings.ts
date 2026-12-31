@@ -14,6 +14,8 @@ import { z } from 'zod'
 import { adminGuard } from '@/utils/auth'
 import { createClient } from '@/utils/supabase/server'
 import { SHOP_SETTINGS_TAG } from '@/utils/shopSettingsServer'
+import { forgetDistanceFees } from '@/utils/deliveryFee'
+import { checkFeeArea, feeRefusal, type FeeArea, type FeeAreaInput } from '@/utils/deliveryFeesForm'
 import { checkFigures, normaliseOfferCode, offerCodeProblem, settingsRefusal, SETTINGS_REFUSALS, type FigureKey } from '@/utils/shopSettingsForm'
 
 export type SettingsResult = { ok: true } | { ok: false; text: string; field?: FigureKey | 'form' }
@@ -182,4 +184,33 @@ export async function checkOrderFlowReplies(): Promise<SettingsResult> {
   if (error) return { ok: false, text: settingsRefusal(error.message) }
   revalidatePath('/admin/settings')
   return { ok: true }
+}
+
+// ── Distance delivery fees (Run 28) ──────────────────────────────────────────
+
+const areaInput = z.object({ region: z.string().max(80), fee: z.number() })
+const feeAreaInput = z.object({ from: areaInput.nullable(), region: z.string().max(80), fee: z.string().max(12), outcodes: z.string().max(4000) })
+
+async function sendFees(p: { from: FeeArea | null; region: string; fee: number; outcodes: string[] }): Promise<SettingsResult> {
+  const { error } = await (await createClient()).rpc('save_delivery_fees', { p })
+  if (error) return { ok: false, text: feeRefusal(error.message, error.details) }
+  forgetDistanceFees()
+  refreshShop()
+  return { ok: true }
+}
+
+export async function saveDeliveryArea(raw: FeeAreaInput): Promise<SettingsResult> {
+  if (await adminGuard()) return NOT_ADMIN
+  const parsed = feeAreaInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, text: 'The form didn’t arrive whole. Reload the page and try again.' }
+  const checked = checkFeeArea(parsed.data)
+  return checked.ok ? sendFees(checked.p) : checked
+}
+
+/** Every district in the area goes back to free delivery. */
+export async function removeDeliveryArea(raw: FeeArea): Promise<SettingsResult> {
+  if (await adminGuard()) return NOT_ADMIN
+  const parsed = areaInput.safeParse(raw)
+  if (!parsed.success) return { ok: false, text: 'Reload the page and try again.' }
+  return sendFees({ from: parsed.data, region: parsed.data.region, fee: parsed.data.fee, outcodes: [] })
 }

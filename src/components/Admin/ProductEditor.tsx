@@ -19,7 +19,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, Loader2, Plus, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, Plus, Trash2 } from 'lucide-react'
 import PriceFields from './PriceFields'
 import PhotoPicker from './PhotoPicker'
 import { saveProduct, createVariantGroup, saveSubgroupTitle, type ColourwayInput, type ProductInput } from '@/app/actions/catalogue'
@@ -62,6 +62,13 @@ function Counter({ value, guide, max }: { value: string; guide: number; max: num
       {n} / {guide}{n > guide && n <= max ? ' - search results cut it off here' : ''}{n > max ? ` - too long, the limit is ${max}` : ''}
     </p>
   )
+}
+
+/** The same list with one item in another place. */
+function moveTo<T>(list: T[], from: number, to: number): T[] {
+  const next = [...list]
+  next.splice(to, 0, ...next.splice(from, 1))
+  return next
 }
 
 const blankColourway = (priority: number): ColourwayInput => ({
@@ -423,7 +430,7 @@ export default function ProductEditor({ mode, initial, categories, groups: initi
       {/* ── Gallery ────────────────────────────────────────────────── */}
       <section className={section} aria-labelledby="gallery-heading">
         <h2 id="gallery-heading" className={sectionTitle}>Gallery photos</h2>
-        <p className={hint}>Shown in the main slider with the colourway photos: back, side and room shots.</p>
+        <p className={hint}>Shown in this order in the main slider, with the colourway photos: back, side and room shots.</p>
         {gallery.length > 0 && (
           <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
             {gallery.map((url, i) => (
@@ -433,6 +440,10 @@ export default function ProductEditor({ mode, initial, categories, groups: initi
                 <button type="button" onClick={() => touch(setGallery)(gallery.filter((_, j) => j !== i))} aria-label={`Remove gallery photo ${i + 1}`} className="absolute -right-2 -top-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-red-600 text-white shadow">
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
+                <div className="mt-1 flex w-24 justify-between">
+                  <button type="button" disabled={i === 0} onClick={() => touch(setGallery)(moveTo(gallery, i, i - 1))} aria-label={`Move gallery photo ${i + 1} earlier`} className="adm-btn min-w-11 px-0"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
+                  <button type="button" disabled={i === gallery.length - 1} onClick={() => touch(setGallery)(moveTo(gallery, i, i + 1))} aria-label={`Move gallery photo ${i + 1} later`} className="adm-btn min-w-11 px-0"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
+                </div>
               </li>
             ))}
           </ul>

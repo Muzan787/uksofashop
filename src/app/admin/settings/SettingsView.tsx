@@ -10,6 +10,7 @@ import FiguresForm from './FiguresForm'
 import OfferControls from './OfferControls'
 import OfferExclusions, { type OfferProductRow } from './OfferExclusions'
 import OrderFlowControls from './OrderFlowControls'
+import DeliveryFeesEditor from './DeliveryFeesEditor'
 import { PageHeader } from '@/components/Admin/kit/ui'
 
 export interface OfferCodeRow {
@@ -56,6 +57,8 @@ export interface SettingsViewProps {
   /** Every sofa on sale, with its tier and whether it is off the offer. */
   offerProducts: OfferProductRow[]
   fees: DistanceFee[]
+  /** When staff last changed a delivery area here. */
+  lastFeeChange: string | null
   openWindows: number | null
   orderflow: OrderFlowStatus | null
 }
@@ -87,7 +90,7 @@ function feeGroups(fees: DistanceFee[]) {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export default function SettingsView(props: SettingsViewProps) {
-  const { settings, settingsMissing, updatedAt, codes, tierCounts, offerProducts, fees, openWindows, orderflow } = props
+  const { settings, settingsMissing, updatedAt, codes, tierCounts, offerProducts, fees, lastFeeChange, openWindows, orderflow } = props
   const changed = dualTimeText(updatedAt)
   const groups = feeGroups(fees)
 
@@ -135,7 +138,7 @@ export default function SettingsView(props: SettingsViewProps) {
         </div>
       </section>
 
-      {/* ── M1: distance fees, shown ────────────────────────────────────── */}
+      {/* ── M1: distance fees ────────────────────────────────────── */}
       <section className={section} aria-labelledby="fees-heading">
         <h2 id="fees-heading" className={sectionTitle}>Distance delivery fees</h2>
         <p className={sectionIntro}>
@@ -143,28 +146,8 @@ export default function SettingsView(props: SettingsViewProps) {
             ? `These ${plural(fees.length, 'postcode district pays', 'postcode districts pay')} extra, added at checkout from the postcode.`
             : 'No postcode district pays extra.'}
         </p>
-        {groups.length > 0 && (
-          <ul className="m-0 mt-3 list-none divide-y divide-calico-100 p-0">
-            {groups.map(g => (
-              <li key={`${g.fee}-${g.region}`}>
-                <details>
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2">
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-ink-900">{g.region}</span>
-                      <span className="block text-xs text-ink-500">
-                        {plural(g.outcodes.length, 'district', 'districts')}
-                        {g.miles.length > 0 && ` · ${Math.min(...g.miles)}-${Math.max(...g.miles)} miles`}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-bold tabular-nums text-ink-900">{gbpFigure(g.fee)}</span>
-                  </summary>
-                  <p className="m-0 pb-3 font-mono text-xs leading-relaxed text-ink-700">{g.outcodes.join(' ')}</p>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="m-0 mt-3 text-xs text-ink-500">Shown here to check. A change to these is made by hand in Supabase for now.</p>
+        <DeliveryFeesEditor groups={groups} />
+        {lastFeeChange && <p className="m-0 mt-3 text-sm text-ink-500">Last changed {dualTimeText(lastFeeChange)}.</p>}
       </section>
 
       {/* ── M4: OrderFlow ───────────────────────────────────────────────── */}

@@ -13,7 +13,7 @@
 // Islands, Northern Ireland and the rest are a custom quote and never get a
 // figure from this.
 //
-// The table is 210 rows and changes by hand, so it is read once and kept for
+// The table is 210 rows and rarely changes (Admin -> Settings), so it is read once and kept for
 // ten minutes rather than queried on every keystroke of a postcode box.
 
 import { createUntypedAdminClient } from '@/utils/supabase/admin'
@@ -30,6 +30,11 @@ const FREE: DistanceFee = { fee: 0, region: null }
 const TTL_MS = 10 * 60 * 1000
 
 let cache: { at: number; rows: Map<string, DistanceFee> } | null = null
+
+/** After staff change the areas in Settings, so checkout quotes the new charge at once. */
+export function forgetDistanceFees(): void {
+  cache = null
+}
 
 async function table(): Promise<Map<string, DistanceFee>> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.rows

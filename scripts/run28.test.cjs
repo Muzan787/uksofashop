@@ -135,3 +135,99 @@ test('an order the customer confirmed alone becomes one job, and Home links to i
   assert.equal(task.href, '/admin/workstation?type=verify_order')
   assert.match(task.title, /^2 confirmed orders need a call$/)
 })
+
+// ── Delivery fees, changed from Settings ─────────────────────────────────────
+
+const F = load('src/utils/deliveryFeesForm.ts')
+const FEES = [['EX1', 40, 'Devon', 230], ['EX2', 40, 'Devon', 231], ['TR1', 80, 'Cornwall', 264]]
+async function feeDb() {
+  const db = await freshDb()
+  await db.exec(`
+    create table public.delivery_distance_fees (
+      outcode text primary key check (outcode = upper(outcode)), fee numeric not null check (fee > 0 and fee <= 100),
+      region text not null, miles integer, updated_at timestamptz not null default now());
+    alter table public.delivery_distance_fees enable row level security;
+    insert into public.delivery_distance_fees (outcode, fee, region, miles) values ${FEES.map(f => `('${f[0]}', ${f[1]}, '${f[2]}', ${f[3]})`).join(',')};
+  `)
+  await db.exec(src('supabase/migrations/20261231150000_run28_delivery_fees_editor.sql'))
+  return db
+}
+const feeRows = async db => (await db.query('select outcode, fee::float8 fee, region, miles from public.delivery_distance_fees order by outcode')).rows.map(r => [r.outcode, r.fee, r.region, r.miles])
+const save = (db, p) => db.query('select public.save_delivery_fees($1::jsonb) r', [JSON.stringify(p)]).then(x => x.rows[0].r)
+const devon = { region: 'Devon', fee: 40 }
+
+test('PG: adding the editor changes no fee', async () => {
+  assert.deepEqual(await feeRows(await feeDb()), FEES)
+})
+
+test('PG: staff change one area; the others and the kept mileage stay, and the change is written down', async () => {
+  const db = await feeDb()
+  const r = await as(db, 'authenticated', STAFF, () => save(db, { from: devon, region: 'Devon', fee: 45, outcodes: ['ex1', 'EX3'] }))
+  assert.equal(r.changed, true)
+  assert.deepEqual(await feeRows(db), [['EX1', 45, 'Devon', 230], ['EX3', 45, 'Devon', null], ['TR1', 80, 'Cornwall', 264]])
+  const { rows } = await db.query('select changed_by, before, after from public.delivery_fee_changes')
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0].changed_by, STAFF)
+  assert.deepEqual(rows[0].before.outcodes, ['EX1', 'EX2'])
+  assert.deepEqual(rows[0].after, { region: 'Devon', fee: 45, outcodes: ['EX1', 'EX3'] })
+})
+
+test('PG: saving an area as it is changes nothing and writes nothing down', async () => {
+  const db = await feeDb()
+  const r = await as(db, 'authenticated', STAFF, () => save(db, { from: devon, region: 'Devon', fee: 40, outcodes: ['EX2', 'EX1'] }))
+  assert.equal(r.changed, false)
+  assert.equal((await db.query('select * from public.delivery_fee_changes')).rows.length, 0)
+})
+
+test('PG: an area can be added, and removed to make delivery free there', async () => {
+  const db = await feeDb()
+  await as(db, 'authenticated', STAFF, async () => {
+    await save(db, { from: null, region: 'Isle end', fee: 60, outcodes: ['PA20'] })
+    await save(db, { from: devon, region: 'Devon', fee: 40, outcodes: [] })
+  })
+  assert.deepEqual((await feeRows(db)).map(r => r[0]), ['PA20', 'TR1'])
+})
+
+test('PG: a bad change is refused whole, and nothing is saved', async () => {
+  const db = await feeDb()
+  await as(db, 'authenticated', STAFF, async () => {
+    await assert.rejects(save(db, { from: devon, region: 'Devon', fee: 40, outcodes: ['EX1', 'TR1'] }), /CODE_ELSEWHERE/)
+    await assert.rejects(save(db, { from: devon, region: 'Devon', fee: 0, outcodes: ['EX1'] }), /BAD_FEE/)
+    await assert.rejects(save(db, { from: devon, region: 'Devon', fee: 101, outcodes: ['EX1'] }), /BAD_FEE/)
+    await assert.rejects(save(db, { from: devon, region: 'Devon', fee: '40', outcodes: ['EX1'] }), /BAD_FEE/)
+    await assert.rejects(save(db, { from: devon, region: 'Devon', fee: 40, outcodes: ['EX1 1AA'] }), /BAD_CODE/)
+    await assert.rejects(save(db, { from: devon, region: 'Cornwall', fee: 80, outcodes: ['EX1'] }), /AREA_EXISTS/)
+    await assert.rejects(save(db, { from: { region: 'Devon', fee: 35 }, region: 'Devon', fee: 40, outcodes: ['EX1'] }), /AREA_CHANGED/)
+    await assert.rejects(save(db, { from: null, region: 'New', fee: 40, outcodes: [] }), /NO_CODES/)
+    await assert.rejects(save(db, { from: null, region: 'New', fee: 40 }), /BAD_CODES/)
+  })
+  assert.deepEqual(await feeRows(db), FEES)
+  assert.equal((await db.query('select * from public.delivery_fee_changes')).rows.length, 0)
+})
+
+test('PG: shoppers and visitors can neither change a fee nor read the changes', async () => {
+  const db = await feeDb()
+  const change = { from: devon, region: 'Devon', fee: 1, outcodes: ['EX1'] }
+  await as(db, 'authenticated', SHOPPER, async () => {
+    await assert.rejects(save(db, change), /NOT_AUTHORISED/)
+    assert.equal((await db.query('select * from public.delivery_fee_changes')).rows.length, 0)
+  })
+  await as(db, 'anon', null, async () => {
+    await assert.rejects(save(db, change), /permission denied/)
+    await assert.rejects(db.query('select * from public.delivery_fee_changes'), /permission denied/)
+  })
+  assert.deepEqual(await feeRows(db), FEES)
+})
+
+test('the delivery area form reads districts however they are typed, and says what is wrong', () => {
+  const area = { from: null, region: ' Devon ', fee: '40', outcodes: 'ex1, EX2\nex2' }
+  const good = F.checkFeeArea(area)
+  assert.equal(good.ok, true)
+  assert.equal(good.p.region, 'Devon')
+  assert.deepEqual([...good.p.outcodes], ['EX1', 'EX2'])
+  assert.match(F.checkFeeArea({ ...area, outcodes: 'EX1 BANANA' }).text, /BANANA/)
+  assert.equal(F.checkFeeArea({ ...area, fee: '-4' }).ok, false)
+  assert.equal(F.checkFeeArea({ ...area, fee: '100.5' }).ok, false)
+  assert.match(F.feeRefusal('CODE_ELSEWHERE', 'TR1'), /Take them out of it first: TR1\./)
+  assert.equal(F.feeRefusal('something else'), 'That didn’t save. Try again.')
+})

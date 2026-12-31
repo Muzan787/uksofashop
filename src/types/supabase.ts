@@ -23,6 +23,12 @@ export type Database = {
         Relationships: []
       }
       // Written only by verify_order() (20261231140000_run28_order_verifications.sql).
+      delivery_fee_changes: {
+        Row: { id: number; changed_at: string; changed_by: string | null; before: Json | null; after: Json | null }
+        Insert: { id?: never; changed_at?: string; changed_by?: string | null; before?: Json | null; after?: Json | null }
+        Update: { id?: never; changed_at?: string; changed_by?: string | null; before?: Json | null; after?: Json | null }
+        Relationships: []
+      }
       order_verifications: {
         Row: { order_id: string; verified_at: string; verified_by: string | null }
         Insert: never
@@ -2083,6 +2089,7 @@ export type Database = {
       change_order_status: { Args: { p_order_id: string; p_status: string; p_reason?: string | null }; Returns: Json }
       set_order_test_flag: { Args: { p_order_id: string; p_is_test: boolean; p_reason?: string | null }; Returns: undefined }
       add_order_note: { Args: { p_order_id: string; p_note: string }; Returns: number }
+      save_delivery_fees: { Args: { p: Json }; Returns: Json }
       verify_order: { Args: { p_order_id: string }; Returns: Json }
       set_order_source: { Args: { p_order_id: string; p_source: string | null; p_note?: string | null }; Returns: undefined }
       delete_order: { Args: { p_order_id: string }; Returns: boolean }

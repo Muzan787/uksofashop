@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 async function loadSettings() {
   const supabase = await createClient()
   const now = new Date().toISOString()
-  const [settings, codes, tiers, fees, windows, orderflow, products, excluded] = await Promise.all([
+  const [settings, codes, tiers, fees, windows, orderflow, products, excluded, feeChange] = await Promise.all([
     supabase.from('shop_settings').select(`${SHOP_SETTINGS_COLUMNS}, updated_at`).maybeSingle(),
     supabase.from('offer_codes').select('code, label, is_active, created_at').order('created_at'),
     supabase.from('offer_product_tiers').select('product_id, tier'),
@@ -26,6 +26,7 @@ async function loadSettings() {
     // that lists products now is.
     supabase.from('products').select('id, title, base_price').eq('is_active', true).order('base_price', { ascending: false }),
     supabase.from('offer_excluded_products').select('product_id'),
+    supabase.from('delivery_fee_changes').select('changed_at').order('id', { ascending: false }).limit(1).maybeSingle(),
   ])
 
   const tierCounts: Record<OfferTier, number> = { ELECTRIC: 0, ROMA: 0, STANDARD: 0, EXCLUDED: 0 }
@@ -50,6 +51,7 @@ async function loadSettings() {
     codes: (codes.data ?? []) as OfferCodeRow[],
     tierCounts,
     fees: (fees.data ?? []).map(f => ({ ...f, fee: Number(f.fee) })) as DistanceFee[],
+    lastFeeChange: feeChange.data?.changed_at ?? null,
     openWindows: windows.count ?? null,
     orderflow: (orderflow.error ? null : orderflow.data) as OrderFlowStatus | null,
   }
