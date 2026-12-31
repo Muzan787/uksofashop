@@ -78,3 +78,9 @@ export function dayText(date: string | null | undefined): string {
   const d = date && /^\d{4}-\d{2}-\d{2}/.test(date) ? new Date(`${date.slice(0, 10)}T12:00:00Z`) : null
   return d ? `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` : ''
 }
+
+/** Hours left until a moment (negative once it has passed), or null when there is none. */
+export function hoursUntil(value: string | null | undefined, now: number = Date.now()): number | null {
+  const at = value ? Date.parse(value) : NaN
+  return Number.isFinite(at) ? (at - now) / 3_600_000 : null
+}

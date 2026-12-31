@@ -43,7 +43,7 @@ export default function FiguresForm({ initial, tierCounts }: { initial: Record<F
     >
       {FIGURE_GROUPS.map(group => (
         <fieldset key={group.id} className="m-0 min-w-0 border-0 p-0">
-          <legend className="p-0 text-xs font-bold uppercase tracking-[0.14em] text-ink-500">{group.title}</legend>
+          <legend className="p-0 text-base font-bold text-ink-900">{group.title}</legend>
           <p className="m-0 mt-1 text-sm text-ink-500">{group.intro}</p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             {group.fields.map(f => {

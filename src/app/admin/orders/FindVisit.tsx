@@ -31,7 +31,7 @@ import { askFirst } from '@/components/Admin/kit/confirm'
 
 export type VisitChannel = 'whatsapp' | 'call' | 'swatches' | 'any'
 
-const label = 'mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-ink-500'
+const label = 'mb-1.5 block text-sm font-semibold text-ink-900'
 const field = 'w-full rounded-sm border border-calico-300 bg-white px-3 py-2.5 text-base text-ink-900 focus:border-ink-900 focus:outline-none sm:text-sm'
 const chip = 'inline-flex items-center rounded-pill border px-2 py-0.5 text-[11px] font-semibold'
 
@@ -302,7 +302,7 @@ export default function FindVisit({
 
       {result && result.phoneHits.length > 0 && (
         <div className="rounded-sm border border-green-200 bg-green-50 p-3">
-          <p className="m-0 text-xs font-bold uppercase tracking-wider text-green-800">This phone number on the website</p>
+          <p className="m-0 text-xs font-bold first-letter:uppercase text-green-800">This phone number on the website</p>
           <ul className="m-0 mt-2 list-none space-y-2 p-0">
             {result.phoneHits.map(h => (
               <li key={`${h.kind}-${h.at}`} className="flex flex-wrap items-center justify-between gap-2 text-sm text-green-900">

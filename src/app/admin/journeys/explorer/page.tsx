@@ -94,11 +94,11 @@ export default async function Journeys({searchParams}:{searchParams:Promise<Reco
             </Panel>
           ))}
         </div>
-        <Panel title={rows.length > 200 ? 'The first 200 events' : 'Events in order'} flush>
+        <Panel title={rows.length > 50 ? 'The first 50 events' : 'Events in order'} flush>
           <div className="adm-table-wrap">
             <table className="adm-table" data-cards="">
               <thead><tr><th scope="col">When</th><th scope="col">Visit</th><th scope="col">Event</th><th scope="col">Page</th><th scope="col">Detail</th></tr></thead>
-              <tbody>{rows.slice(0, 200).map((r, i) => (
+              <tbody>{rows.slice(0, 50).map((r, i) => (
                 <tr key={i}>
                   <td data-label="When" className="whitespace-nowrap">{dualTimeText(r.created_at)}</td>
                   <td data-label="Visit"><Link className="font-mono underline" href={'?' + new URLSearchParams({ ...Object.fromEntries(query), session: r.session_key })}>{r.session_key}</Link></td>

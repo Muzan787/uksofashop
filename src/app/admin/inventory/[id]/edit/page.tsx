@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 // can do, after typing DELETE.
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, CheckCircle2, Copy, ExternalLink, Eye, EyeOff } from 'lucide-react'
+import { CheckCircle2, Copy, ExternalLink, Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import ProductEditor from '@/components/Admin/ProductEditor'
 import DeleteProduct from '@/components/Admin/DeleteProduct'

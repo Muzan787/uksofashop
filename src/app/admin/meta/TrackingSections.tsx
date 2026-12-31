@@ -157,7 +157,7 @@ export function LatestEvents({ events }: { events: LoggedEvent[] }) {
                 <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2 text-sm">
                   <span className="font-semibold text-ink-900">{e.platform === 'meta' ? 'Meta' : 'GA4'} {e.event_name}</span>
                   {e.order_ref && <span className="font-mono text-xs text-ink-500">{e.order_ref}</span>}
-                  <span className={`rounded-pill border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${e.mode === 'live' ? 'border-calico-300 bg-calico-50 text-ink-700' : 'border-violet-200 bg-violet-50 text-violet-700'}`}>{MODE_LABEL[e.mode] ?? e.mode}</span>
+                  <span className={`rounded-pill border px-2 py-0.5 text-xs font-bold first-letter:uppercase ${e.mode === 'live' ? 'border-calico-300 bg-calico-50 text-ink-700' : 'border-violet-200 bg-violet-50 text-violet-700'}`}>{MODE_LABEL[e.mode] ?? e.mode}</span>
                   <span className={`text-xs font-semibold ${GOOD.has(e.outcome) ? 'text-green-800' : BAD.has(e.outcome) ? 'text-red-700' : 'text-ink-700'}`}>{e.outcome.replace(/_/g, ' ')}</span>
                   <span className="w-full text-xs text-ink-500">{dualTimeText(e.created_at)}</span>
                 </summary>

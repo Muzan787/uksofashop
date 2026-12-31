@@ -42,7 +42,7 @@ interface Line {
   customFabric: string
 }
 
-const label = 'block text-[11px] font-bold uppercase tracking-wider text-ink-500 mb-1.5'
+const label = 'mb-1.5 block text-sm font-semibold text-ink-900'
 const field =
   'w-full rounded-sm border border-calico-300 bg-white px-3 py-2 text-sm text-ink-900 ' +
   'focus:border-ink-900 focus:outline-none focus:ring-0'

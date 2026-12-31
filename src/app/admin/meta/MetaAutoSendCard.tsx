@@ -42,7 +42,7 @@ export default async function MetaAutoSendCard() {
         <div>
           <h2 id="auto-send-heading" className="m-0 flex items-center gap-2 text-base font-bold text-ink-900">
             Automatic sending
-            <span className={`rounded-pill px-2 py-0.5 text-[10px] uppercase tracking-wider ${on ? 'bg-green-600 text-white' : 'bg-calico-200 text-ink-700'}`}>
+            <span className={`rounded-pill px-2 py-0.5 text-xs first-letter:uppercase ${on ? 'bg-green-600 text-white' : 'bg-calico-200 text-ink-700'}`}>
               {on ? 'On' : 'Off'}
             </span>
           </h2>

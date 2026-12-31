@@ -111,7 +111,7 @@ export default async function AdminApplicationPage(props: { params: Params; sear
         <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
           {facts.map(f => (
             <div key={f.label} className="min-w-0">
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-ink-500">{f.label}</dt>
+              <dt className="text-xs font-bold first-letter:uppercase text-ink-500">{f.label}</dt>
               <dd className="m-0 mt-0.5 break-words text-base text-ink-900">{f.value}</dd>
             </div>
           ))}

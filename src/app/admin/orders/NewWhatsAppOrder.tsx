@@ -58,7 +58,7 @@ interface Line {
 
 const BLANK: Line = { variantId: '', quantity: 1, price: '', fabricId: '', customTitle: '', customFabric: '' }
 
-const label = 'block text-[11px] font-bold uppercase tracking-wider text-ink-500 mb-1.5'
+const label = 'mb-1.5 block text-sm font-semibold text-ink-900'
 const field =
   'w-full rounded-sm border border-calico-300 bg-white px-3 py-2 text-sm text-ink-900 ' +
   'focus:border-ink-900 focus:outline-none focus:ring-0'
@@ -420,7 +420,7 @@ export default function NewWhatsAppOrder({
             autoComplete="off"
           />
 
-          <div className="my-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-500">
+          <div className="my-3 flex items-center gap-3 text-xs font-bold first-letter:uppercase text-ink-500">
             <span className="h-px flex-1 bg-calico-300" />
             Or
             <span className="h-px flex-1 bg-calico-300" />
@@ -453,7 +453,7 @@ export default function NewWhatsAppOrder({
             already-used reference is ignored and the order still saves.
           </p>
 
-          <div className="my-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-500">
+          <div className="my-3 flex items-center gap-3 text-xs font-bold first-letter:uppercase text-ink-500">
             <span className="h-px flex-1 bg-calico-300" />
             Or
             <span className="h-px flex-1 bg-calico-300" />
@@ -564,7 +564,7 @@ export default function NewWhatsAppOrder({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-sm bg-ink-900 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-ink-700 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-sm bg-ink-900 px-5 py-2.5 text-xs font-bold first-letter:uppercase text-white transition hover:bg-ink-700 disabled:opacity-50"
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
             {pending ? 'Saving…' : 'Save order'}

@@ -29,7 +29,7 @@ import { HOLD_REASONS } from '@/utils/holdReason'
 import type { OrderSignals } from '@/utils/orderSignals'
 import type { QueueItem } from '@/utils/metaQueue'
 import CopyTextButton from '@/components/Admin/CopyTextButton'
-import { dualTime, dualTimeText } from '@/utils/adminTime'
+import { dualTime, dualTimeText, hoursUntil } from '@/utils/adminTime'
 import { ADMIN_STATUS_LABEL, adminStatusLabel } from '@/utils/adminStatus'
 import { movesFrom } from '@/utils/orderMoves'
 import { firstName, orderWhatsAppMessage, postcodeOf, withoutPostcode } from '@/utils/orderWhatsApp'
@@ -183,9 +183,13 @@ export interface OrderViewProps {
 }
 
 /** Why an unsent event stands where it does, and how long Meta will still take it. */
+/** Run 28: the button is offered only when the sender would accept the order.
+ *  When the queue could not be read (no item) it stays, and the sender decides. */
+const canSend = (item: QueueItem | undefined) => !item || item.state === 'eligible'
+
 function SendNote({ item }: { item: QueueItem | undefined }) {
   if (!item) return null
-  const hours = item.sendBy ? (Date.parse(item.sendBy) - Date.now()) / 3600000 : null
+  const hours = hoursUntil(item.sendBy)
   return (
     <p className={`m-0 mt-1.5 text-xs ${hours !== null && hours < 24 ? 'font-semibold text-amber-900' : 'text-ink-500'}`}>
       {item.label}{item.note ? `: ${item.note}` : ''}
@@ -365,7 +369,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
             )}
             {messageLink ? (
               <div className="mt-4 border-t border-calico-100 pt-4">
-                <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wider text-ink-500">WhatsApp message for {adminStatusLabel(status).toLowerCase()}</p>
+                <p className="m-0 mb-2 text-xs font-bold first-letter:uppercase text-ink-500">WhatsApp message for {adminStatusLabel(status).toLowerCase()}</p>
                 <p className="m-0 whitespace-pre-line rounded-sm bg-calico-50 p-3 text-sm text-ink-700">{statusMessage}</p>
                 <a href={messageLink} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-12 items-center justify-center gap-2 rounded-sm bg-[#25D366]/15 px-4 py-3 text-base font-bold text-[#0e7469] hover:bg-[#25D366]/25">
                   <WhatsAppMark /> Send this to {name}
@@ -400,7 +404,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
               )}
               {order.special_instructions?.trim() && (
                 <div className="rounded-sm border border-calico-300 bg-calico-50 p-3">
-                  <p className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">Their notes</p>
+                  <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Their notes</p>
                   <p className="m-0 mt-1 whitespace-pre-line text-ink-900">{order.special_instructions}</p>
                 </div>
               )}
@@ -624,7 +628,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
             )}
             <form action={addOrderNoteFromPage} className="mt-4 space-y-2 border-t border-calico-100 pt-4">
               <input type="hidden" name="orderId" value={order.id} />
-              <label htmlFor="order-note" className="block text-xs font-bold uppercase tracking-wider text-ink-500">Add a note</label>
+              <label htmlFor="order-note" className="block text-xs font-bold first-letter:uppercase text-ink-500">Add a note</label>
               <textarea id="order-note" name="note" rows={2} maxLength={2000} required className={field} placeholder="What was agreed, a delivery slot…" />
               <ConfirmSubmit className={darkButton}>Add note</ConfirmSubmit>
             </form>
@@ -686,14 +690,14 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
             <form action={setOrderSourceFromPage} className="mt-4 grid gap-2 border-t border-calico-100 pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <input type="hidden" name="orderId" value={order.id} />
               <div>
-                <label htmlFor="order-source" className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-500">Where it really came from</label>
+                <label htmlFor="order-source" className="mb-1 block text-xs font-bold first-letter:uppercase text-ink-500">Where it really came from</label>
                 <select id="order-source" name="source" defaultValue={order.manual_acquisition_source ?? ''} className={field}>
                   <option value="">Not set</option>
                   {Object.entries(SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </div>
               <div>
-                <label htmlFor="order-source-note" className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-500">Note</label>
+                <label htmlFor="order-source-note" className="mb-1 block text-xs font-bold first-letter:uppercase text-ink-500">Note</label>
                 <input id="order-source-note" name="note" defaultValue={order.manual_acquisition_note ?? ''} maxLength={300} className={field} placeholder="e.g. saw the reel" />
               </div>
               <ConfirmSubmit className={lightButton}>Save</ConfirmSubmit>
@@ -709,11 +713,11 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
               {corrections.length > 0 && (
                 <form action={changeOrderStatusFromPage} className="space-y-2">
                   <input type="hidden" name="orderId" value={order.id} />
-                  <label htmlFor="correct-status" className="block text-xs font-bold uppercase tracking-wider text-ink-500">Change the status to</label>
+                  <label htmlFor="correct-status" className="block text-xs font-bold first-letter:uppercase text-ink-500">Change the status to</label>
                   <select id="correct-status" name="status" defaultValue={corrections[0]} className={field}>
                     {corrections.map(s => <option key={s} value={s}>{ADMIN_STATUS_LABEL[s]}</option>)}
                   </select>
-                  <label htmlFor="correct-reason" className="block text-xs font-bold uppercase tracking-wider text-ink-500">
+                  <label htmlFor="correct-reason" className="block text-xs font-bold first-letter:uppercase text-ink-500">
                     Reason {status === 'cancelled' ? '(needed to reopen)' : '(needed to cancel, and kept on the order and used in its WhatsApp message; otherwise optional, kept in its history)'}
                   </label>
                   <input id="correct-reason" name="reason" maxLength={500} className={field} placeholder={status === 'cancelled' ? 'Why it is being reopened' : 'Why it is being cancelled'} />
@@ -724,7 +728,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
               <form action={setOrderTestFlagFromPage} className="space-y-2">
                 <input type="hidden" name="orderId" value={order.id} />
                 <input type="hidden" name="isTest" value={order.is_test ? 'false' : 'true'} />
-                <p className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">Test order</p>
+                <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Test order</p>
                 {order.is_test ? (
                   <p className="m-0 text-sm text-ink-700">This is a test order{order.test_reason ? `: ${order.test_reason}` : ''}. It doesn&apos;t count in reports or ads.</p>
                 ) : (
@@ -737,7 +741,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
               </form>
 
               <div className="space-y-2">
-                <p className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">Delete</p>
+                <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Delete</p>
                 <DeleteOrderButton orderId={order.id} reference={code} redirectTo={`/admin/orders?deleted=${code}`} />
               </div>
             </div>
@@ -765,7 +769,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
             ) : (
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="rounded-sm border border-calico-300 bg-calico-50 p-3">
-                  <p className="m-0 text-[11px] font-bold uppercase tracking-wider text-ink-500">Purchase</p>
+                  <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Purchase</p>
                   {order.purchase_event_sent_at ? (
                     <div className="mt-1.5">
                       <p className="m-0 text-sm font-bold text-green-700">Sent to Meta</p>
@@ -774,8 +778,10 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
                     </div>
                   ) : order.confirmed_at && status !== 'cancelled' ? (
                     <div className="mt-2">
-                      <MetaConversionButton orderId={order.id} kind="purchase" label="Send Purchase event to Meta"
-                        className="w-full rounded-sm bg-blue-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60" />
+                      {canSend(signals?.purchase) ? (
+                        <MetaConversionButton orderId={order.id} kind="purchase" label="Send Purchase event to Meta"
+                          className="w-full rounded-sm bg-blue-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60" />
+                      ) : null}
                       <SendNote item={signals?.purchase} />
                     </div>
                   ) : (
@@ -783,7 +789,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
                   )}
                 </div>
                 <div className="rounded-sm border border-calico-300 bg-calico-50 p-3">
-                  <p className="m-0 text-[11px] font-bold uppercase tracking-wider text-ink-500">Delivered</p>
+                  <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Delivered</p>
                   {order.delivered_event_sent_at ? (
                     <div className="mt-1.5">
                       <p className="m-0 text-sm font-bold text-green-700">OrderDelivered sent</p>
@@ -791,10 +797,12 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
                     </div>
                   ) : status === 'delivered' && order.delivered_at ? (
                     <div className="mt-2">
-                      <MetaConversionButton orderId={order.id} kind="delivered" label="Send Delivered event to Meta"
-                        className="w-full rounded-sm bg-green-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60" />
+                      {canSend(signals?.delivered) ? (
+                        <MetaConversionButton orderId={order.id} kind="delivered" label="Send Delivered event to Meta"
+                          className="w-full rounded-sm bg-green-700 px-3 py-2.5 text-xs font-bold text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60" />
+                      ) : null}
                       <SendNote item={signals?.delivered} />
-                      {!order.purchase_event_sent_at && <p className="m-0 mt-1.5 text-[10px] text-ink-500">Purchase has not been sent; this action will send Purchase first, then OrderDelivered.</p>}
+                      {canSend(signals?.delivered) && !order.purchase_event_sent_at && <p className="m-0 mt-1.5 text-[11px] text-ink-500">Purchase has not been sent; this action will send Purchase first, then OrderDelivered.</p>}
                     </div>
                   ) : (
                     <p className="m-0 mt-1.5 text-xs text-ink-500">Mark the order Delivered first.</p>
@@ -819,7 +827,7 @@ export default function OrderView({ order, events, sends, reviewLinks, receiptSe
                       </p>
                       <p className="m-0 text-xs text-ink-500"><Time value={s.sent_at} /> · {SEND_SOURCE[s.source] ?? s.source}{s.status_code ? ` · HTTP ${s.status_code}` : ''}</p>
                     </div>
-                    <span className={`shrink-0 rounded-pill border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${s.answered_at === null ? 'border-calico-300 bg-calico-50 text-ink-700' : s.ok ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
+                    <span className={`shrink-0 rounded-pill border px-2 py-0.5 text-xs font-bold first-letter:uppercase ${s.answered_at === null ? 'border-calico-300 bg-calico-50 text-ink-700' : s.ok ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
                       {s.answered_at === null ? 'Waiting' : s.ok ? 'OK' : 'Refused'}
                     </span>
                   </li>

@@ -108,11 +108,11 @@ export default function RemindersTab({ leads, holds, view }: { leads: RecoveryLe
                 <div className="mb-4 flex items-start justify-between gap-4">
                   <div>
                     {lead.done_at ? (
-                      <p className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.12em] text-whatsapp-dark">
+                      <p className="inline-flex items-center gap-1 text-xs font-bold first-letter:uppercase text-whatsapp-dark">
                         <Check className="h-3.5 w-3.5" aria-hidden="true" /> Done · {when(lead.done_at)}
                       </p>
                     ) : (
-                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-orange-600">{ago(lead.updated_at)}</p>
+                      <p className="text-xs font-bold first-letter:uppercase text-orange-600">{ago(lead.updated_at)}</p>
                     )}
                     <p className="mt-0.5 text-sm text-ink-500">{when(lead.updated_at)}</p>
                     {/* The join between this lead and an order taken by hand:

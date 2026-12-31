@@ -68,7 +68,7 @@ export default function MessagesTab({ messages, showAll }: { messages: ContactMe
               <li key={m.id} className="rounded-md border border-calico-300 bg-white p-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="m-0 text-base font-semibold text-ink-900">{m.name}</p>
-                  <span className={`inline-flex items-center rounded-pill border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${state.style}`}>
+                  <span className={`inline-flex items-center rounded-pill border px-2.5 py-1 text-xs font-bold first-letter:uppercase ${state.style}`}>
                     {state.label}
                   </span>
                 </div>

@@ -24,6 +24,8 @@ alter table public.delivery_fee_changes enable row level security;
 -- Supabase hands anon and authenticated everything on a new public table.
 revoke all on public.delivery_fee_changes from public, anon, authenticated;
 grant select on public.delivery_fee_changes to authenticated;
+-- The server reads it too (Home, Workstation). Read only: rows are written by the function alone.
+grant select on public.delivery_fee_changes to service_role;
 drop policy if exists "admins read delivery fee changes" on public.delivery_fee_changes;
 create policy "admins read delivery fee changes" on public.delivery_fee_changes
   for select to authenticated using ((select private.is_admin()));

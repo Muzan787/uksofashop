@@ -50,7 +50,7 @@
   --color-rust-50: var(--adm-bad-bg);   --color-rust-200: var(--adm-bad-line); --color-rust-700: var(--adm-bad);
   --color-ember-50: var(--adm-warn-bg); --color-ember-700: var(--adm-warn);
   --color-amber-50: var(--adm-warn-bg);  --color-amber-100: #fbe9c9; --color-amber-200: var(--adm-warn-line); --color-amber-300: #e6bf7c; --color-amber-700: var(--adm-warn); --color-amber-800: var(--adm-warn); --color-amber-900: #6d3f03; --color-amber-950: #57320a;
-  --color-orange-50: var(--adm-warn-bg); --color-orange-100: #fbe9c9; --color-orange-200: var(--adm-warn-line); --color-orange-700: var(--adm-warn); --color-orange-800: var(--adm-warn);
+  --color-orange-50: var(--adm-warn-bg); --color-orange-100: #fbe9c9; --color-orange-200: var(--adm-warn-line); --color-orange-700: var(--adm-warn); --color-orange-800: var(--adm-warn); --color-orange-400: var(--adm-accent-line); --color-orange-500: var(--adm-accent); --color-orange-600: var(--adm-accent-strong);
   --color-emerald-50: var(--adm-good-bg); --color-emerald-200: var(--adm-good-line); --color-emerald-700: var(--adm-good); --color-emerald-800: var(--adm-good);
   --color-green-50: var(--adm-good-bg); --color-green-100: #d7efe3; --color-green-200: var(--adm-good-line); --color-green-700: var(--adm-good); --color-green-800: var(--adm-good); --color-green-900: #08543a;
   --color-sky-50: var(--adm-info-bg);   --color-sky-200: var(--adm-info-line); --color-sky-700: var(--adm-info); --color-sky-800: var(--adm-info); --color-sky-900: #14436f;
@@ -381,3 +381,13 @@ ul > .adm-order:hover { background: var(--adm-raised); }
 
 @keyframes adm-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes adm-skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* A heading marked m-0 inside a space-y-* stack cancels the gap that stack
+   gives it, so the title sat on top of its first field. Give it back. */
+@layer utilities {
+  .adm .space-y-2 > .m-0:not(:last-child) { margin-block-end: .5rem; }
+  .adm .space-y-3 > .m-0:not(:last-child) { margin-block-end: .75rem; }
+  .adm .space-y-4 > .m-0:not(:last-child) { margin-block-end: 1rem; }
+  .adm .space-y-5 > .m-0:not(:last-child) { margin-block-end: 1.25rem; }
+  .adm .space-y-6 > .m-0:not(:last-child) { margin-block-end: 1.5rem; }
+}

@@ -39,11 +39,11 @@ export interface EditorProps {
   collections: { id: string; name: string; status: string }[]
 }
 
-const label = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-500'
+const label = 'mb-1.5 block text-sm font-semibold text-ink-900'
 const input = 'w-full min-h-11 rounded-sm border border-calico-300 bg-calico-50 p-3 text-base text-ink-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/30'
-const hint = 'mt-1.5 text-[11px] leading-relaxed text-ink-500'
+const hint = 'mt-1.5 text-xs leading-relaxed text-ink-500'
 const section = 'space-y-4 rounded-md border border-calico-300 bg-white p-4 shadow-sm lg:p-6'
-const sectionTitle = 'm-0 text-sm font-bold uppercase tracking-[0.14em] text-ink-700'
+const sectionTitle = 'm-0 text-lg font-bold text-ink-900'
 
 function FieldError({ text }: { text?: string }) {
   if (!text) return null
@@ -384,7 +384,7 @@ export default function ProductEditor({ mode, initial, categories, groups: initi
           {colourways.map((c, i) => (
             <div key={c.id ?? `new-${i}`} className={`space-y-3 rounded-md border p-3 ${badSku && badSku === c.sku.trim() ? 'border-red-400 bg-red-50' : c.isActive ? 'border-calico-300 bg-calico-50' : 'border-amber-300 bg-amber-50/50'}`}>
               <div className="flex items-start justify-between gap-2">
-                <p className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">{c.optionsLabel || (c.id ? `Colourway ${i + 1}` : `New colourway ${i + 1}`)}{!c.isActive && ' · hidden'}</p>
+                <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">{c.optionsLabel || (c.id ? `Colourway ${i + 1}` : `New colourway ${i + 1}`)}{!c.isActive && ' · hidden'}</p>
                 <button type="button" onClick={() => touch(setColourways)(colourways.filter((_, j) => j !== i))} className="inline-flex min-h-11 items-center gap-1 rounded-sm px-2 text-xs font-bold text-red-600" aria-label={`Remove colourway ${c.color || i + 1}`}>
                   <Trash2 className="h-4 w-4" aria-hidden="true" /> Remove
                 </button>
@@ -476,7 +476,7 @@ export default function ProductEditor({ mode, initial, categories, groups: initi
       </section>
 
       <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 rounded-md border border-calico-300 bg-white/95 p-3 shadow-lg backdrop-blur lg:bottom-4">
-        <button type="submit" disabled={saving} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-orange-500 text-lg font-black text-white transition hover:bg-orange-600 disabled:opacity-70">
+        <button type="submit" disabled={saving} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ink-900 text-base font-bold text-white transition hover:opacity-90 disabled:opacity-70">
           {saving ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Saving…</> : mode === 'edit' ? 'Save changes' : 'Save product'}
         </button>
         {dirty && !saving && <p className="m-0 mt-1.5 text-center text-xs font-semibold text-amber-700">You have changes that are not saved.</p>}

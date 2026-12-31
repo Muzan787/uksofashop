@@ -32,7 +32,7 @@ const STATE_TONE: Record<string, string> = {
   held: 'bg-calico-100 text-ember-700 border-ember-500',
   google_origin: 'bg-indigo-50 text-indigo-700 border-indigo-300',
 }
-const pill = 'inline-flex items-center rounded-pill border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider'
+const pill = 'inline-flex items-center rounded-pill border px-2.5 py-1 text-xs font-bold first-letter:uppercase'
 const PLATFORM: Record<string, string> = {
   meta: 'Meta', google: 'Google', both_clicks: 'Meta + Google', other_tagged: 'Other', unattributed: 'None',
 }
@@ -79,7 +79,7 @@ export default async function EvidenceTrail({ order }: { order: OrderWithLines }
   return (
     <section className="rounded-md border border-calico-300 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="evidence-heading">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="evidence-heading" className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">Evidence trail</h2>
+        <h2 id="evidence-heading" className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Evidence trail</h2>
         <span className={`${pill} ${TONE[evidence.confidence]}`}>{evidence.confidence === 'none' ? 'No confidence' : `${evidence.confidence} confidence`}</span>
       </div>
       <p className="m-0 mt-2 text-base font-bold text-ink-900">{evidence.headline}</p>
@@ -111,7 +111,7 @@ export default async function EvidenceTrail({ order }: { order: OrderWithLines }
       )}
 
       <div className="mt-4">
-        <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">Advertising touches (this visitor only, 30-day internal lookback)</h3>
+        <h3 className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Advertising touches (this visitor only, 30-day internal lookback)</h3>
         {evidence.touches.length === 0 ? (
           <p className="m-0 mt-1 text-sm text-ink-500">None recorded.</p>
         ) : (
@@ -129,7 +129,7 @@ export default async function EvidenceTrail({ order }: { order: OrderWithLines }
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="rounded-sm border border-calico-300 bg-calico-50 p-3">
-          <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">Meta</h3>
+          <h3 className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Meta</h3>
           <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-900">
             <span className="text-ink-500">Purchase</span>
             <span className={`${pill} ${STATE_TONE[purchase.state] ?? TONE.none}`}>{purchase.label}</span>
@@ -142,7 +142,7 @@ export default async function EvidenceTrail({ order }: { order: OrderWithLines }
           <p className="m-0 mt-1 text-xs text-ink-500">{delivered.note}</p>
         </div>
         <div className="rounded-sm border border-calico-300 bg-calico-50 p-3">
-          <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-ink-500">Google</h3>
+          <h3 className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Google</h3>
           {outbox.length === 0 ? (
             <p className="m-0 mt-2 text-sm text-ink-500">No Google import rows for this order.</p>
           ) : (
@@ -165,7 +165,7 @@ export default async function EvidenceTrail({ order }: { order: OrderWithLines }
 
       {evidence.gaps.length > 0 && (
         <div className="mt-4">
-          <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-ember-700">Known gaps</h3>
+          <h3 className="m-0 text-xs font-bold first-letter:uppercase text-ember-700">Known gaps</h3>
           <ul className="m-0 mt-1 list-disc space-y-1 pl-5 text-sm text-ink-700">
             {evidence.gaps.map(g => <li key={g}>{g}</li>)}
           </ul>

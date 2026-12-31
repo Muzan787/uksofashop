@@ -5,7 +5,7 @@ import type { Metadata } from 'next'
 // with how many need attention, categories, ranges and fabrics, each a tap
 // away, and Add a product.
 import Link from 'next/link'
-import { ChevronRight, FolderTree, Layers, Package, Palette, Plus } from 'lucide-react'
+import { ChevronRight, FolderTree, Layers, Package, Palette } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { needsAttention, type ListProduct } from '@/utils/catalogue'
 import { PageHeader } from '@/components/Admin/kit/ui'

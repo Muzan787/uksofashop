@@ -76,7 +76,7 @@ function BulkButton({ preview }: { preview: BulkPreview }) {
 
   return (
     <div className="rounded-md border border-calico-300 bg-white p-4 shadow-sm">
-      <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-700">
+      <p className="m-0 flex items-center gap-2 text-xs font-bold first-letter:uppercase text-ink-700">
         <c.Icon className="h-4 w-4" aria-hidden="true" /> {c.title}
       </p>
       <p className="m-0 mt-1 text-sm text-ink-700">

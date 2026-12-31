@@ -66,7 +66,7 @@ export default function OfferControls({ enabled, openWindows, codes }: { enabled
       </div>
 
       <div>
-        <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-ink-500">Offer codes</h3>
+        <h3 className="m-0 text-base font-bold text-ink-900">Offer codes</h3>
         <p className="m-0 mt-1 text-sm text-ink-500">
           A code is accepted only inside a visitor&apos;s window, and labels the order. Orders keep their code, so deleting one never changes an order.
         </p>
@@ -79,7 +79,7 @@ export default function OfferControls({ enabled, openWindows, codes }: { enabled
                 <div className="min-w-0">
                   <p className="m-0 font-mono font-bold text-ink-900">
                     {c.code}
-                    {!c.is_active && <span className="ml-2 rounded-pill border border-calico-300 bg-calico-50 px-2 py-0.5 font-sans text-[10px] font-bold uppercase tracking-wider text-ink-700">Off</span>}
+                    {!c.is_active && <span className="ml-2 rounded-pill border border-calico-300 bg-calico-50 px-2 py-0.5 font-sans text-xs font-bold first-letter:uppercase text-ink-700">Off</span>}
                   </p>
                   {c.label && <p className="m-0 text-xs text-ink-500">{c.label}</p>}
                 </div>

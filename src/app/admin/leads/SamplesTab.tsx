@@ -110,7 +110,7 @@ export default function SamplesTab({ requests, status }: { requests: SampleReque
             <div key={r.id} className="rounded-xl border border-calico-300 bg-white p-4 sm:p-5">
               {/* The picking list. Big, monospaced, and first. */}
               <div className="rounded-lg bg-ink-900 px-4 py-3 text-center">
-                <p className="m-0 text-[10px] font-bold uppercase tracking-[2px] text-ink-500">Pull these</p>
+                <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Pull these</p>
                 <p className="m-0 mt-1 break-words font-mono text-xl tracking-[2px] text-white sm:text-2xl">
                   {r.swatch_request_items.map(i => i.fabric_code).join('  ')}
                 </p>
@@ -173,10 +173,10 @@ export default function SamplesTab({ requests, status }: { requests: SampleReque
 
                 <div className="flex flex-wrap items-center gap-2">
                   {r.status === 'posted' && (
-                    <span className="rounded-pill border border-green-200 bg-green-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-green-700">Posted</span>
+                    <span className="rounded-pill border border-green-200 bg-green-100 px-3 py-1 text-xs font-bold first-letter:uppercase text-green-700">Posted</span>
                   )}
                   {r.status === 'cancelled' && (
-                    <span className="rounded-pill border border-red-200 bg-red-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-red-700">Cancelled</span>
+                    <span className="rounded-pill border border-red-200 bg-red-100 px-3 py-1 text-xs font-bold first-letter:uppercase text-red-700">Cancelled</span>
                   )}
                   {r.status !== 'posted' && <StatusForm id={r.id} status="posted" className={green}>Paid and posted</StatusForm>}
                   {r.status === 'pending' && (

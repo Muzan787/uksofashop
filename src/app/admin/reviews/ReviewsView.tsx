@@ -74,11 +74,11 @@ export default function ReviewsView({ reviews, testOrders, knownOrders, done, fa
                       <Star key={i} className={`h-4 w-4 ${i < review.rating ? 'fill-current' : 'text-calico-300'}`} aria-hidden="true" />
                     ))}
                   </div>
-                  <span className={`rounded-sm px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${isLive ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>
+                  <span className={`rounded-sm px-2 py-0.5 text-xs font-bold first-letter:uppercase ${isLive ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>
                     {isLive ? 'In the shop' : 'Not in the shop'}
                   </span>
                   {isTest && (
-                    <span className="rounded-pill border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-violet-800">Test</span>
+                    <span className="rounded-pill border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-xs font-bold first-letter:uppercase text-violet-800">Test</span>
                   )}
                 </div>
 
@@ -87,11 +87,11 @@ export default function ReviewsView({ reviews, testOrders, knownOrders, done, fa
                   {/* Which reviews came through the signed link in a
                       post-delivery email, and which arrived some other way. */}
                   {review.order_id ? (
-                    <p className="m-0 mt-0.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-green-600">
+                    <p className="m-0 mt-0.5 flex items-center gap-1 text-xs font-bold first-letter:uppercase text-green-600">
                       <BadgeCheck className="h-3.5 w-3.5 text-green-500" aria-hidden="true" /> Verified buyer
                     </p>
                   ) : (
-                    <p className="m-0 mt-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Unverified</p>
+                    <p className="m-0 mt-0.5 text-xs font-bold first-letter:uppercase text-ink-500">Unverified</p>
                   )}
                   {review.created_at && <p className="m-0 mt-1 text-xs text-ink-500">Sent {dualTimeText(review.created_at)}</p>}
                 </div>

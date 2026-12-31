@@ -119,7 +119,7 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
       <Panel title="Buying journey on the website (same session)" aside={<Link href={journeysLink} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-indigo-700 underline">Journey charts <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead><tr className="text-xs uppercase tracking-wider text-ink-500"><th scope="col" className="pb-2 pr-3">Stage</th><th scope="col" className="pb-2 pr-3 text-right">Sessions</th><th scope="col" className="w-1/3 pb-2 pr-3">&nbsp;</th><th scope="col" className="pb-2">Progress</th></tr></thead>
+            <thead><tr className="text-xs first-letter:uppercase text-ink-500"><th scope="col" className="pb-2 pr-3">Stage</th><th scope="col" className="pb-2 pr-3 text-right">Sessions</th><th scope="col" className="w-1/3 pb-2 pr-3">&nbsp;</th><th scope="col" className="pb-2">Progress</th></tr></thead>
             <tbody>
               {funnel.map(f => (
                 <tr key={f.stage} className="border-t border-calico-300 align-top">
@@ -156,7 +156,7 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
           <Panel key={title} title={title}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead><tr className="text-xs uppercase tracking-wider text-ink-500"><th scope="col" className="pb-2 pr-2">{key === 'device' ? 'Device' : 'Source'}</th><th scope="col" className="pb-2 pr-2 text-right">Sessions</th><th scope="col" className="pb-2 pr-2 text-right">Basket</th><th scope="col" className="pb-2 pr-2 text-right">→ Delivery</th><th scope="col" className="pb-2 pr-2 text-right">WhatsApp</th><th scope="col" className="pb-2 text-right">Confirmed</th></tr></thead>
+                <thead><tr className="text-xs first-letter:uppercase text-ink-500"><th scope="col" className="pb-2 pr-2">{key === 'device' ? 'Device' : 'Source'}</th><th scope="col" className="pb-2 pr-2 text-right">Sessions</th><th scope="col" className="pb-2 pr-2 text-right">Basket</th><th scope="col" className="pb-2 pr-2 text-right">→ Delivery</th><th scope="col" className="pb-2 pr-2 text-right">WhatsApp</th><th scope="col" className="pb-2 text-right">Confirmed</th></tr></thead>
                 <tbody>{rows.map(r => (
                   <tr key={r.label} className="border-t border-calico-300">
                     <th scope="row" className="py-2 pr-2"><Link className="font-semibold text-indigo-700 underline" href={withParams('/admin/website', params, { [key]: r.label })}>{key === 'source' ? SOURCE_LABEL[r.label] ?? r.label : r.label}</Link></th>
@@ -178,7 +178,7 @@ export default async function WebsitePage({ searchParams }: { searchParams: Prom
         <Panel title="Most viewed products">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead><tr className="text-xs uppercase tracking-wider text-ink-500"><th scope="col" className="pb-2 pr-2">Product</th><th scope="col" className="pb-2 pr-2 text-right">Viewed</th><th scope="col" className="pb-2 pr-2 text-right">Added</th><th scope="col" className="pb-2 text-right">WhatsApp</th></tr></thead>
+              <thead><tr className="text-xs first-letter:uppercase text-ink-500"><th scope="col" className="pb-2 pr-2">Product</th><th scope="col" className="pb-2 pr-2 text-right">Viewed</th><th scope="col" className="pb-2 pr-2 text-right">Added</th><th scope="col" className="pb-2 text-right">WhatsApp</th></tr></thead>
               <tbody>{(summary?.products ?? []).map(p => (
                 <tr key={p.slug} className="border-t border-calico-300">
                   <th scope="row" className="py-2 pr-2 font-semibold text-ink-900">{p.title}</th>

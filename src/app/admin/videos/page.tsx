@@ -122,9 +122,9 @@ export default async function AdminVideosPage() {
                   <div className="min-w-0 flex-1 space-y-3">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-ink-500">
                       {v.is_active ? (
-                        <span className="rounded-sm bg-green-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-green-700">Live</span>
+                        <span className="rounded-sm bg-green-100 px-2 py-0.5 text-xs font-bold first-letter:uppercase text-green-700">Live</span>
                       ) : (
-                        <span className="rounded-sm bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-700">Hidden</span>
+                        <span className="rounded-sm bg-amber-100 px-2 py-0.5 text-xs font-bold first-letter:uppercase text-amber-700">Hidden</span>
                       )}
                       <span>{when(v.created_at)}</span>
                       {v.width && v.height && <span>{v.width}×{v.height}</span>}

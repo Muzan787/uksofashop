@@ -225,8 +225,6 @@ export default async function MetaAdminPage(props: { searchParams: SearchParams 
     })
   }
   const q = (o: MetaOrder) => queueOf.get(o.id)!
-  const purchaseReady = (o: MetaOrder) => q(o).purchase.state === 'eligible'
-  const deliveredReady = (o: MetaOrder) => q(o).delivered.state === 'eligible'
   const unsentWaiting = (o: MetaOrder, kind: 'purchase' | 'delivered') => {
     const s = q(o)[kind].state
     return s !== 'accepted' && s !== 'sent_unconfirmed' && s !== 'not_ready' && s !== 'blocked'

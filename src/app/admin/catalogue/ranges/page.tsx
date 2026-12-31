@@ -5,7 +5,7 @@ import type { Metadata } from 'next'
 // name, web address and what the style choice is called, and which products
 // are in each. A range with products in it can't be deleted.
 import Link from 'next/link'
-import { ArrowLeft, Layers } from 'lucide-react'
+import { Layers } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { RangeForm } from '@/components/Admin/CatalogueForms'
 import { PageHeader } from '@/components/Admin/kit/ui'

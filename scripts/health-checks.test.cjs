@@ -133,6 +133,8 @@ test('amber means "not set up yet", and says so', () => {
   }
   amber(i => { i.env.tracking = { ...i.env.tracking, trackingEnv: null, vercelEnvProduction: true } }, 'tracking')
   amber(i => { i.env.addressLookup = false }, 'address-lookup')
+  amber(i => { i.env.addressLookupAnswer = { ok: false, status: 429 } }, 'address-lookup')
+  amber(i => { i.env.addressLookupAnswer = { ok: false, status: null } }, 'address-lookup')
   amber(i => { i.env.photoUploads = false }, 'photo-uploads')
   amber(i => { i.snapshot.orderflow.configured = false }, 'orderflow')
   amber(i => { i.snapshot.feeds = [] }, 'feed')

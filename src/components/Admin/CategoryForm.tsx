@@ -26,9 +26,9 @@ export interface CategoryRow {
   search_words: string | null
 }
 
-const label = 'mb-1 block text-xs font-bold uppercase tracking-wider text-ink-500'
+const label = 'mb-1 block text-sm font-semibold text-ink-900'
 const input = 'min-h-11 w-full rounded-sm border border-calico-300 bg-white px-3 py-2 text-base text-ink-900 outline-none focus:border-orange-500'
-const hint = 'mt-1 text-[11px] leading-relaxed text-ink-500'
+const hint = 'mt-1 text-xs leading-relaxed text-ink-500'
 
 /** A category and everything beneath it, so it can't be put inside its own branch. */
 function branchOf(id: string, all: { id: string; parent_id: string | null }[]): Set<string> {

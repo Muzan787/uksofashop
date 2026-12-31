@@ -5,8 +5,7 @@ import type { Metadata } from 'next'
 // order, shown, photo, introduction and search words - and there is a form to
 // add one. Deleting is refused, with the reason, while products or
 // sub-categories still use it.
-import Link from 'next/link'
-import { ArrowLeft, EyeOff, FolderOpen } from 'lucide-react'
+import { EyeOff, FolderOpen } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import CategoryForm, { type CategoryRow } from '@/components/Admin/CategoryForm'
 import { PageHeader } from '@/components/Admin/kit/ui'
@@ -30,7 +29,7 @@ export default async function AdminCategoriesPage() {
       <PageHeader title="Categories" crumbs={[{ href: '/admin/catalogue', label: 'Catalogue' }]} intro="Where products live in the shop’s menu. Tap one to change it." />
 
       <details className="rounded-md border border-calico-300 bg-white p-4 shadow-sm">
-        <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-bold text-orange-700">+ Add a category</summary>
+        <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-bold text-ink-900 underline underline-offset-4">+ Add a category</summary>
         <div className="mt-3 border-t border-calico-100 pt-3">
           <CategoryForm categories={categories} />
         </div>
@@ -58,7 +57,7 @@ export default async function AdminCategoriesPage() {
                     </span>
                   </span>
                   {!c.is_active && (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-calico-300 bg-calico-100 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-700">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-calico-300 bg-calico-100 px-2 py-0.5 text-xs font-bold first-letter:uppercase text-ink-700">
                       <EyeOff className="h-3 w-3" aria-hidden="true" /> Hidden
                     </span>
                   )}

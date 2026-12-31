@@ -101,6 +101,17 @@ test('PG: shoppers and visitors can neither verify nor read verifications; nobod
   })
 })
 
+test('PG: the server may read both new tables without relying on default grants, and write neither', async () => {
+  const db = await freshDb()
+  await db.query('select * from public.order_verifications')
+  const read = await as(db, 'service_role', null, () => db.query('select count(*)::int n from public.order_verifications'))
+  assert.equal(read.rows[0].n, 0)
+  await assert.rejects(as(db, 'service_role', null, () => db.query(`insert into public.order_verifications (order_id, verified_by) values ('${CONFIRMED}', '${STAFF}')`)), /permission denied/)
+  for (const f of ['20261231140000_run28_order_verifications', '20261231150000_run28_delivery_fees_editor']) {
+    assert.match(src(`supabase/migrations/${f}.sql`), /grant select on public\.\w+ to service_role;/, f)
+  }
+})
+
 test('a hold keeps the reason picked, the note, or both, and ignores a reason that is not on the list', () => {
   assert.equal(holdReason(HOLD_REASONS[0], undefined), HOLD_REASONS[0])
   assert.equal(holdReason(HOLD_REASONS[1], ' try Monday '), `${HOLD_REASONS[1]}: try Monday`)
@@ -230,4 +241,13 @@ test('the delivery area form reads districts however they are typed, and says wh
   assert.equal(F.checkFeeArea({ ...area, fee: '100.5' }).ok, false)
   assert.match(F.feeRefusal('CODE_ELSEWHERE', 'TR1'), /Take them out of it first: TR1\./)
   assert.equal(F.feeRefusal('something else'), 'That didn’t save. Try again.')
+})
+
+test('the order page offers a Meta send only when the sender would accept it', () => {
+  const view = src('src/app/admin/orders/[id]/OrderView.tsx')
+  assert.match(view, /const canSend = \(item: QueueItem \| undefined\) => !item \|\| item\.state === 'eligible'/)
+  for (const kind of ['purchase', 'delivered']) {
+    assert.match(view, new RegExp(`canSend\\(signals\\?\\.${kind}\\) \\? \\(\\s*<MetaConversionButton orderId=\\{order\\.id\\} kind="${kind}"`), kind)
+  }
+  assert.equal(view.match(/<MetaConversionButton/g).length, 2)
 })

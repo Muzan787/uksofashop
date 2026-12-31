@@ -31,6 +31,32 @@ async function probeServerKey(): Promise<HealthEnv['serverKey']> {
   }
 }
 
+let lookupAsked: { at: number; answer: NonNullable<HealthEnv['addressLookupAnswer']> } | null = null
+
+/**
+ * Asks Homedata for the shop's own postcode, at most every six hours. Having a
+ * key was all this page used to check, and it stayed green from 15 September
+ * 2026 while every customer's address lookup failed.
+ */
+async function probeAddressLookup(): Promise<HealthEnv['addressLookupAnswer']> {
+  const key = process.env.NEXT_PUBLIC_HOMEDATA_API_KEY?.trim()
+  if (!key || process.env.NODE_ENV !== 'production') return undefined
+  if (lookupAsked && Date.now() - lookupAsked.at < 6 * 3600_000) return lookupAsked.answer
+  let answer: { ok: boolean; status: number | null }
+  try {
+    const res = await fetch('https://api.homedata.co.uk/api/address/find/?q=BB67LS', {
+      headers: { Authorization: `Api-Key ${key}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(4000),
+    })
+    answer = { ok: res.ok, status: res.status }
+  } catch {
+    answer = { ok: false, status: null }
+  }
+  lookupAsked = { at: Date.now(), answer }
+  return answer
+}
+
 /** The build id Next wrote, wherever this server was started from. */
 function buildId(): string | null {
   for (const path of [join(process.cwd(), '.next', 'BUILD_ID'), join(process.cwd(), 'BUILD_ID')]) {
@@ -59,6 +85,7 @@ export async function healthEnv(): Promise<HealthEnv> {
       adminInboxSet: has('ADMIN_EMAIL'),
     },
     addressLookup: has('NEXT_PUBLIC_HOMEDATA_API_KEY'),
+    addressLookupAnswer: await probeAddressLookup(),
     photoUploads: has('NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME') && has('CLOUDINARY_API_KEY') && has('CLOUDINARY_API_SECRET'),
     tracking: {
       trackingEnv: process.env.TRACKING_ENV?.trim() || null,

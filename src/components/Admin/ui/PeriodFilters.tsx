@@ -21,7 +21,7 @@ export default function PeriodFilters({ base, period, params, device, source, sh
   return (
     <div className="space-y-3 rounded-lg border border-calico-300 bg-white p-3 shadow-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink-500">Period</span>
+        <span className="mr-1 text-xs font-bold first-letter:uppercase text-ink-500">Period</span>
         {presets.map(([key, label]) => (
           <Link key={key} href={withParams(base, params, { period: key, from: undefined, to: undefined })} aria-current={period.preset === key ? 'true' : undefined} className={chip(period.preset === key)}>{label}</Link>
         ))}
@@ -40,12 +40,12 @@ export default function PeriodFilters({ base, period, params, device, source, sh
       {showSegments && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink-500">Device</span>
+            <span className="mr-1 text-xs font-bold first-letter:uppercase text-ink-500">Device</span>
             <Link href={withParams(base, params, { device: undefined })} className={chip(!device)}>All</Link>
             {DEVICES.map(d => <Link key={d} href={withParams(base, params, { device: d })} className={chip(device === d)}>{d[0].toUpperCase() + d.slice(1)}</Link>)}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink-500">Source</span>
+            <span className="mr-1 text-xs font-bold first-letter:uppercase text-ink-500">Source</span>
             <Link href={withParams(base, params, { source: undefined })} className={chip(!source)}>All</Link>
             {SOURCES.map(s => <Link key={s} href={withParams(base, params, { source: s })} className={chip(source === s)}>{SOURCE_LABEL[s]}</Link>)}
           </div>

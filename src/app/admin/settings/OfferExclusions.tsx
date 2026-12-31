@@ -79,7 +79,7 @@ export default function OfferExclusions({
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-ink-500">Off the offer</h3>
+        <h3 className="m-0 text-base font-bold text-ink-900">Off the offer</h3>
         {excluded.length === 0 ? (
           <p className="m-0 mt-2 text-sm text-ink-500">
             Nothing is excluded by hand. Every sofa at {gbpFigure(minPrice)} or more gets the money off for its tier.

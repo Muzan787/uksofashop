@@ -2194,6 +2194,27 @@ export type Database = {
         }
         Returns: Json
       }
+      place_order_once: {
+        Args: {
+          p_key: string
+          p_customer_email: string
+          p_customer_name: string
+          p_customer_phone: string
+          p_delivery_floor?: number
+          p_delivery_has_lift?: boolean
+          p_expected_total: number
+          p_items: Json
+          p_offer_entitlement_token?: string | null
+          p_promotion_code?: string | null
+          p_shipping_address: string
+          p_special_instructions: string
+          p_wants_assembly?: boolean
+          p_wants_sofa_removal?: boolean
+          p_sofa_removal_seats?: number | null
+          p_preferred_delivery_date?: string | null
+        }
+        Returns: Json
+      }
       refresh_product_review_stats: {
         Args: { p_product_id: string }
         Returns: undefined

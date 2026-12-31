@@ -131,7 +131,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
       <Panel title="Where orders came from, and how they reached us" aside={toReview > 0 ? <Link href="/admin/source-review" className="text-sm font-semibold text-indigo-700 underline">{toReview} need a source review</Link> : undefined}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead><tr className="text-xs uppercase tracking-wider text-ink-500"><th scope="col" className="pb-2 pr-2">Advertising source (evidence)</th><th scope="col" className="pb-2 pr-2 text-right">Orders</th><th scope="col" className="pb-2 pr-2 text-right">Going ahead</th><th scope="col" className="pb-2 pr-2 text-right">Cancelled</th>{channels.map(c => <th key={c} scope="col" className="pb-2 pr-2 text-right capitalize">via {c}</th>)}</tr></thead>
+            <thead><tr className="text-xs first-letter:uppercase text-ink-500"><th scope="col" className="pb-2 pr-2">Advertising source (evidence)</th><th scope="col" className="pb-2 pr-2 text-right">Orders</th><th scope="col" className="pb-2 pr-2 text-right">Going ahead</th><th scope="col" className="pb-2 pr-2 text-right">Cancelled</th>{channels.map(c => <th key={c} scope="col" className="pb-2 pr-2 text-right capitalize">via {c}</th>)}</tr></thead>
             <tbody>{groupRows.map(([g, r]) => (
               <tr key={g} className="border-t border-calico-300">
                 <th scope="row" className="py-2 pr-2 font-semibold text-ink-900">{g}</th>
@@ -176,7 +176,7 @@ export default async function BusinessPage({ searchParams }: { searchParams: Pro
             )}
             {flow.recent_refusals.length > 0 && (
               <div>
-                <h3 className="m-0 mb-2 text-xs font-bold uppercase tracking-wider text-ink-500">Refused sends in this period</h3>
+                <h3 className="m-0 mb-2 text-xs font-bold first-letter:uppercase text-ink-500">Refused sends in this period</h3>
                 <ul className="m-0 list-none divide-y divide-calico-300 p-0 text-sm">
                   {flow.recent_refusals.map((r, i) => (
                     <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 py-2">

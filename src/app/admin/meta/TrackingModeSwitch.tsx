@@ -68,7 +68,7 @@ export default function TrackingModeSwitch({ mode }: { mode: TrackingMode }) {
               <span className="flex items-center gap-2 text-sm font-bold text-ink-900">
                 {busy === m.mode && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {m.label}
-                {current && <span className="rounded-pill bg-ink-900 px-2 py-0.5 text-[10px] uppercase tracking-wider text-white">On</span>}
+                {current && <span className="rounded-pill bg-ink-900 px-2 py-0.5 text-xs first-letter:uppercase text-white">On</span>}
               </span>
               <span className="mt-1 block text-xs leading-relaxed text-ink-700">{m.detail}</span>
             </button>

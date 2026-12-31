@@ -22,6 +22,8 @@ alter table public.order_verifications enable row level security;
 -- Supabase hands anon and authenticated everything on a new public table.
 revoke all on public.order_verifications from public, anon, authenticated;
 grant select on public.order_verifications to authenticated;
+-- The server reads it too (Home, Workstation). Read only: rows are written by the function alone.
+grant select on public.order_verifications to service_role;
 drop policy if exists "admins read order verifications" on public.order_verifications;
 create policy "admins read order verifications" on public.order_verifications
   for select to authenticated using ((select private.is_admin()));

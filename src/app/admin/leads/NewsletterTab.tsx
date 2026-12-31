@@ -17,15 +17,15 @@ export default function NewsletterTab({ confirmed, waiting, unsubscribed, confir
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
         <div className={tile}>
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.14em] text-green-700">Confirmed</p>
+          <p className="m-0 text-xs font-bold first-letter:uppercase text-green-700">Confirmed</p>
           <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink-900">{confirmed}</p>
         </div>
         <div className={tile}>
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-500">Waiting</p>
+          <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Waiting</p>
           <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink-900">{waiting}</p>
         </div>
         <div className={tile}>
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.14em] text-ink-500">Left</p>
+          <p className="m-0 text-xs font-bold first-letter:uppercase text-ink-500">Left</p>
           <p className="m-0 mt-1 text-2xl font-bold tabular-nums text-ink-900">{unsubscribed}</p>
         </div>
       </div>

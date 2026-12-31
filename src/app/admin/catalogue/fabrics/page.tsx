@@ -5,8 +5,7 @@ import type { Metadata } from 'next'
 // edited by hand in the database: codes, swatches, shown, and whether it can
 // be sent as a sample. A collection with fabrics in it, or a fabric that has
 // been ordered or sent as a sample, can't be deleted - hide it instead.
-import Link from 'next/link'
-import { ArrowLeft, EyeOff, Palette } from 'lucide-react'
+import { EyeOff, Palette } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import { CollectionForm, FabricForm, type CollectionRow, type FabricRow } from '@/components/Admin/CatalogueForms'
 import { PageHeader } from '@/components/Admin/kit/ui'
@@ -29,7 +28,7 @@ export default async function FabricsPage() {
       <PageHeader title="Fabrics" crumbs={[{ href: '/admin/catalogue', label: 'Catalogue' }]} intro={<>{fabrics.length} fabrics in {collections.length} collections. They are what made-to-order sofas are built in, and what samples are sent from.</>} />
 
       <details className="rounded-md border border-calico-300 bg-white p-4 shadow-sm">
-        <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-bold text-orange-700">+ Add a collection</summary>
+        <summary className="min-h-11 cursor-pointer list-none py-2 text-sm font-bold text-ink-900 underline underline-offset-4">+ Add a collection</summary>
         <div className="mt-3 border-t border-calico-100 pt-3"><CollectionForm /></div>
       </details>
 
@@ -46,7 +45,7 @@ export default async function FabricsPage() {
               <h2 id={`col-${c.id}`} className="m-0 text-lg font-bold text-ink-900">
                 {c.name} <span className="text-sm font-normal text-ink-500">· {members.length} fabrics</span>
               </h2>
-              {!c.is_active && <span className="inline-flex items-center gap-1 rounded-pill border border-calico-300 bg-calico-100 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-700"><EyeOff className="h-3 w-3" aria-hidden="true" /> Hidden</span>}
+              {!c.is_active && <span className="inline-flex items-center gap-1 rounded-pill border border-calico-300 bg-calico-100 px-2 py-0.5 text-xs font-bold first-letter:uppercase text-ink-700"><EyeOff className="h-3 w-3" aria-hidden="true" /> Hidden</span>}
             </div>
             <details className="rounded-sm border border-calico-300">
               <summary className="min-h-11 cursor-pointer list-none px-3 py-2.5 text-sm font-bold text-ink-700">Edit the collection</summary>
@@ -64,7 +63,7 @@ export default async function FabricsPage() {
                       <span className="min-w-0 flex-1 truncate text-sm">
                         <span className="font-semibold text-ink-900">{f.name}</span> <span className="font-mono text-xs text-ink-500">{f.code}</span>
                       </span>
-                      <span className="shrink-0 text-[10px] font-bold uppercase text-ink-500">
+                      <span className="shrink-0 text-xs font-bold first-letter:uppercase text-ink-500">
                         {[!f.is_active && 'Hidden', !f.is_swatchable && 'No samples'].filter(Boolean).join(' · ')}
                       </span>
                     </summary>
@@ -74,7 +73,7 @@ export default async function FabricsPage() {
               ))}
             </ul>
             <details className="rounded-sm border border-dashed border-calico-300">
-              <summary className="min-h-11 cursor-pointer list-none px-3 py-2.5 text-sm font-bold text-orange-700">+ Add a fabric to {c.name}</summary>
+              <summary className="min-h-11 cursor-pointer list-none px-3 py-2.5 text-sm font-bold text-ink-900 underline underline-offset-4">+ Add a fabric to {c.name}</summary>
               <div className="border-t border-calico-100 p-3"><FabricForm collectionId={c.id} collections={choices} /></div>
             </details>
           </section>

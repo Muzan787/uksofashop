@@ -40,6 +40,8 @@ export interface HealthEnv {
   serverKey: { set: boolean; works: boolean; error?: string | null }
   email: { configured: boolean; transport: 'hostinger' | 'gmail' | 'none'; adminInboxSet: boolean }
   addressLookup: boolean
+  /** What the address company said when last asked: the key being set doesn't mean it answers. */
+  addressLookupAnswer?: { ok: boolean; status: number | null }
   photoUploads: boolean
   tracking: { trackingEnv: string | null; vercelEnvProduction: boolean; metaPixel: boolean; metaCapi: boolean }
   ga4: boolean
@@ -214,6 +216,12 @@ function emailCheck({ env, snapshot, now }: HealthInput): HealthCheck {
 }
 
 function addressLookupCheck({ env }: HealthInput): HealthCheck {
+  const answer = env.addressLookupAnswer
+  if (env.addressLookup && answer && !answer.ok) {
+    return check('address-lookup', 'Address lookup', 'amber',
+      'Not answering, so customers type their address in full. Orders still work. Sign in to Homedata and check the plan and its credits.',
+      [answer.status ? `Homedata answered with error ${answer.status}.` : 'Homedata did not answer.'])
+  }
   return env.addressLookup
     ? check('address-lookup', 'Address lookup', 'ok', 'Postcode address lookup is set up.')
     : check('address-lookup', 'Address lookup', 'amber', 'Not set up (NEXT_PUBLIC_HOMEDATA_API_KEY). Customers type their address in full.')

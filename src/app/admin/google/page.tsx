@@ -90,7 +90,7 @@ export default async function GoogleConversions({ searchParams }: { searchParams
         })}
       </nav>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm"><thead><tr className="text-xs uppercase tracking-wider text-ink-500"><th scope="col" className="pb-2 pr-3">Order</th><th scope="col" className="pb-2 pr-3">Stage / time (UK · PK)</th><th scope="col" className="pb-2 pr-3">Value</th><th scope="col" className="pb-2 pr-3">Source evidence</th><th scope="col" className="pb-2 pr-3">State</th><th scope="col" className="pb-2">Review</th></tr></thead>
+        <table className="w-full text-left text-sm"><thead><tr className="text-xs first-letter:uppercase text-ink-500"><th scope="col" className="pb-2 pr-3">Order</th><th scope="col" className="pb-2 pr-3">Stage / time (UK · PK)</th><th scope="col" className="pb-2 pr-3">Value</th><th scope="col" className="pb-2 pr-3">Source evidence</th><th scope="col" className="pb-2 pr-3">State</th><th scope="col" className="pb-2">Review</th></tr></thead>
           <tbody>{visible.map(r => { const order = orderOf(r); const st = stateOf(r); return <tr className="border-t border-calico-300 align-top" key={r.id}>
             <th scope="row" className="py-3 pr-3 font-mono">{reference(r.order_id)}<span className="block font-sans text-xs font-normal text-ink-500">{order?.status ?? 'Order unavailable'}</span></th>
             <td className="py-3 pr-3 capitalize">{r.stage}<span className="block text-xs normal-case text-ink-500">{dualTimeText(r.conversion_time)}</span></td>
@@ -106,7 +106,7 @@ export default async function GoogleConversions({ searchParams }: { searchParams
 
     <Panel title="GA4 server purchase transport">
       <p className="m-0 mb-3 text-xs text-ink-500">Transport accepted means Google’s endpoint accepted the request, not that a purchase appeared in GA4 or was credited in Ads.</p>
-      <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-xs uppercase tracking-wider text-ink-500"><th scope="col" className="pb-2">Order</th><th scope="col" className="pb-2">Conversion time (UK · PK)</th><th scope="col" className="pb-2">Transport status</th></tr></thead><tbody>
+      <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="text-xs first-letter:uppercase text-ink-500"><th scope="col" className="pb-2">Order</th><th scope="col" className="pb-2">Conversion time (UK · PK)</th><th scope="col" className="pb-2">Transport status</th></tr></thead><tbody>
         {deliveries.slice(0, 500).map(r => <tr className="border-t border-calico-300" key={r.order_id}><th scope="row" className="py-3 font-mono">{reference(r.order_id)}</th><td>{dualTimeText(r.conversion_time)}</td><td>{r.status.replaceAll('_', ' ')}{r.error_code ? ` · ${r.error_code}` : ''}</td></tr>)}
       </tbody></table></div>{!deliveries.length && !analytics.error && <p className="m-0 mt-3 text-sm text-ink-500">No GA4 purchase transport records.</p>}
     </Panel>

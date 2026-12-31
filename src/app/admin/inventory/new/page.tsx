@@ -3,8 +3,6 @@ import type { Metadata } from 'next'
 //
 // A new product in the editor (admin upgrade K2). With ?from=<product id> it
 // is a copy: everything except the SKUs, and it starts hidden.
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
 import { createClient } from '@/utils/supabase/server'
 import ProductEditor from '@/components/Admin/ProductEditor'
 import { EDITOR_PRODUCT_SELECT, blankEditorInitial, loadEditorOptions, toEditorInitial, type EditorSource } from '../editorData'

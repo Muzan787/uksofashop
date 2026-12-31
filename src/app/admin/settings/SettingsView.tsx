@@ -180,7 +180,7 @@ export default function SettingsView(props: SettingsViewProps) {
               />
             </div>
 
-            <h3 className="m-0 mt-5 text-xs font-bold uppercase tracking-[0.14em] text-ink-500">Latest sends</h3>
+            <h3 className="m-0 mt-5 text-xs font-bold first-letter:uppercase text-ink-500">Latest sends</h3>
             {orderflow.sends.length === 0 ? (
               <p className="m-0 mt-2 text-sm text-ink-500">Nothing sent yet.</p>
             ) : (
@@ -198,7 +198,7 @@ export default function SettingsView(props: SettingsViewProps) {
                           {s.answered_at !== null && !s.ok && (s.message || s.error) ? ` · ${s.message ?? s.error}` : ''}
                         </span>
                       </span>
-                      <span className={`shrink-0 rounded-pill border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${s.answered_at === null ? 'border-calico-300 bg-calico-50 text-ink-700' : s.ok ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
+                      <span className={`shrink-0 rounded-pill border px-2 py-0.5 text-xs font-bold first-letter:uppercase ${s.answered_at === null ? 'border-calico-300 bg-calico-50 text-ink-700' : s.ok ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
                         {s.answered_at === null ? 'Waiting' : s.ok ? (s.outcome === 'created' ? 'Added' : s.outcome === 'updated' ? 'Updated' : 'OK') : 'Refused'}
                       </span>
                     </Link>

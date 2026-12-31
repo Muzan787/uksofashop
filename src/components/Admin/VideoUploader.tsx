@@ -144,7 +144,7 @@ export default function VideoUploader({ products }: Props) {
 
       {needsProduct && (
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-500">Product</label>
+          <label className="mb-1 block text-xs font-bold first-letter:uppercase text-ink-500">Product</label>
           <select
             value={productId}
             onChange={e => setProductId(e.target.value)}
@@ -160,7 +160,7 @@ export default function VideoUploader({ products }: Props) {
       )}
 
       <div>
-        <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-500">
+        <label className="mb-1 block text-xs font-bold first-letter:uppercase text-ink-500">
           Caption <span className="font-normal normal-case tracking-normal text-ink-500">(optional)</span>
         </label>
         <input
@@ -178,7 +178,7 @@ export default function VideoUploader({ products }: Props) {
       </div>
 
       <div>
-        <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-ink-500">Video file</label>
+        <label className="mb-1 block text-xs font-bold first-letter:uppercase text-ink-500">Video file</label>
         <label className={`flex cursor-pointer items-center justify-center gap-3 rounded-sm border-2 border-dashed p-5 transition ${
           file ? 'border-green-500 bg-green-50' : 'border-calico-300 bg-white hover:border-orange-500'
         }`}>

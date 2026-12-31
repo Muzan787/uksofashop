@@ -95,7 +95,7 @@ export default function EnquiriesTab({ enquiries, filters, counts, page, lastPag
 
       <div className="space-y-2 rounded-lg border border-calico-300 bg-white p-3 shadow-sm">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Status">
-          <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink-500">Status</span>
+          <span className="mr-1 text-xs font-bold first-letter:uppercase text-ink-500">Status</span>
           {ENQUIRY_STATUSES.map(s => (
             <Link key={s.key} href={href({ status: s.key, page: null })} aria-current={filters.status === s.key ? 'true' : undefined} className={chip(filters.status === s.key)}>
               {s.label} <span className="tabular-nums opacity-70">{counts[s.key] ?? '–'}</span>
@@ -103,13 +103,13 @@ export default function EnquiriesTab({ enquiries, filters, counts, page, lastPag
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Period">
-          <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink-500">Taps in</span>
+          <span className="mr-1 text-xs font-bold first-letter:uppercase text-ink-500">Taps in</span>
           {ENQUIRY_PERIODS.map(p => (
             <Link key={p.key} href={href({ period: p.key, page: null })} aria-current={filters.period === p.key ? 'true' : undefined} className={chip(filters.period === p.key)}>{p.label}</Link>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Source">
-          <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink-500">Source</span>
+          <span className="mr-1 text-xs font-bold first-letter:uppercase text-ink-500">Source</span>
           {ENQUIRY_SOURCES.map(s => (
             <Link key={s.key} href={href({ source: s.key, page: null })} aria-current={filters.source === s.key ? 'true' : undefined} className={chip(filters.source === s.key)}>{s.label}</Link>
           ))}
@@ -142,10 +142,10 @@ export default function EnquiriesTab({ enquiries, filters, counts, page, lastPag
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="select-all font-mono text-sm font-bold text-ink-900">{e.reference}</span>
-                    {isNew && <span className="rounded-pill border border-indigo-300 bg-indigo-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700">New</span>}
+                    {isNew && <span className="rounded-pill border border-indigo-300 bg-indigo-50 px-2 py-0.5 text-xs font-bold first-letter:uppercase text-indigo-700">New</span>}
                   </span>
                   {e.converted_order_id ? (
-                    <Link href={`/admin/orders/${e.converted_order_id}`} className="inline-flex min-h-11 items-center rounded-pill border border-sage-300 bg-sage-50 px-3 text-xs font-bold uppercase tracking-wider text-sage-700">
+                    <Link href={`/admin/orders/${e.converted_order_id}`} className="inline-flex min-h-11 items-center rounded-pill border border-sage-300 bg-sage-50 px-3 text-xs font-bold first-letter:uppercase text-sage-700">
                       Ordered #{shortCode(e.converted_order_id)}
                     </Link>
                   ) : (
