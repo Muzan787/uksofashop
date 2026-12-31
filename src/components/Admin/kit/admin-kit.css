@@ -183,6 +183,7 @@ a.adm-metric:focus-visible { outline-offset: -3px !important; }
 .adm-pill[data-tone="action"], .adm-pill[data-tone="attention"], .adm-pill[data-tone="warn"] { border-color: var(--adm-warn-line); background: var(--adm-warn-bg); color: var(--adm-warn); }
 .adm-pill[data-tone="bad"], .adm-pill[data-tone="blocked"] { border-color: var(--adm-bad-line); background: var(--adm-bad-bg); color: var(--adm-bad); }
 .adm-pill[data-dot]::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 99px; background: currentColor; }
+@media (max-width: 767px) { .adm-pill { white-space: normal; border-radius: 12px; } }
 
 .adm-chips { position: relative; display: flex; gap: 6px; margin: 0; padding: 2px 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .adm-chips::-webkit-scrollbar { display: none; }
