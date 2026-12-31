@@ -101,3 +101,39 @@ test('a repeated send does not email, attribute or mark the order again', () => 
     assert.ok(at > stop, later)
   }
 })
+
+test('the first product view reaches the server once cookies are accepted, and never after a no', () => {
+  const run = (answer, waitMs = 1000) => {
+    const posts = [], page = []
+    let consent = null, now = 1_000_000
+    const window = new EventTarget()
+    Object.assign(window, { location: { pathname: '/shop/x/y', search: '', hostname: 'www.uksofashop.co.uk' }, setTimeout: () => 0, fbq: (...a) => page.push(a) })
+    const store = { getItem: () => null, setItem() {} }
+    const stubs = {
+      '@/utils/consentMode': { META_PIXEL_ID: '1', META_PIXEL_READY_EVENT: 'meta_pixel_ready' },
+      '@/utils/consent': { getConsent: () => consent, CONSENT_CHANGED_EVENT: 'changed', CONSENT_GRANTED_EVENT: 'granted' },
+      '@/utils/journey': { mirrorJourneyAction() {} },
+      '@/utils/phone': { normaliseUkMobile: x => x },
+      '@/utils/trackingEnv': { isAdTrackingEnabled: () => true, isBrowserTrackingEnabled: () => true },
+      './googleMeasurement': { GOOGLE_DATALAYER_ENABLED: false, emitGoogleEvent() {}, googleNavigationId: () => 'n' },
+    }
+    const { trackViewContent } = load('src/utils/tracking.ts', {
+      window, localStorage: store, sessionStorage: store, crypto: crypto.webcrypto, Event, process: { env: {} }, Date: { now: () => now },
+      fetch: async (url, init) => { if (url === '/api/meta/event') posts.push(JSON.parse(init.body)); return {} },
+      require: name => stubs[name] ?? assert.fail(name),
+    })
+    trackViewContent({ variantId: 'v', productId: 'p', title: 'Sofa', price: 629, quantity: 1 })
+    assert.equal(posts.length, 0, 'nothing before an answer')
+    now += waitMs
+    consent = answer
+    if (answer === 'granted') window.dispatchEvent(new Event('granted'))
+    window.dispatchEvent(new Event('changed'))
+    return { posts, id: page.find(a => a[1] === 'ViewContent')?.[3]?.eventID }
+  }
+  const yes = run('granted')
+  assert.equal(yes.posts.length, 1, 'one server copy, though both events fire')
+  assert.equal(yes.posts[0].eventId, yes.id, 'the same ID as the page’s own copy, so Meta counts one')
+  assert.equal(yes.posts[0].value, 629)
+  assert.equal(run('denied').posts.length, 0)
+  assert.equal(run('granted', 31_000).posts.length, 0, 'an old view is not reported as new')
+})

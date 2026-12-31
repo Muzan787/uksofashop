@@ -25,7 +25,7 @@
 // cookieless pings for the visitors it cannot measure directly.
 
 import { META_PIXEL_ID, META_PIXEL_READY_EVENT } from '@/utils/consentMode'
-import { getConsent } from '@/utils/consent'
+import { CONSENT_CHANGED_EVENT, CONSENT_GRANTED_EVENT, getConsent } from '@/utils/consent'
 import { mirrorJourneyAction } from '@/utils/journey'
 import { normaliseUkMobile } from '@/utils/phone'
 import { isAdTrackingEnabled, isBrowserTrackingEnabled } from '@/utils/trackingEnv'
@@ -481,6 +481,35 @@ export function trackOfferAction(action: OfferLedgerAction, entitlementVersion: 
   window.setTimeout(() => ledger(action, actionId), 750)
 }
 
+/**
+ * Server copies waiting for the cookie answer (Run 28), on the Pixel queue's
+ * own terms: in memory only, 30 seconds, 20 at most. Without it, a visitor who
+ * accepted on the page their ad opened had that first product view from the
+ * Pixel but never from the server, so a browser that blocks the Pixel lost it.
+ * Same event ID as the Pixel's copy, so Meta still counts one. A "no" empties it.
+ */
+const waitingCopies: { body: string; at: number }[] = []
+
+function postCopy(body: string): void {
+  void fetch('/api/meta/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body }).catch(() => {})
+}
+
+if (typeof window !== 'undefined') {
+  const settle = () => {
+    try {
+      const answer = getConsent()
+      if (answer === null) return
+      const held = waitingCopies.splice(0, waitingCopies.length)
+      if (answer !== 'granted') return
+      for (const copy of held) if (copy.at >= Date.now() - PENDING_TTL_MS) postCopy(copy.body)
+    } catch {
+      // Storage blocked: nothing is sent.
+    }
+  }
+  window.addEventListener(CONSENT_GRANTED_EVENT, settle)
+  window.addEventListener(CONSENT_CHANGED_EVENT, settle)
+}
+
 function mirror(
   event: MirroredEvent,
   eventId: string,
@@ -501,30 +530,28 @@ function mirror(
     // Inside the try because reading localStorage throws outright in a
     // browser set to block site data, and an advertising copy of an event
     // must never be able to break the page that fired it.
-    if (getConsent() !== 'granted') return
+    const answer = getConsent()
+    if (answer === 'denied') return
 
-    void fetch('/api/meta/event', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      keepalive: true,
-      body: JSON.stringify({
-        event,
-        eventId,
-        path: window.location.pathname + window.location.search,
-        value: body.value,
-        currency: CURRENCY,
-        contents: body.contents,
-        user: identity
-          ? {
-              email: identity.email?.trim().toLowerCase() || undefined,
-              phone: identity.phone || undefined,
-              firstName: name.split(/\s+/)[0] || undefined,
-              lastName: name.split(/\s+/).slice(1).join(' ') || undefined,
-              postcode: identity.postcode || undefined,
-            }
-          : undefined,
-      }),
-    }).catch(() => {})
+    const copy = JSON.stringify({
+      event,
+      eventId,
+      path: window.location.pathname + window.location.search,
+      value: body.value,
+      currency: CURRENCY,
+      contents: body.contents,
+      user: identity
+        ? {
+            email: identity.email?.trim().toLowerCase() || undefined,
+            phone: identity.phone || undefined,
+            firstName: name.split(/\s+/)[0] || undefined,
+            lastName: name.split(/\s+/).slice(1).join(' ') || undefined,
+            postcode: identity.postcode || undefined,
+          }
+        : undefined,
+    })
+    if (answer === 'granted') postCopy(copy)
+    else if (waitingCopies.length < PENDING_MAX) waitingCopies.push({ body: copy, at: Date.now() })
   } catch {
     // Offline, or refused before it was made. Nothing useful to do here.
   }
